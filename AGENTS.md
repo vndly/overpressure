@@ -1,0 +1,47 @@
+## Project
+
+Overpressure (Vite + Vue 3, TypeScript, Composition API with `<script setup>`, vue-router, Vitest with Vue Test Utils and happy-dom, ESLint + @stylistic + type-aware typescript-eslint via @vue/eslint-config-typescript). It is a static site on Firebase Hosting; there is no backend. For now it opens on an empty home screen.
+
+## Layout
+
+```
+src/
+  main.ts, app.vue, router.ts     entry, root component, routes
+  assets/styles.css               design tokens and the reset
+  components/screens/             one component per route: the home screen
+tests/                            Vitest tests, mirroring src/ (`app.test.ts` covers the app as a whole)
+scripts/deploy.sh                 checks, builds and deploys to Firebase Hosting
+```
+
+## Rules
+
+- **After completing code changes**: Run `npm run lint:fix` and fix remaining errors, run `npm test` and fix any failures, run `npm run build` (type-checks first) and fix any failures, then run `/delta-review` before responding. `npm run verify` runs the same lint (without fixing), the tests and the build, and changes no tracked file (`npm run check` is the fix-then-test-then-build shortcut).
+- **Tests**: Vitest, in `tests/`, mirroring `src/` (`tests/<path>/<file>.test.ts` for `src/<path>/<file>`). Tests run in Node with happy-dom standing in for the browser, so they can mount components with Vue Test Utils (`mount`, then `flushPromises` after a navigation). Import `describe`, `it`, `expect` (and `vi`, `beforeEach`, `afterEach` as needed) from `'vitest'`; globals are off. The top-level `describe` names the component or module, nested ones its methods; test names read `'should ...'`. Fix a bug by first writing a test that fails because of it. `npm run test:watch` reruns on save; `npm run test:coverage` writes a report to `coverage/` (git-ignored). Never weaken `strict` or `noUncheckedIndexedAccess`, and never add `any` to silence an error.
+- **Testing in the browser**: After code changes that can be seen, also test them yourself with the Chrome tool when it is connected: run `npm run dev` in the background, open a new tab and exercise the change (keys, clicks, screenshots, console). Close the tab and stop the dev server when done, and say in the report what was tested this way and what was not.
+- **Assets**: Import assets from `src/assets/` so Vite fingerprints them; nothing goes in `public/` but files that must be served at a fixed address.
+- **TypeScript projects**: `tsconfig.json` only references `tsconfig.app.json` (browser, `src/`, extends `@vue/tsconfig/tsconfig.dom.json`), `tsconfig.node.json` (`vite.config.ts` and `vitest.config.ts`, extends `@tsconfig/node24`) and `tsconfig.vitest.json` (`tests/` with the `src/` files they import, extends `tsconfig.app.json`). An option the bases don't already cover must be set in the app and node configs (the vitest config inherits the app's).
+- **Deploy**: `npm run deploy` runs `npm run verify` (which builds into `dist/`, git-ignored), stopping if any check fails, then `firebase deploy --only hosting` (project `atomic-prototype`, served at https://atomic-prototype.web.app; a deploy replaces whatever prototype is live there); `npm run deploy -- -f` skips the checks and runs only `npm run build` before deploying. `firebase.json` rewrites every path to `/index.html` for history-mode routing.
+- **Doc maintenance**: After changes, check whether `AGENTS.md` needs updating. Fix every line your change makes untrue, mentions of a file it renames or removes included, in the same change and without asking.
+
+## TypeScript
+
+- No semicolons. Single quotes. One class per file. Named exports (but the router's default export in `src/router.ts`).
+- Files `snake_case`; classes, interfaces and type aliases `PascalCase`; functions and variables `camelCase`.
+- Full descriptive names — no `el`, `p`, `btn`. Allowed short names: `i`, `j` (loop counters), `x`, `y` (coordinates), `dx`, `dy` (deltas), `ctx` (canvas context).
+- In `src/` and `tests/`, always import with the `@` alias (mapped to `src/`). No relative paths, no file extensions but a `.vue` component's, a JSON file's or an asset's. `import type` for type-only imports.
+- No object shorthand: write `level: level`, not `level` (enforced). An object literal, destructuring or export with any property breaks across lines, one property per line, while an import stays on one line; arrays with two or more items go one item per line (enforced).
+- No TypeScript `enum`: use string-literal unions, with a const object when named values help.
+- Indexing a `Record` or array yields `T | undefined`: handle the miss rather than asserting it away with `!`.
+- Prefer getters over methods for parameterless functions that only read state.
+- Unused parameters: `_`, `__`, `___`.
+- Comments: a JSDoc block on every class and function (no types — TypeScript declares them), an end-of-line comment on each field's first declaration, plain comments above non-obvious logic.
+
+## UI
+
+- Always use the `frontend-design` skill when changing the UI.
+- Tokens live on `:root` in `src/assets/styles.css` (`--color-background`, `--color-text`, `--font-body`). Use tokens, not new colours; a new colour starts as a token there.
+- CSS colours are always `rgba()`, never hex. `border-radius` in `rem` (exception: `50%` for circles).
+- Repeated CSS goes to `src/assets/styles.css`; component-specific styles stay in scoped `<style>` blocks.
+- Accessibility floor: visible keyboard focus and `prefers-reduced-motion` respected (the global rule in `styles.css` cuts CSS animations and transitions).
+- Copy is sentence case, plain verbs; a button says what it does.
+- CSS comments: `/* ==== */` block dividers for major sections, a short phrase above a rule for its purpose.
