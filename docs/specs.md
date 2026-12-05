@@ -31,7 +31,7 @@
 ## Engine room
 
 - Reactor: it generates the energy in the submarine. More power means more heat and more fuel used. Drag in circles to turn a valve
-- Cooling: removes heat from the reactor,, otherwise it overheats. In which case it shuts down for a few seconds and causes a fire in the engine room. Uses energy only when used
+- Cooling: removes heat from the reactor, otherwise it overheats. In which case it shuts down for a few seconds and causes a fire in the engine room. Uses energy only when used
 - Pipes and valves: release pressure in the steam or air lines. High energy output builds steam pressure, and if nobody vents it a pipe bursts and causes a leak that needs to be repeared. Releasing pressure is done by hand (doesn't use energy). Drag in circles to turn a valve
 
 ## Maintenance room
