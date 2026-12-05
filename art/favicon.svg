@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64">
+  <!-- Source of public/favicon.png: a submarine in the app's light text colour on its steel-grey background -->
+  <rect width="64" height="64" rx="14" fill="rgb(30,35,42)"/>
+  <!-- Shifted to centre the drawing on the tile -->
+  <g transform="translate(2 3)">
+    <g fill="rgb(226,230,235)">
+      <!-- Periscope -->
+      <rect x="35" y="11" width="2.5" height="10"/>
+      <rect x="35" y="11" width="6" height="2.5" rx="1"/>
+      <!-- Sail -->
+      <path d="M27 31 L28.5 22 Q29 20 31 20 L38 20 Q40 20 40 22 L40 31 Z"/>
+      <!-- Stern fin -->
+      <path d="M11 34 L9 27 L13 27 L18 32 Z"/>
+      <!-- Hull, bow to the right -->
+      <path d="M8 38 C8 33 14 30 22 30 L48 30 C53 30 57 34 57 38 C57 42 53 46 48 46 L22 46 C14 46 8 43 8 38 Z"/>
+      <!-- Propeller and its shaft -->
+      <rect x="5" y="37" width="4" height="2"/>
+      <rect x="3" y="32" width="3" height="12" rx="1.5"/>
+    </g>
+    <!-- Portholes, cut out of the hull -->
+    <g fill="rgb(30,35,42)">
+      <circle cx="31" cy="38" r="2.5"/>
+      <circle cx="39" cy="38" r="2.5"/>
+      <circle cx="47" cy="38" r="2.5"/>
+    </g>
+  </g>
+</svg>

@@ -1,6 +1,6 @@
 ## Project
 
-Overpressure (Vite + Vue 3, TypeScript, Composition API with `<script setup>`, vue-router, Vitest with Vue Test Utils and happy-dom, ESLint + @stylistic + type-aware typescript-eslint via @vue/eslint-config-typescript). It is a static site on Firebase Hosting; there is no backend. For now it opens on an empty home screen.
+Overpressure (Vite + Vue 3, TypeScript, Composition API with `<script setup>`, vue-router, Vitest with Vue Test Utils and happy-dom, ESLint + @stylistic + type-aware typescript-eslint via @vue/eslint-config-typescript). It is a static site on Firebase Hosting; there is no backend. For now it opens on a home screen that shows its name, centred.
 
 ## Layout
 
@@ -9,6 +9,8 @@ src/
   main.ts, app.vue, router.ts     entry, root component, routes
   assets/styles.css               design tokens and the reset
   components/screens/             one component per route: the home screen
+art/favicon.svg                   source of the favicon: a submarine on the app's steel grey
+public/favicon.png                the favicon, exported from art/favicon.svg
 tests/                            Vitest tests, mirroring src/ (`app.test.ts` covers the app as a whole)
 scripts/deploy.sh                 checks, builds and deploys to Firebase Hosting
 ```
@@ -18,7 +20,7 @@ scripts/deploy.sh                 checks, builds and deploys to Firebase Hosting
 - **After completing code changes**: Run `npm run lint:fix` and fix remaining errors, run `npm test` and fix any failures, run `npm run build` (type-checks first) and fix any failures, then run `/delta-review` before responding. `npm run verify` runs the same lint (without fixing), the tests and the build, and changes no tracked file (`npm run check` is the fix-then-test-then-build shortcut).
 - **Tests**: Vitest, in `tests/`, mirroring `src/` (`tests/<path>/<file>.test.ts` for `src/<path>/<file>`). Tests run in Node with happy-dom standing in for the browser, so they can mount components with Vue Test Utils (`mount`, then `flushPromises` after a navigation). Import `describe`, `it`, `expect` (and `vi`, `beforeEach`, `afterEach` as needed) from `'vitest'`; globals are off. The top-level `describe` names the component or module, nested ones its methods; test names read `'should ...'`. Fix a bug by first writing a test that fails because of it. `npm run test:watch` reruns on save; `npm run test:coverage` writes a report to `coverage/` (git-ignored). Never weaken `strict` or `noUncheckedIndexedAccess`, and never add `any` to silence an error.
 - **Testing in the browser**: After code changes that can be seen, also test them yourself with the Chrome tool when it is connected: run `npm run dev` in the background, open a new tab and exercise the change (keys, clicks, screenshots, console). Close the tab and stop the dev server when done, and say in the report what was tested this way and what was not.
-- **Assets**: Import assets from `src/assets/` so Vite fingerprints them; nothing goes in `public/` but files that must be served at a fixed address.
+- **Assets**: Import assets from `src/assets/` so Vite fingerprints them; nothing goes in `public/` but files that must be served at a fixed address, such as the favicon. After editing `art/favicon.svg`, re-export it with `inkscape art/favicon.svg --export-type=png --export-filename=public/favicon.png -w 64 -h 64`.
 - **TypeScript projects**: `tsconfig.json` only references `tsconfig.app.json` (browser, `src/`, extends `@vue/tsconfig/tsconfig.dom.json`), `tsconfig.node.json` (`vite.config.ts` and `vitest.config.ts`, extends `@tsconfig/node24`) and `tsconfig.vitest.json` (`tests/` with the `src/` files they import, extends `tsconfig.app.json`). An option the bases don't already cover must be set in the app and node configs (the vitest config inherits the app's).
 - **Deploy**: `npm run deploy` runs `npm run verify` (which builds into `dist/`, git-ignored), stopping if any check fails, then `firebase deploy --only hosting` (project `atomic-prototype`, served at https://atomic-prototype.web.app; a deploy replaces whatever prototype is live there); `npm run deploy -- -f` skips the checks and runs only `npm run build` before deploying. `firebase.json` rewrites every path to `/index.html` for history-mode routing.
 - **Doc maintenance**: After changes, check whether `AGENTS.md` needs updating. Fix every line your change makes untrue, mentions of a file it renames or removes included, in the same change and without asking.

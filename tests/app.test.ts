@@ -9,7 +9,7 @@ describe('App', () => {
     vi.restoreAllMocks()
   })
 
-  it('should open on an empty home screen', async () => {
+  it('should open on a home screen that shows the app name as its heading', async () => {
     await router.push('/')
     const wrapper = mount(App, {
       global: {
@@ -20,8 +20,9 @@ describe('App', () => {
 
     const homeScreen = wrapper.findComponent(HomeScreen)
     expect(homeScreen.exists()).toBe(true)
-    expect(homeScreen.element.childElementCount).toBe(0)
-    expect(homeScreen.text()).toBe('')
+    expect(homeScreen.element.childElementCount).toBe(1)
+    expect(homeScreen.get('h1').text()).toBe('Overpressure')
+    expect(homeScreen.text()).toBe('Overpressure')
   })
 
   it('should open the home screen at an unknown address without warnings', async () => {
