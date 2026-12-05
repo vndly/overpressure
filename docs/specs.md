@@ -4,12 +4,12 @@
 - The goal is to start from point A, collect resources and go to point B
 - Each mission has a map with zones where to get different resources to mine. The most expensive resources are harder to extract and get to. You need to have enough fuel to reach the destination.
 - The submarine goes slower the more cargo is in it. Different resources have different densities (the more expensive the resource, the heavier)
-- The hull is damanged if the submarine:
+- The hull is damaged if the submarine:
   - Goes below its allowed depth
   - Collides with the environment or a mine
 - These events provoke emergencies that require handling in the damage control room
-- There is a limited amount of fuel to use the the whole mission
-- Some type of resources in the cargo can be "converted" into fuel for the submarine
+- There is a limited amount of fuel to use for the whole mission
+- Some types of resources in the cargo can be "converted" into fuel for the submarine
 - Energy is generated in the reactor. The submarine has a maximum energy capacity. The reactor generates constant energy depending on the setting of a lever. Other systems in the submarine consume that energy. If you go over the limit, random circuit breakers of some systems will trip, which need to be fixed. Going over the limit removes energy generated (to avoid constantly being over the limit). Everything that uses energy has a circuit breaker associated. If there is no energy collected to be used, all systems shutdown.
 - The submarine is divided into rooms/sections
 - Players can move between rooms/sections of the submarine so they can perform different tasks. But moving from room to room takes time.
@@ -32,11 +32,11 @@
 
 - Reactor: it generates the energy in the submarine. More power means more heat and more fuel used. Drag in circles to turn a valve
 - Cooling: removes heat from the reactor, otherwise it overheats. In which case it shuts down for a few seconds and causes a fire in the engine room. Uses energy only when used
-- Pipes and valves: release pressure in the steam or air lines. High energy output builds steam pressure, and if nobody vents it a pipe bursts and causes a leak that needs to be repeared. Releasing pressure is done by hand (doesn't use energy). Drag in circles to turn a valve
+- Pipes and valves: release pressure in the steam or air lines. High energy output builds steam pressure, and if nobody vents it a pipe bursts and causes a leak that needs to be repaired. Releasing pressure is done by hand (doesn't use energy). Drag in circles to turn a valve
 
 ## Maintenance room
 
-- Oxygen generator: hold a button to increase oxigen supply, which runs out over time. The later you push, the more energy it uses. Uses energy only when used
+- Oxygen generator: hold a button to increase oxygen supply, which runs out over time. The later you push, the more energy it uses. Uses energy only when used
 - Hydraulics: keep the hydraulic pressure up so the submarine can be steered. Uses energy only when used
 
 ## Mining room
@@ -45,9 +45,9 @@
 
 ## Damage control
 
-- Repear leaks by welding. Uses energy only when used (hold to weld)
+- Repair leaks by welding. Uses energy only when used (hold to weld)
 - Pump water out. Uses energy only when used (drag up and down to pump)
-- Put out fires. Active fires consume more oxigen (hold to put fire)
+- Put out fires. Active fires consume more oxygen (hold to put out fire)
 - Reset breakers (wire matching)
 
 # Future
@@ -64,7 +64,7 @@
   - Improve hull to allow to go deeper
   - Improve fuel tanks (to go longer)
   - Improve batteries (max energy capacity)
-  - Improved sonar (uses less energy)
+  - Improve sonar (uses less energy)
   - Faster travel between rooms
   - Use less energy in some systems
   - Automation (auto-pump, auto-oxygen)
