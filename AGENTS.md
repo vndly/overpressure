@@ -9,7 +9,7 @@ src/
   main.ts, app.vue, router.ts     entry, root component, routes
   assets/styles.css               design tokens and the reset
   components/screens/             one component per route: the home screen
-art/favicon.svg                   source of the favicon: a submarine on the app's steel grey
+art/favicon.svg                   source of the favicon: a light submarine outlined in the app's steel grey, on a transparent background
 public/favicon.png                the favicon, exported from art/favicon.svg
 tests/                            Vitest tests, mirroring src/ (`app.test.ts` covers the app as a whole)
 scripts/deploy.sh                 checks, builds and deploys to Firebase Hosting
