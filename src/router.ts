@@ -3,6 +3,7 @@
  * and any address without a route of its own opens the home screen.
  */
 import {createRouter, createWebHistory} from 'vue-router'
+import GameScreen from '@/components/screens/game_screen.vue'
 import HomeScreen from '@/components/screens/home_screen.vue'
 
 const router = createRouter({
@@ -12,6 +13,12 @@ const router = createRouter({
       path: '/',
       name: 'home',
       component: HomeScreen,
+    },
+    {
+      // ?crew=N (1 to 4) plays the mission balanced for a bigger, harder-pressed crew
+      path: '/play',
+      name: 'play',
+      component: GameScreen,
     },
     {
       // Empty params, or the router hands the unknown address's pathMatch to home and warns

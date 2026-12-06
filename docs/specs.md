@@ -3,52 +3,73 @@
 - The game is about a crew that needs to manage a submarine
 - The goal is to start from point A, collect resources and go to point B
 - Each mission has a map with zones where to get different resources to mine. The most expensive resources are harder to extract and get to. You need to have enough fuel to reach the destination.
+- Reaching point B sells the cargo; for now the mission's result is the money it brings (no upgrades yet)
 - The submarine goes slower the more cargo is in it. Different resources have different densities (the more expensive the resource, the heavier)
 - The hull is damaged if the submarine:
   - Goes below its allowed depth
   - Collides with the environment or a mine
-- These events provoke emergencies that require handling in the damage control room
+- These events provoke emergencies (fires, leaks, tripped breakers) that are handled where they happen: a fire in the engine room is put out in the engine room
 - There is a limited amount of fuel to use for the whole mission
-- Some types of resources in the cargo can be "converted" into fuel for the submarine
-- Energy is generated in the reactor. The submarine has a maximum energy capacity. The reactor generates constant energy depending on the setting of a lever. Other systems in the submarine consume that energy. If you go over the limit, random circuit breakers of some systems will trip, which need to be fixed. Going over the limit removes energy generated (to avoid constantly being over the limit). Everything that uses energy has a circuit breaker associated. If there is no energy collected to be used, all systems shutdown.
+- Only one cheap resource, methane ice, can be "converted" into fuel, by feeding it into the reactor in the engine room (a few seconds' hold per unit). Carrying it is insurance that costs speed and cargo space you could fill with something worth more.
+- Energy is generated in the reactor and stored in a battery with a maximum capacity. The reactor generates constant energy depending on the setting of a valve. Other systems in the submarine consume that energy.
+  - Overfilling the battery just wastes the extra energy
+  - Everything that uses energy has a circuit breaker. Breakers trip when too many systems draw power at the same moment (for example welding, pinging sonar and running the robotic arm all at once), and a tripped breaker is reset by matching its wires
+  - Collisions and mine hits trip a few breakers in the room that got hit
+  - If the battery runs flat, all systems shut down until it recharges a little
 - The submarine is divided into rooms/sections
 - Players can move between rooms/sections of the submarine so they can perform different tasks. But moving from room to room takes time.
-- Clear ways to lose: oxygen reaches 0, hull reaches 0, the sub floods, or both fuel and energy run out.
+- Clear ways to lose: oxygen reaches 0, hull reaches 0, the sub floods, or both fuel and energy run out with no methane ice left to burn.
+
+# Balance
+
+- The game is balanced for the number of players: with one player it is easy and forgiving, and the more players, the more difficult it gets
+- Every balancing value lives in one file, `src/game/balance.ts`. A value either stays the same for every crew or slides from its one-player value to its full-crew (4 players) value
+- The prototype is single player: one player carries every task alone. Adding `?crew=2` to `?crew=4` to the address tries the harder balance of a bigger crew
+- With one player, the room strip lights a lamp on every room that has an emergency, and the player can carry both tools at once. Bigger crews don't get the lamps, and each player carries one tool
 
 # Rooms
 
+From bow to stern: pilot station, control room, mining room, damage control, maintenance, engine room. Walking takes time for each room crossed.
+
 ## Control room
 
-- Navigator: sees the full map, the destination but not live obstacles.
-- Sonar: sends a ping that shows obstacles, resources and mines. Ping results should fade after a few seconds. Uses energy only when used
+- Navigator: sees the full map, the destination but not live obstacles. The chart shows charted rock, the resource zones, the depth limit and the dock; the submarine's plotted position and track need the chart's power
+- Sonar: sends a ping that shows obstacles, resources and mines. Each ping costs about 5% of the battery, reaches a set distance around the submarine and can't be used again for 4 seconds. Results fade after about 4 seconds, so the navigator has to read them and call them out to the pilot fast
 - Panel: sees indicators for all systems at once. Sees all the current emergencies that need to be handled. Uses constant energy
 
 ## Pilot station
 
-- Helm: controls the direction in which the submarine is going (forward/backward, up/down). Movement has inertia. Uses energy only when used
-- Panel: sees speed, heading and depth. Uses constant energy
+- Helm: controls the direction in which the submarine is going (forward/backward, up/down). Movement has inertia. The levers stay where they are set, so the submarine keeps its course while the pilot is elsewhere. Uses energy while a lever is away from zero
+- Panel: sees speed, heading and depth, with a warning lamp near and below the depth limit. Uses constant energy
 
 ## Engine room
 
-- Reactor: it generates the energy in the submarine. More power means more heat and more fuel used. Drag in circles to turn a valve
-- Cooling: removes heat from the reactor, otherwise it overheats. In which case it shuts down for a few seconds and causes a fire in the engine room. Uses energy only when used
-- Pipes and valves: release pressure in the steam or air lines. High energy output builds steam pressure, and if nobody vents it a pipe bursts and causes a leak that needs to be repaired. Releasing pressure is done by hand (doesn't use energy). Drag in circles to turn a valve
+- Reactor: it generates the energy in the submarine. More power means more steam pressure and more fuel used. Drag in circles to turn the power valve
+- Steam: high power builds steam pressure (heat and steam are one gauge). Releasing pressure is done by hand by turning the vent valve (doesn't use energy). If nobody vents it, a pipe bursts: the reactor shuts down for a few seconds, and the engine room catches fire and starts leaking
+- Fuel: feed methane ice from the hold into the reactor
+- Battery: the charge and the load, with the load's red zone where breakers trip
 
 ## Maintenance room
 
 - Oxygen generator: hold a button to increase oxygen supply, which runs out over time. The later you push, the more energy it uses. Uses energy only when used
-- Hydraulics: keep the hydraulic pressure up so the submarine can be steered. Uses energy only when used
+- Hydraulics: keep the hydraulic pressure up so the submarine can be steered. Steering uses about 2% pressure per second and the system also leaks on its own (about 0.5% per second for a bigger crew, much less for one player). Below 30% the helm turns slowly, at 0 it stops responding. Holding the pump refills it. Uses energy only when used
 
 ## Mining room
 
-- Robotic arm: collect resources from the environment. It requires the submarine to be steady. Uses energy only when used
+- Robotic arm: collect resources from the environment. It requires the submarine to be steady. The arm camera shows the seabed near the submarine and the deposits within reach; hold to extract. Uses energy only when used
 
 ## Damage control
 
-- Repair leaks by welding. Uses energy only when used (hold to weld)
-- Pump water out. Uses energy only when used (drag up and down to pump)
-- Put out fires. Active fires consume more oxygen (hold to put out fire)
-- Reset breakers (wire matching)
+- Damage board: shows the fires, leaks and tripped breakers in every room
+- Tool rack: the welder and the extinguisher are kept here and carried to where they're needed
+- Repair leaks by welding where the leak is. Uses energy only when used (hold to weld)
+- Pump water out. Flood water counts as weight like cargo does, so leaks slow the sub too. Uses energy only when used (drag up and down to pump)
+- Put out fires where they burn. Active fires consume more oxygen (hold to put out fire)
+- Reset breakers (wire matching) at the breaker box of the breaker's room
+
+## Depth
+
+- Below the depth limit the hull loses health every second, faster the deeper you go, with a warning (creaking, a red gauge) in the last 10% before the limit. Each second below the limit also has a chance to open a leak
 
 # Future
 
@@ -58,7 +79,7 @@
 - The player creating the game is the captain. It's the one that selects the missions, spends money, etc
 - If lost, the submarine can surface and get a GPS position to know where you are
 - The more tasks players are assigned to, the more money they get when selling the cargo
-- Another alternative for energy: overfilling wastes energy but it doesn't trip any circuit breakers.
+- Multiplayer: each player is a crew member in their own room
 - If a mission is completed, the cargo can be sold. The money can be used to:
   - Increase size of cargo
   - Improve hull to allow to go deeper

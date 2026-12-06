@@ -1,0 +1,161 @@
+import {describe, it, expect} from 'vitest'
+import {reactive} from 'vue'
+import {mount} from '@vue/test-utils'
+import HoldButton from '@/components/controls/hold_button.vue'
+import RoomHazards from '@/components/rooms/room_hazards.vue'
+import {ROOMS_BOW_TO_STERN, type RoomId} from '@/game/catalog'
+import {KESTREL_TRENCH} from '@/game/kestrel_trench_layout'
+import {Mission} from '@/game/mission'
+
+/**
+ * A reactive solo mission on the Kestrel trench, as the game screen makes it, so the list follows its changes.
+ */
+function reactiveMission(): Mission {
+  return reactive(new Mission({
+    layout: KESTREL_TRENCH,
+    crewSize: 1,
+    seed: 1,
+  })) as Mission
+}
+
+/**
+ * Puts the player in a room at once, without the walk.
+ * @param mission The mission.
+ * @param room Where the player stands.
+ */
+function placePlayer(mission: Mission, room: RoomId): void {
+  mission.crew.destination = room
+  mission.crew.position = ROOMS_BOW_TO_STERN.indexOf(room)
+}
+
+/**
+ * Runs a mission for a while.
+ * @param mission The mission.
+ * @param seconds How long.
+ */
+function run(mission: Mission, seconds: number): void {
+  for (let time = 0; time < seconds; time += Mission.STEP_SECONDS) {
+    mission.step(Mission.STEP_SECONDS)
+  }
+}
+
+/**
+ * Mounts the damage list of the pilot station.
+ * @param mission The mission aboard.
+ */
+function mountHazards(mission: Mission) {
+  return mount(RoomHazards, {
+    props: {
+      mission: mission,
+      room: 'pilot',
+    },
+  })
+}
+
+describe('RoomHazards', () => {
+  it('should show nothing while the room is undamaged, whatever burns elsewhere', () => {
+    const mission = reactiveMission()
+    mission.fireWatch.ignite('engine')
+    mission.hull.openLeak('engine')
+
+    const wrapper = mountHazards(mission)
+
+    expect(wrapper.find('ul').exists()).toBe(false)
+  })
+
+  it('should list the fires before the leaks, each with its job', () => {
+    const mission = reactiveMission()
+    mission.hull.openLeak('pilot')
+    mission.fireWatch.ignite('pilot')
+
+    const wrapper = mountHazards(mission)
+
+    const items = wrapper.findAll('li')
+    expect(items.map((item) => item.find('[role="img"]').attributes('aria-label'))).toEqual([
+      'Fire, flashing',
+      'Leak, flashing',
+    ])
+    expect(wrapper.findAllComponents(HoldButton).map((button) => button.props('label'))).toEqual([
+      'Spray',
+      'Weld',
+    ])
+  })
+
+  it('should show how big a fire has grown', () => {
+    const mission = reactiveMission()
+    mission.fireWatch.ignite('pilot')
+
+    const wrapper = mountHazards(mission)
+
+    const meter = wrapper.get('meter.is-extinguish').element as HTMLMeterElement
+    expect(meter.value).toBeCloseTo(mission.balance.fireStartIntensity)
+  })
+
+  it('should block the job and say which tool to fetch while it is not in hand', () => {
+    const mission = reactiveMission()
+    mission.fireWatch.ignite('pilot')
+
+    const wrapper = mountHazards(mission)
+
+    expect(wrapper.getComponent(HoldButton).props('disabled')).toBe(true)
+    expect(wrapper.get('.room-note').text()).toBe('Fetch the extinguisher from damage control')
+  })
+
+  it('should block the job while the player stands in another room', () => {
+    const mission = reactiveMission()
+    placePlayer(mission, 'engine')
+    mission.crew.tools.push('extinguisher')
+    mission.fireWatch.ignite('pilot')
+
+    const wrapper = mountHazards(mission)
+
+    expect(wrapper.getComponent(HoldButton).props('disabled')).toBe(true)
+    expect(wrapper.get('.room-note').text()).toBe('Only from the pilot station')
+  })
+
+  it('should spray the fire while the button is held, lit, and stop on release', async () => {
+    const mission = reactiveMission()
+    mission.crew.tools.push('extinguisher')
+    const fire = mission.fireWatch.ignite('pilot')
+    const wrapper = mountHazards(mission)
+    const button = wrapper.getComponent(HoldButton)
+    expect(button.props('disabled')).toBe(false)
+    expect(wrapper.find('.room-note').exists()).toBe(false)
+
+    button.vm.$emit('hold-start')
+    await wrapper.vm.$nextTick()
+
+    expect(mission.isHolding({
+      kind: 'extinguish',
+      fireId: fire.id,
+    })).toBe(true)
+    expect(button.props('lit')).toBe(true)
+
+    button.vm.$emit('hold-end')
+    await wrapper.vm.$nextTick()
+
+    expect(mission.holding).toBeNull()
+    expect(button.props('lit')).toBe(false)
+  })
+
+  it('should take the leak off the list once it is welded shut', async () => {
+    const mission = reactiveMission()
+    mission.crew.tools.push('welder')
+    mission.hull.openLeak('pilot')
+    const wrapper = mountHazards(mission)
+
+    wrapper.getComponent(HoldButton).vm.$emit('hold-start')
+    run(mission, mission.balance.weldSeconds / 2)
+    await wrapper.vm.$nextTick()
+
+    const meter = wrapper.get('meter.is-weld').element as HTMLMeterElement
+    expect(meter.value).toBeGreaterThan(0.4)
+    expect(meter.value).toBeLessThan(0.6)
+
+    run(mission, mission.balance.weldSeconds / 2 + 0.1)
+    await wrapper.vm.$nextTick()
+
+    expect(mission.hull.leaks).toHaveLength(0)
+    expect(wrapper.find('ul').exists()).toBe(false)
+  })
+})

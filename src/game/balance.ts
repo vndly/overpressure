@@ -1,0 +1,205 @@
+/**
+ * Every number that sets how hard a mission is, in one place.
+ *
+ * A value written as `scaled(solo, fullCrew)` slides from its solo value (one player, forgiving)
+ * to its full-crew value (MAX_CREW players, demanding); crews in between get a value in between.
+ * Plain numbers are the same for every crew size. Units: seconds, metres, tonnes; gauges run 0–100.
+ */
+import type {ResourceKind} from '@/game/catalog'
+
+/** The crew size at which every scaled value reaches its full-crew end */
+export const MAX_CREW = 4
+
+/** A value that changes with the size of the crew */
+interface Scaled {
+  solo: number // the value for one player
+  fullCrew: number // the value for MAX_CREW players
+}
+
+/**
+ * A value that slides from its solo value to its full-crew value as the crew grows.
+ * @param solo The value for one player.
+ * @param fullCrew The value for a full crew.
+ */
+function scaled(solo: number, fullCrew: number): Scaled {
+  return {
+    solo: solo,
+    fullCrew: fullCrew,
+  }
+}
+
+const BALANCE_TABLE = {
+  // ==== Crew ====
+  walkSecondsPerRoom: scaled(0.6, 1.2), // time to walk from one room to the next
+  toolSlots: scaled(2, 1), // tools a crew member can carry at once (rounded down, so only a solo player carries two)
+  emergencyLampsOnStrip: scaled(1, 0), // at 1 (a solo crew only), the room strip lights rooms that have an emergency
+
+  // ==== Movement ====
+  thrustAcceleration: 1.5, // m/s² at full thrust with an empty hold
+  diveAcceleration: 0.9, // m/s² at full dive or rise with an empty hold
+  horizontalDrag: 0.25, // share of the forward speed lost each second
+  verticalDrag: 0.4, // share of the vertical speed lost each second
+  emptyMass: 100, // tonnes; cargo and flood water add to it and slow the boat
+  leverSpeed: 0.5, // lever travel per second while the hydraulics push it (the full range is 2)
+  slowLeverFactor: 0.35, // the lever speed is multiplied by this while hydraulic pressure is low
+  bounce: 0.3, // share of the impact speed the hull bounces back with
+  surfaceClearance: 12, // metres: the boat can't rise above this depth
+
+  // ==== Hull ====
+  depthLimit: 450, // metres: below it the hull takes damage
+  depthWarningShare: 0.1, // the last share of the depth limit in which the hull creaks
+  depthDamagePerSecond: scaled(0.25, 0.6), // hull lost each second below the depth limit
+  depthDamagePerMetre: scaled(0.015, 0.03), // extra hull lost each second for each metre below the limit
+  depthLeakChancePerSecond: scaled(0.03, 0.1), // chance each second below the limit that a seam opens
+  collisionMinimumSpeed: 0.6, // m/s: slower bumps do no harm
+  collisionDamagePerSpeed: scaled(2.5, 5), // hull lost for each m/s of impact speed
+  collisionLeakChancePerSpeed: scaled(0.08, 0.2), // chance of a leak for each m/s of impact speed
+  collisionFireSpeed: scaled(4, 2.5), // m/s: impacts at least this hard start a fire
+  collisionBreakersPerSpeed: scaled(0.25, 0.6), // breakers tripped in the hit room for each m/s of impact (rounded)
+  mineRadius: 18, // metres from a mine's centre at which it goes off
+  mineHullDamage: scaled(12, 30), // hull lost to one mine
+  mineLeaks: scaled(1, 2), // leaks one mine opens in the hit room (rounded)
+  mineBreakers: scaled(1, 3), // breakers one mine trips in the hit room (rounded)
+
+  // ==== Power ====
+  batteryCapacity: 100, // the most energy the battery holds; more is wasted
+  batteryStart: 80, // energy at the start of a mission
+  blackoutRecovery: 3, // energy the battery needs before systems restart after running flat
+  batteryWarning: 15, // energy below which the battery alarm lights
+  reactorMaxOutput: 3, // energy per second at full power
+  breakerLoadLimit: scaled(14, 11), // energy per second all systems may draw at once before a breaker trips
+  overloadGraceSeconds: scaled(0.6, 0.2), // how long the load may stay above the limit before a breaker trips
+  chartDraw: 0.04, // energy per second, always
+  controlPanelDraw: 0.08, // energy per second, always
+  pilotPanelDraw: 0.06, // energy per second, always
+  damageBoardDraw: 0.04, // energy per second, always
+  engineGaugesDraw: 0.04, // energy per second, always
+  thrustDraw: 1.6, // energy per second at full thrust
+  diveDraw: 0.6, // energy per second at full dive or rise
+  sonarPingEnergy: 5, // energy for one ping
+  sonarPingSeconds: 0.5, // the ping's energy is drawn over this time, which counts towards the load
+  armDraw: 1.2, // energy per second while the arm extracts
+  welderDraw: 1.5, // energy per second while welding
+  bilgeStrokeEnergy: 1.2, // energy for one full stroke of the bilge pump
+  oxygenDraw: 0.8, // energy per second while the oxygen generator runs with a full supply
+  oxygenLateCostPerPercent: 0.02, // the generator's draw grows by this share for each percent of oxygen missing
+  hydraulicPumpDraw: 1, // energy per second while the hydraulic pump runs
+
+  // ==== Reactor ====
+  fuelCapacity: 100, // the most fuel the tanks hold
+  fuelStart: 100, // fuel at the start of a mission
+  fuelWarning: 20, // fuel below which the fuel alarm lights
+  fuelPerSecondAtFullPower: scaled(0.16, 0.25), // fuel burnt each second at full power, in proportion below it
+  powerPerValveTurn: 0.25, // power gained by one full clockwise turn of the power valve
+  startPower: 0.5, // the power valve's setting at the start of a mission
+  pressureStart: 20, // steam pressure at the start of a mission
+  pressureRiseAtFullPower: scaled(1, 2.5), // pressure gained each second at full power (by the square of the power)
+  pressureBleedPerSecond: scaled(0.25, 0.1), // pressure lost each second on its own
+  ventPerTurn: scaled(15, 9), // pressure released by one full turn of the vent valve
+  pressureWarning: 80, // pressure at which the pressure alarm lights
+  scramSeconds: scaled(6, 12), // how long the reactor stays shut down after a pipe bursts
+  pressureAfterBurst: 40, // pressure left after a pipe bursts
+  burnSecondsPerUnit: scaled(2, 3.5), // seconds of feeding one unit of methane ice into the reactor
+  fuelPerMethane: 12, // fuel one unit of methane ice gives
+
+  // ==== Oxygen ====
+  oxygenDrainPerSecond: scaled(0.15, 0.45), // oxygen the crew breathes each second
+  oxygenPerFirePerSecond: scaled(0.15, 0.3), // extra oxygen a fully grown fire burns each second
+  oxygenFillPerSecond: 5, // oxygen the generator adds each second
+  oxygenWarning: 30, // oxygen below which the oxygen alarm lights
+
+  // ==== Hydraulics ====
+  hydraulicsSteeringDrain: 2, // pressure used each second while a helm lever moves
+  hydraulicsLeakPerSecond: scaled(0.12, 0.6), // pressure lost each second on its own
+  hydraulicsSlowBelow: 30, // below this pressure the helm levers move slowly; at 0 they freeze
+  hydraulicsPumpPerSecond: 8, // pressure the pump adds each second
+
+  // ==== Flooding ====
+  floodPerLeakPerSecond: scaled(0.5, 0.9), // flood level each open leak adds each second
+  weldSeconds: scaled(3, 5), // seconds of welding to seal one leak
+  pumpPerStroke: scaled(4, 2.5), // flood level one full stroke of the bilge pump removes
+  waterMassAtFull: 60, // tonnes of water aboard at a flood level of 100
+  floodWarning: 40, // flood level at which the flooding alarm lights
+
+  // ==== Fires ====
+  fireStartIntensity: 0.3, // a new fire's size, where 1 is fully grown
+  fireGrowthPerSecond: scaled(0.01, 0.02), // size a fire gains each second
+  fireSpreadChancePerSecond: scaled(0, 0.03), // chance each second that a fully grown fire spreads to a neighbouring room
+  extinguishPerSecond: scaled(0.3, 0.15), // size the extinguisher takes off a fire each second
+
+  // ==== Sonar ====
+  sonarRange: 220, // metres a ping reaches
+  sonarCooldown: 4, // seconds before the sonar can ping again
+  sonarFadeSeconds: 4, // seconds a return stays on the scope
+  sonarRingSpeed: 600, // metres per second the ping's ring sweeps out on the scope
+
+  // ==== Mining ====
+  armReach: 45, // metres from the boat's centre the arm reaches
+  steadySpeed: scaled(0.8, 0.4), // m/s: the arm works only below this speed
+  cargoCapacity: 60, // tonnes the hold carries
+  extractTimeMultiplier: scaled(1, 1.5), // multiplies each resource's extraction time
+
+  // ==== Breakers ====
+  wiresPerBreaker: scaled(3, 5), // wires to match to reset a breaker (rounded)
+} as const satisfies Record<string, number | Scaled>
+
+/** The balance values for one crew size, every one a plain number */
+export type Balance = {readonly [Key in keyof typeof BALANCE_TABLE]: number}
+
+/** What one resource is worth, weighs and takes to extract */
+export interface ResourceBalance {
+  value: number // money it sells for at the destination
+  mass: number // tonnes it adds to the hold
+  extractSeconds: number // seconds the arm needs to pull it free, before the crew multiplier
+}
+
+/** The resources on the seabed: the dearer, the heavier and the slower to extract */
+export const RESOURCE_BALANCE: Record<ResourceKind, ResourceBalance> = {
+  methane: {
+    value: 15,
+    mass: 3,
+    extractSeconds: 2,
+  },
+  manganese: {
+    value: 40,
+    mass: 5,
+    extractSeconds: 4,
+  },
+  cobalt: {
+    value: 110,
+    mass: 8,
+    extractSeconds: 6,
+  },
+  gold: {
+    value: 300,
+    mass: 12,
+    extractSeconds: 9,
+  },
+}
+
+/**
+ * Clamps a requested crew size to the sizes the balance covers.
+ * @param crewSize Any number, such as one read from the address bar.
+ */
+export function clampCrewSize(crewSize: number): number {
+  if (!Number.isFinite(crewSize)) {
+    return 1
+  }
+  return Math.min(MAX_CREW, Math.max(1, Math.round(crewSize)))
+}
+
+/**
+ * The balance values for a crew size.
+ * @param crewSize From 1 (solo) to MAX_CREW; other values are clamped.
+ */
+export function resolveBalance(crewSize: number): Balance {
+  const share = (clampCrewSize(crewSize) - 1) / (MAX_CREW - 1)
+  const resolved: Record<string, number> = {}
+  for (const [
+    key,
+    value,
+  ] of Object.entries(BALANCE_TABLE)) {
+    resolved[key] = typeof value === 'number' ? value : value.solo + (value.fullCrew - value.solo) * share
+  }
+  return resolved as Balance
+}

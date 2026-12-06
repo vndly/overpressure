@@ -1,0 +1,342 @@
+<!-- A vertical lever in a quadrant slot: drag its grip, click the slot to jump it there, or use the arrow keys -->
+<script setup lang="ts">
+import {computed, ref, useTemplateRef, watch} from 'vue'
+
+/** A named setting engraved beside the slot, such as Ahead, Stop or Astern */
+interface LeverMark {
+  value: number // the setting it names
+  label: string // the name, engraved beside the slot
+}
+
+const props = withDefaults(defineProps<{
+  modelValue: number // the setting the handle is at; the top of the slot is max
+  label: string // the lever's name, engraved on the plate under it and read out to assistive technology
+  min?: number // the setting at the bottom of the slot
+  max?: number // the setting at the top of the slot
+  step?: number // how far one arrow-key press moves the handle
+  marks?: LeverMark[] // named settings engraved beside the slot
+  actual?: number // where the machinery has really got to, shown by a brass pointer that may lag the handle
+  disabled?: boolean // a locked lever: it neither moves nor reports
+}>(), {
+  min: -1,
+  max: 1,
+  step: 0.1,
+  marks: () => [],
+  actual: undefined,
+  disabled: false,
+})
+
+const emit = defineEmits<{
+  'update:modelValue': [value: number] // the new setting, clamped to min..max and rounded to two decimals
+}>()
+
+// The drawing is 100 × 200; the grip's centre travels between these heights
+const viewHeight = 200
+const trackTop = 24
+const trackBottom = 176
+
+// A press this close to the grip's centre, in drawing units, takes hold of the grip rather than jumping it
+const gripHalfHeight = 10
+
+// Settings for the keys that jump or step the handle, given the current setting
+const keySettings: Record<string, (current: number) => number> = {
+  ArrowUp: (current) => current + props.step,
+  ArrowDown: (current) => current - props.step,
+  PageUp: (current) => current + 2 * props.step,
+  PageDown: (current) => current - 2 * props.step,
+  Home: () => props.min,
+  End: () => props.max,
+}
+
+const quadrant = useTemplateRef<SVGSVGElement>('quadrant')
+const activePointerId = ref<number | null>(null) // the pointer dragging the grip, if any
+let grabOffset = 0 // the grip's centre minus where the pointer took hold of it, in drawing units
+
+/**
+ * Clamps a setting to min..max and rounds it to two decimals
+ */
+function settle(setting: number): number {
+  const clamped = Math.min(props.max, Math.max(props.min, setting))
+  return Math.round(clamped * 100) / 100
+}
+
+/**
+ * Returns the height in the drawing at which a setting sits
+ */
+function heightOf(setting: number): number {
+  const span = props.max - props.min
+  const fraction = span > 0 ? (Math.min(props.max, Math.max(props.min, setting)) - props.min) / span : 0
+  return Math.round((trackBottom - fraction * (trackBottom - trackTop)) * 100) / 100
+}
+
+/**
+ * Returns the setting at a height in the drawing
+ */
+function settingAt(height: number): number {
+  return props.min + (trackBottom - height) / (trackBottom - trackTop) * (props.max - props.min)
+}
+
+/**
+ * Returns the pointer's height in the drawing, or null before the drawing is laid out
+ */
+function pointerHeight(event: PointerEvent): number | null {
+  const bounds = quadrant.value?.getBoundingClientRect()
+  if (!bounds || bounds.height === 0) {
+    return null
+  }
+
+  return (event.clientY - bounds.top) / bounds.height * viewHeight
+}
+
+/**
+ * Moves the handle to a setting, reporting it when it differs from the current one
+ */
+function moveTo(setting: number) {
+  const settled = settle(setting)
+  if (settled !== props.modelValue) {
+    emit('update:modelValue', settled)
+  }
+}
+
+/**
+ * Takes hold of the grip, or jumps it to the pointer when the press lands elsewhere in the slot
+ */
+function onPointerDown(event: PointerEvent) {
+  if (props.disabled || activePointerId.value !== null || event.button !== 0) {
+    return
+  }
+
+  const height = pointerHeight(event)
+  if (height === null) {
+    return
+  }
+
+  quadrant.value?.setPointerCapture(event.pointerId)
+  activePointerId.value = event.pointerId
+  const gripHeight = heightOf(props.modelValue)
+  if (Math.abs(height - gripHeight) <= gripHalfHeight) {
+    grabOffset = gripHeight - height
+  } else {
+    grabOffset = 0
+    moveTo(settingAt(height))
+  }
+}
+
+/**
+ * Drags the grip after the pointer
+ */
+function onPointerMove(event: PointerEvent) {
+  if (event.pointerId !== activePointerId.value) {
+    return
+  }
+
+  const height = pointerHeight(event)
+  if (height !== null) {
+    moveTo(settingAt(height + grabOffset))
+  }
+}
+
+/**
+ * Lets go of the grip when the pointer that held it is lifted, cancelled or loses its capture
+ */
+function onPointerEnd(event: PointerEvent) {
+  if (event.pointerId === activePointerId.value) {
+    activePointerId.value = null
+  }
+}
+
+/**
+ * Steps or jumps the handle with the arrow, page, Home and End keys
+ */
+function onKeydown(event: KeyboardEvent) {
+  const settingFor = keySettings[event.key]
+  if (props.disabled || settingFor === undefined) {
+    return
+  }
+
+  event.preventDefault()
+  moveTo(settingFor(props.modelValue))
+}
+
+// A lever that locks mid-drag lets go of the pointer
+watch(() => props.disabled, (disabled) => {
+  if (disabled) {
+    activePointerId.value = null
+  }
+})
+
+/** The setting, kept within the slot */
+const settledValue = computed(() => settle(props.modelValue))
+
+/** The name of the engraved mark the handle sits on, for assistive technology */
+const valueText = computed(() => props.marks.find((mark) => mark.value === settledValue.value)?.label)
+
+/** The engraved marks that fall within the slot, with their heights */
+const placedMarks = computed(() => props.marks
+  .filter((mark) => mark.value >= props.min && mark.value <= props.max)
+  .map((mark) => ({
+    label: mark.label,
+    y: heightOf(mark.value),
+  })))
+
+/** Slides the grip to the setting */
+const gripStyle = computed(() => ({
+  transform: `translateY(${heightOf(props.modelValue)}px)`,
+}))
+
+/** Slides the brass pointer to where the machinery has got to */
+const actualStyle = computed(() => ({
+  transform: `translateY(${heightOf(props.actual ?? props.modelValue)}px)`,
+}))
+</script>
+
+<template>
+  <div
+    class="control-lever"
+    :class="{'is-disabled': disabled}"
+    role="slider"
+    aria-orientation="vertical"
+    :aria-label="label"
+    :aria-valuenow="settledValue"
+    :aria-valuemin="min"
+    :aria-valuemax="max"
+    :aria-valuetext="valueText"
+    :aria-disabled="disabled"
+    :tabindex="disabled ? -1 : 0"
+    @keydown="onKeydown"
+  >
+    <svg
+      ref="quadrant"
+      class="control-lever-drawing"
+      :class="{'is-dragging': activePointerId !== null}"
+      viewBox="0 0 100 200"
+      aria-hidden="true"
+      @pointerdown="onPointerDown"
+      @pointermove="onPointerMove"
+      @pointerup="onPointerEnd"
+      @pointercancel="onPointerEnd"
+      @lostpointercapture="onPointerEnd"
+    >
+      <!-- Quadrant plate, screwed to the panel, with the slot cut through it -->
+      <rect class="control-lever-plate" x="4" y="4" width="76" height="192" rx="4" />
+      <circle class="control-lever-screw" cx="11" cy="11" r="2.2" />
+      <circle class="control-lever-screw" cx="73" cy="11" r="2.2" />
+      <circle class="control-lever-screw" cx="11" cy="189" r="2.2" />
+      <circle class="control-lever-screw" cx="73" cy="189" r="2.2" />
+      <rect class="control-lever-slot" x="56" :y="trackTop - 8" width="10" :height="trackBottom - trackTop + 16" rx="5" />
+
+      <g v-for="mark in placedMarks" :key="mark.label">
+        <line class="control-lever-mark-tick" x1="42" :y1="mark.y" x2="53" :y2="mark.y" />
+        <text class="control-lever-mark-label" x="39" :y="mark.y">{{ mark.label }}</text>
+      </g>
+
+      <polygon
+        v-if="actual !== undefined"
+        class="control-lever-actual"
+        points="84,0 94,-5.5 94,5.5"
+        :style="actualStyle"
+      />
+
+      <!-- Bakelite grip on a brass boss, drawn around its own centre and slid to the setting -->
+      <g class="control-lever-grip" :style="gripStyle">
+        <rect class="control-lever-grip-shadow" x="43.5" y="-6.5" width="38" height="16" rx="8" />
+        <rect class="control-lever-grip-body" x="42" y="-8" width="38" height="16" rx="8" />
+        <rect class="control-lever-grip-glint" x="47" y="-5.5" width="28" height="2.5" rx="1.25" />
+        <circle class="control-lever-boss" cx="61" cy="0" r="3.5" />
+      </g>
+    </svg>
+    <span class="label-plate" aria-hidden="true">{{ label }}</span>
+  </div>
+</template>
+
+<style scoped>
+.control-lever {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.375rem;
+  width: 100%;
+  border-radius: 0.5rem;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.control-lever.is-disabled {
+  opacity: 0.55;
+}
+
+.control-lever-drawing {
+  display: block;
+  width: 100%;
+  height: auto;
+  touch-action: none;
+  cursor: pointer;
+}
+
+.control-lever-drawing.is-dragging {
+  cursor: grabbing;
+}
+
+.is-disabled .control-lever-drawing {
+  cursor: not-allowed;
+}
+
+.control-lever-plate {
+  fill: var(--color-panel);
+  stroke: var(--color-panel-shadow);
+  stroke-width: 1.5;
+}
+
+.control-lever-screw {
+  fill: var(--color-panel-highlight);
+  stroke: var(--color-panel-shadow);
+  stroke-width: 0.8;
+}
+
+.control-lever-slot {
+  fill: var(--color-plate);
+}
+
+.control-lever-mark-tick {
+  stroke: var(--color-engraving);
+  stroke-width: 1;
+}
+
+.control-lever-mark-label {
+  fill: var(--color-engraving);
+  font-family: var(--font-label);
+  font-size: 10px;
+  letter-spacing: 0.04em;
+  text-anchor: end;
+  dominant-baseline: central;
+}
+
+/* The machinery's pointer creeps after the handle as the parent updates it */
+.control-lever-actual {
+  fill: var(--color-brass);
+  stroke: var(--color-brass-dark);
+  stroke-width: 1;
+  transition: transform 0.25s ease-out;
+}
+
+.control-lever-grip-shadow {
+  fill: var(--color-panel-shadow);
+}
+
+.control-lever-grip-body {
+  fill: var(--color-bakelite);
+  stroke: var(--color-ink);
+  stroke-width: 1;
+}
+
+.control-lever-grip-glint {
+  fill: var(--color-engraving);
+  opacity: 0.2;
+}
+
+.control-lever-boss {
+  fill: var(--color-brass);
+  stroke: var(--color-brass-dark);
+  stroke-width: 1;
+}
+</style>

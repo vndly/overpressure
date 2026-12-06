@@ -1,0 +1,534 @@
+import {describe, it, expect} from 'vitest'
+import {MAX_CREW, RESOURCE_BALANCE} from '@/game/balance'
+import {KESTREL_TRENCH} from '@/game/kestrel_trench_layout'
+import {Mission} from '@/game/mission'
+import type {MapLayout} from '@/game/mission_map'
+
+// 25 m cells: the boat starts at the left, a mine sits to the right, a deposit on the floor below the start
+const TEST_SEA: MapLayout = {
+  name: 'Test sea',
+  cellSize: 25,
+  rows: [
+    '..................',
+    '.A...........*...B',
+    '.................B',
+    '.g................',
+    '##################',
+  ],
+  zones: [],
+}
+
+/**
+ * A mission on the test sea.
+ * @param crewSize The crew size, solo by default.
+ */
+function testMission(crewSize = 1): Mission {
+  return new Mission({
+    layout: TEST_SEA,
+    crewSize: crewSize,
+    seed: 1,
+  })
+}
+
+/**
+ * The first item of a list the test relies on.
+ * @param items The list.
+ */
+function first<T>(items: readonly T[]): T {
+  const item = items[0]
+  if (item === undefined) {
+    throw new Error('The test expects at least one item')
+  }
+  return item
+}
+
+/**
+ * Runs a mission for a while.
+ * @param mission The mission.
+ * @param seconds How long.
+ */
+function run(mission: Mission, seconds: number): void {
+  for (let time = 0; time < seconds; time += Mission.STEP_SECONDS) {
+    mission.step(Mission.STEP_SECONDS)
+  }
+}
+
+/**
+ * Walks the player to a room and waits until they arrive.
+ * @param mission The mission.
+ * @param room Where to go.
+ */
+function walk(mission: Mission, room: Parameters<Mission['walkTo']>[0]): void {
+  mission.walkTo(room)
+  run(mission, 10)
+}
+
+describe('Mission', () => {
+  it('should start the player at the helm with the boat at the map start', () => {
+    const mission = testMission()
+
+    expect(mission.here).toBe('pilot')
+    expect(mission.body.x).toBe(mission.map.start.x)
+    expect(mission.outcome).toBeNull()
+  })
+
+  describe('room actions', () => {
+    it('should only take actions from the room they belong to', () => {
+      const mission = testMission()
+
+      mission.turnPowerValve(Math.PI * 2)
+      expect(mission.reactor.power).toBe(mission.balance.startPower)
+
+      walk(mission, 'engine')
+      mission.turnPowerValve(Math.PI * 2)
+      expect(mission.reactor.power).toBeGreaterThan(mission.balance.startPower)
+
+      mission.setThrust(1)
+      expect(mission.helm.thrust).toBe(0)
+    })
+
+    it('should not act while the player is walking', () => {
+      const mission = testMission()
+
+      mission.walkTo('engine')
+      mission.step(Mission.STEP_SECONDS)
+      mission.setThrust(1)
+
+      expect(mission.helm.thrust).toBe(0)
+    })
+
+    it('should keep the boat moving on its levers while the player is elsewhere', () => {
+      const mission = testMission()
+      mission.setThrust(1)
+
+      walk(mission, 'engine')
+      const x = mission.body.x
+      run(mission, 2)
+
+      expect(mission.body.x).toBeGreaterThan(x)
+    })
+  })
+
+  describe('ping', () => {
+    it('should cost energy, show the mine ahead, and wait for the cooldown', () => {
+      const mission = testMission()
+      walk(mission, 'control')
+      mission.body.x = 250
+      const battery = mission.grid.battery
+
+      expect(mission.ping()).toBe(true)
+      expect(mission.grid.battery).toBeCloseTo(battery - mission.balance.sonarPingEnergy)
+      expect(mission.sonar.returns.some((echo) => echo.kind === 'mine')).toBe(true)
+      expect(mission.ping()).toBe(false)
+    })
+
+    it('should not ping with the sonar breaker tripped', () => {
+      const mission = testMission()
+      walk(mission, 'control')
+      mission.breakers.tripped.push({
+        system: 'sonar',
+        puzzleSeed: 1,
+      })
+
+      expect(mission.ping()).toBe(false)
+    })
+  })
+
+  describe('breakers', () => {
+    it('should trip a breaker of a busy system when too much is drawn at once', () => {
+      const mission = new Mission({
+        layout: TEST_SEA,
+        crewSize: MAX_CREW,
+        seed: 2,
+      })
+      mission.helm.setThrust(1)
+      mission.helm.setDive(1)
+      run(mission, 5)
+      walk(mission, 'control')
+      mission.grid.battery = 100
+
+      mission.ping()
+      run(mission, mission.balance.sonarPingSeconds)
+
+      const systems = mission.breakers.tripped.map((breaker) => breaker.system)
+      expect(systems.length).toBe(1)
+      expect([
+        'helm',
+        'sonar',
+      ]).toContain(systems[0])
+    })
+
+    it('should let the player reset a breaker only in its room', () => {
+      const mission = testMission()
+      mission.breakers.tripped.push({
+        system: 'sonar',
+        puzzleSeed: 1,
+      })
+
+      mission.resetBreaker('sonar')
+      expect(mission.breakers.isOn('sonar')).toBe(false)
+
+      walk(mission, 'control')
+      mission.resetBreaker('sonar')
+      expect(mission.breakers.isOn('sonar')).toBe(true)
+    })
+
+    it('should stop thrust while the helm breaker is tripped', () => {
+      const mission = testMission()
+      mission.setThrust(1)
+      mission.breakers.tripped.push({
+        system: 'helm',
+        puzzleSeed: 1,
+      })
+
+      run(mission, 3)
+
+      expect(mission.body.speed).toBe(0)
+    })
+  })
+
+  describe('held actions', () => {
+    it('should run the oxygen generator while held in maintenance', () => {
+      const mission = testMission()
+      walk(mission, 'maintenance')
+      mission.oxygen.level = 50
+
+      mission.hold({
+        kind: 'oxygen',
+      })
+      run(mission, 1)
+      mission.release()
+
+      expect(mission.oxygen.level).toBeGreaterThan(53)
+    })
+
+    it('should explain why a held action is blocked', () => {
+      const mission = testMission()
+      const leak = mission.hull.openLeak('engine')
+
+      expect(mission.blocker({
+        kind: 'oxygen',
+      })).toBe('Only from maintenance')
+      walk(mission, 'engine')
+      expect(mission.blocker({
+        kind: 'weld',
+        leakId: leak.id,
+      })).toBe('Fetch the welder from damage control')
+      expect(mission.blocker({
+        kind: 'burn',
+      })).toBe('No methane ice in the hold')
+    })
+
+    it('should seal a leak with the welder fetched from damage control', () => {
+      const mission = testMission()
+      const leak = mission.hull.openLeak('engine')
+      walk(mission, 'damage')
+      expect(mission.takeTool('welder')).toBe(true)
+      walk(mission, 'engine')
+
+      mission.hold({
+        kind: 'weld',
+        leakId: leak.id,
+      })
+      run(mission, mission.balance.weldSeconds + 0.2)
+
+      expect(mission.hull.leaks).toHaveLength(0)
+      expect(mission.holding).toBeNull()
+      expect(mission.takeEvents().some((event) => event.kind === 'sealed')).toBe(true)
+    })
+
+    it('should put out a fire with the extinguisher', () => {
+      const mission = testMission()
+      walk(mission, 'damage')
+      mission.takeTool('extinguisher')
+      const fire = mission.fireWatch.ignite('damage')
+
+      mission.hold({
+        kind: 'extinguish',
+        fireId: fire.id,
+      })
+      run(mission, 3)
+
+      expect(mission.fireWatch.fires).toHaveLength(0)
+    })
+
+    it('should mine a deposit in reach only while the boat is steady', () => {
+      const mission = testMission()
+      const deposit = first(mission.deposits)
+      mission.body.x = deposit.x
+      mission.body.y = deposit.y - 10
+      walk(mission, 'mining')
+      mission.body.velocityX = 3
+
+      expect(mission.blocker({
+        kind: 'extract',
+        depositId: deposit.id,
+      })).toBe('Too fast: slow down to mine')
+
+      mission.body.velocityX = 0
+      mission.hold({
+        kind: 'extract',
+        depositId: deposit.id,
+      })
+      run(mission, mission.extractTime('gold') + 0.2)
+
+      expect(deposit.extracted).toBe(true)
+      expect(mission.cargo.units.gold).toBe(1)
+      expect(mission.mass).toBe(mission.balance.emptyMass + RESOURCE_BALANCE.gold.mass)
+    })
+
+    it('should let go when the player walks away', () => {
+      const mission = testMission()
+      walk(mission, 'maintenance')
+      mission.hold({
+        kind: 'oxygen',
+      })
+
+      mission.walkTo('engine')
+
+      expect(mission.holding).toBeNull()
+    })
+
+    it('should burn methane ice from the hold into fuel', () => {
+      const mission = testMission()
+      mission.cargo.add('methane')
+      mission.reactor.fuel = 50
+      walk(mission, 'engine')
+
+      mission.hold({
+        kind: 'burn',
+      })
+      run(mission, mission.balance.burnSecondsPerUnit + 0.1)
+
+      expect(mission.cargo.units.methane).toBe(0)
+      expect(mission.reactor.fuel).toBeGreaterThan(50 + mission.balance.fuelPerMethane - 2)
+    })
+  })
+
+  describe('jobs done by hand', () => {
+    it('should burn methane ice during a blackout with empty tanks, so the reactor can restart', () => {
+      const mission = testMission()
+      mission.cargo.add('methane')
+      walk(mission, 'engine')
+      mission.reactor.fuel = 0
+      mission.grid.battery = 0
+      mission.grid.blackout = true
+
+      mission.hold({
+        kind: 'burn',
+      })
+      run(mission, mission.balance.burnSecondsPerUnit + 0.2)
+
+      expect(mission.cargo.units.methane).toBe(0)
+      expect(mission.reactor.fuel).toBeGreaterThan(0)
+      expect(mission.outcome).toBeNull()
+    })
+
+    it('should put out a fire during a blackout', () => {
+      const mission = testMission()
+      walk(mission, 'damage')
+      mission.takeTool('extinguisher')
+      const fire = mission.fireWatch.ignite('damage')
+      mission.grid.battery = 0
+      mission.grid.blackout = true
+
+      mission.hold({
+        kind: 'extinguish',
+        fireId: fire.id,
+      })
+      run(mission, 0.5)
+
+      expect(fire.size).toBeLessThan(mission.balance.fireStartIntensity)
+    })
+  })
+
+  describe('pumpBilge', () => {
+    it('should pump water out for energy, from damage control only', () => {
+      const mission = testMission()
+      mission.hull.flood = 30
+
+      expect(mission.pumpBilge(1)).toBe(false)
+
+      walk(mission, 'damage')
+      expect(mission.pumpBilge(1)).toBe(true)
+      expect(mission.hull.flood).toBe(30 - mission.balance.pumpPerStroke)
+    })
+  })
+
+  describe('step', () => {
+    it('should burst a pipe at full pressure, setting the engine room on fire and opening a leak', () => {
+      const mission = testMission()
+      mission.reactor.pressure = 99.99
+      mission.reactor.power = 1
+
+      mission.step(Mission.STEP_SECONDS)
+
+      expect(mission.reactor.shutdownSeconds).toBeGreaterThan(0)
+      expect(mission.fireWatch.fires.map((fire) => fire.room)).toEqual(['engine'])
+      expect(mission.hull.leaks.map((leak) => leak.room)).toEqual(['engine'])
+    })
+
+    it('should set off a mine the boat runs into, damaging the hull and the room it hit', () => {
+      const mission = testMission()
+      const mine = first(mission.mines)
+      mission.body.x = mine.x - 30
+      mission.body.y = mine.y
+
+      mission.step(Mission.STEP_SECONDS)
+
+      expect(mine.detonated).toBe(true)
+      expect(mission.hull.strength).toBe(100 - mission.balance.mineHullDamage)
+      expect(mission.hull.leaks[0]?.room).toBe('pilot')
+      expect(mission.fireWatch.fires[0]?.room).toBe('pilot')
+      expect(mission.takeEvents().some((event) => event.kind === 'mine')).toBe(true)
+    })
+
+    it('should damage the hull and trip breakers in the room that hits rock hard', () => {
+      const mission = testMission()
+      mission.body.y = 95
+      mission.body.velocityY = 8
+
+      run(mission, 0.5)
+
+      expect(mission.hull.strength).toBeLessThan(100)
+      expect(mission.takeEvents().some((event) => event.kind === 'collision')).toBe(true)
+    })
+  })
+
+  describe('outcome', () => {
+    it('should end docked, paid for the cargo, on reaching the destination', () => {
+      const mission = testMission()
+      mission.cargo.add('cobalt')
+      mission.body.x = mission.map.destination.x + 5
+      mission.body.y = mission.map.destination.y + 5
+
+      mission.step(Mission.STEP_SECONDS)
+
+      expect(mission.outcome).toEqual({
+        kind: 'docked',
+        money: RESOURCE_BALANCE.cobalt.value,
+      })
+    })
+
+    it('should be lost when the oxygen runs out, the hull fails or the boat floods', () => {
+      const suffocated = testMission()
+      suffocated.oxygen.level = 0
+      suffocated.step(Mission.STEP_SECONDS)
+
+      const crushed = testMission()
+      crushed.hull.strength = 0
+      crushed.step(Mission.STEP_SECONDS)
+
+      const flooded = testMission()
+      flooded.hull.flood = 100
+      flooded.step(Mission.STEP_SECONDS)
+
+      expect(suffocated.outcome).toEqual({
+        kind: 'lost',
+        cause: 'oxygen',
+      })
+      expect(crushed.outcome).toEqual({
+        kind: 'lost',
+        cause: 'hull',
+      })
+      expect(flooded.outcome).toEqual({
+        kind: 'lost',
+        cause: 'flooded',
+      })
+    })
+
+    it('should be lost when fuel and battery are both gone and no methane ice is left to burn', () => {
+      const stranded = testMission()
+      stranded.reactor.fuel = 0
+      stranded.grid.battery = 0
+      stranded.step(Mission.STEP_SECONDS)
+
+      const rescued = testMission()
+      rescued.reactor.fuel = 0
+      rescued.grid.battery = 0
+      rescued.cargo.add('methane')
+      rescued.step(Mission.STEP_SECONDS)
+
+      expect(stranded.outcome).toEqual({
+        kind: 'lost',
+        cause: 'stranded',
+      })
+      expect(rescued.outcome).toBeNull()
+    })
+
+    it('should stop the simulation once the mission is over', () => {
+      const mission = testMission()
+      mission.oxygen.level = 0
+      mission.step(Mission.STEP_SECONDS)
+      const time = mission.time
+
+      mission.step(Mission.STEP_SECONDS)
+
+      expect(mission.time).toBe(time)
+    })
+  })
+
+  describe('emergencies', () => {
+    it('should list fires, leaks and tripped breakers in the rooms where they are dealt with', () => {
+      const mission = testMission()
+      mission.fireWatch.ignite('engine')
+      mission.hull.openLeak('mining')
+      mission.breakers.tripped.push({
+        system: 'sonar',
+        puzzleSeed: 1,
+      })
+
+      expect(mission.emergencies.map((emergency) => emergency.message)).toEqual([
+        'Fire in the engine room',
+        'Leak in the mining room',
+        'Sonar breaker tripped',
+      ])
+      expect(mission.roomsWithEmergencies).toEqual(new Set([
+        'engine',
+        'mining',
+        'control',
+      ]))
+    })
+
+    it('should light the room strip for a solo crew only', () => {
+      expect(testMission(1).stripShowsEmergencies).toBe(true)
+      expect(testMission(2).stripShowsEmergencies).toBe(false)
+      expect(testMission(MAX_CREW).stripShowsEmergencies).toBe(false)
+    })
+
+    it('should let only a solo player carry both tools', () => {
+      expect(testMission(1).toolSlots).toBe(2)
+      expect(testMission(2).toolSlots).toBe(1)
+      expect(testMission(MAX_CREW).toolSlots).toBe(1)
+    })
+  })
+
+  describe('Kestrel trench', () => {
+    it('should be crossable by the open-water route on a solo crew, with oxygen and pressure kept up', () => {
+      const mission = new Mission({
+        layout: KESTREL_TRENCH,
+        crewSize: 1,
+        seed: 3,
+      })
+      mission.setThrust(1)
+      mission.reactor.power = 0.7
+
+      for (let second = 0; second < 600 && mission.outcome === null; second++) {
+        run(mission, 1)
+        mission.oxygen.level = 100
+        mission.reactor.pressure = 20
+        // Thread between the three mines guarding the dock, then drop into it
+        const diveTarget = mission.body.x < 1650 ? 75 : mission.body.x < 1840 ? 170 : 250
+        mission.helm.setDive(Math.max(-1, Math.min(1, (diveTarget - mission.body.y) / 20)))
+        mission.helm.setThrust(mission.body.x < 1800 ? 1 : 0.4)
+      }
+
+      expect(mission.outcome).toEqual({
+        kind: 'docked',
+        money: 0,
+      })
+      expect(mission.time).toBeGreaterThan(200)
+      expect(mission.time).toBeLessThan(600)
+    })
+  })
+})

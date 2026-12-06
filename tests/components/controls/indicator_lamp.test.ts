@@ -1,0 +1,104 @@
+import {describe, it, expect} from 'vitest'
+import {mount} from '@vue/test-utils'
+import IndicatorLamp from '@/components/controls/indicator_lamp.vue'
+
+describe('IndicatorLamp', () => {
+  it('should show a dark glass when off', () => {
+    const wrapper = mount(IndicatorLamp, {
+      props: {
+        state: 'off',
+        color: 'red',
+      },
+    })
+
+    expect(wrapper.find('.indicator-lamp-light').exists()).toBe(false)
+    expect(wrapper.get('[role="img"]').attributes('aria-label')).toBe('Red lamp, off')
+  })
+
+  it('should light its glass in the colour asked for when on', () => {
+    const wrapper = mount(IndicatorLamp, {
+      props: {
+        state: 'on',
+        color: 'green',
+      },
+    })
+
+    const light = wrapper.get<SVGGElement>('.indicator-lamp-light')
+    expect(light.element.style.getPropertyValue('--lamp-color')).toBe('var(--color-ok)')
+    expect(wrapper.classes()).toContain('is-on')
+    expect(wrapper.classes()).not.toContain('is-blink')
+  })
+
+  it('should flash when blinking', () => {
+    const wrapper = mount(IndicatorLamp, {
+      props: {
+        state: 'blink',
+        color: 'amber',
+        label: 'Flooding',
+      },
+    })
+
+    expect(wrapper.find('.indicator-lamp-light').exists()).toBe(true)
+    expect(wrapper.classes()).toContain('is-blink')
+    expect(wrapper.get('[role="img"]').attributes('aria-label')).toBe('Flooding, flashing')
+  })
+
+  it('should map each glass colour to its design token', () => {
+    const tokens = {
+      red: 'var(--color-alarm)',
+      amber: 'var(--color-lamp)',
+      green: 'var(--color-ok)',
+      white: 'var(--color-engraving)',
+    } as const
+
+    for (const color of Object.keys(tokens) as (keyof typeof tokens)[]) {
+      const wrapper = mount(IndicatorLamp, {
+        props: {
+          state: 'on',
+          color: color,
+        },
+      })
+      expect(wrapper.get<SVGGElement>('.indicator-lamp-light').element.style.getPropertyValue('--lamp-color')).toBe(tokens[color])
+    }
+  })
+
+  it('should engrave its label on a plate beside the lamp and use it as its name', () => {
+    const wrapper = mount(IndicatorLamp, {
+      props: {
+        state: 'on',
+        color: 'white',
+        label: 'Shore power',
+      },
+    })
+
+    expect(wrapper.get('.label-plate').text()).toBe('Shore power')
+    expect(wrapper.get('[role="img"]').attributes('aria-label')).toBe('Shore power, on')
+  })
+
+  it('should show no plate without a label', () => {
+    const wrapper = mount(IndicatorLamp, {
+      props: {
+        state: 'on',
+        color: 'white',
+      },
+    })
+
+    expect(wrapper.find('.label-plate').exists()).toBe(false)
+  })
+
+  it('should follow a change of state', async () => {
+    const wrapper = mount(IndicatorLamp, {
+      props: {
+        state: 'off',
+        color: 'red',
+      },
+    })
+
+    await wrapper.setProps({
+      state: 'on',
+    })
+
+    expect(wrapper.find('.indicator-lamp-light').exists()).toBe(true)
+    expect(wrapper.get('[role="img"]').attributes('aria-label')).toBe('Red lamp, on')
+  })
+})

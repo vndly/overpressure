@@ -1,0 +1,36 @@
+import {describe, it, expect} from 'vitest'
+import {RESOURCE_BALANCE} from '@/game/balance'
+import {CargoHold} from '@/game/cargo_hold'
+
+describe('CargoHold', () => {
+  it('should add up the mass and value of what is aboard', () => {
+    const cargo = new CargoHold()
+
+    cargo.add('gold')
+    cargo.add('methane')
+
+    expect(cargo.mass).toBe(RESOURCE_BALANCE.gold.mass + RESOURCE_BALANCE.methane.mass)
+    expect(cargo.value).toBe(RESOURCE_BALANCE.gold.value + RESOURCE_BALANCE.methane.value)
+  })
+
+  describe('fits', () => {
+    it('should refuse a unit that would go over the capacity', () => {
+      const cargo = new CargoHold()
+      cargo.add('gold')
+
+      expect(cargo.fits('gold', RESOURCE_BALANCE.gold.mass * 2)).toBe(true)
+      expect(cargo.fits('gold', RESOURCE_BALANCE.gold.mass * 2 - 1)).toBe(false)
+    })
+  })
+
+  describe('remove', () => {
+    it('should take a unit out only when there is one', () => {
+      const cargo = new CargoHold()
+      cargo.add('methane')
+
+      expect(cargo.remove('methane')).toBe(true)
+      expect(cargo.remove('methane')).toBe(false)
+      expect(cargo.units.methane).toBe(0)
+    })
+  })
+})

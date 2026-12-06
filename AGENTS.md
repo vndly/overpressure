@@ -1,14 +1,25 @@
 ## Project
 
-Overpressure (Vite + Vue 3, TypeScript, Composition API with `<script setup>`, vue-router, Vitest with Vue Test Utils and happy-dom, ESLint + @stylistic + type-aware typescript-eslint via @vue/eslint-config-typescript). It is a static site on Firebase Hosting; there is no backend. For now it opens on a home screen that shows its name, centred.
+Overpressure (Vite + Vue 3, TypeScript, Composition API with `<script setup>`, vue-router, Vitest with Vue Test Utils and happy-dom, ESLint + @stylistic + type-aware typescript-eslint via @vue/eslint-config-typescript). It is a static site on Firebase Hosting; there is no backend. It is a one-player prototype of a submarine-crew game (the design is in `docs/specs.md`): a home screen starts a mission, played on a game screen with one view per room of the boat.
 
 ## Layout
 
 ```
 src/
-  main.ts, app.vue, router.ts     entry, root component, routes
-  assets/styles.css               design tokens and the reset
-  components/screens/             one component per route: the home screen
+  main.ts, app.vue, router.ts     entry, root component, routes (/ home, /play the mission; ?crew=N tries a bigger crew's balance)
+  assets/styles.css               design tokens, the reset and shared console and room styles (.label-plate, .room)
+  audio/sound_board.ts            every sound, synthesised with the Web Audio API
+  game/                           the simulation, free of Vue: Mission ties the systems together and steps at a fixed rate
+    balance.ts                    every balancing value, scaled from one player (forgiving) to a full crew (demanding)
+    catalog.ts                    rooms, systems, tools and resources
+    kestrel_trench_layout.ts      the hand-drawn map of the first mission
+  components/
+    screens/                      one component per route: home and game screens
+    hud/                          the room strip across the top and the end-of-mission report
+    rooms/                        one view per room, plus the panel, breaker box and fire/leak parts they share
+    controls/                     analog console controls: dial, valve wheel, lever, hold button, pump handle, wire puzzle, lamp
+    displays/                     canvas displays: chart table, sonar scope, arm camera
+docs/specs.md                     the game design and the decisions taken on it
 art/favicon.svg                   source of the favicon: a light submarine outlined in the app's steel grey, on a transparent background
 public/favicon.png                the favicon, exported from art/favicon.svg
 tests/                            Vitest tests, mirroring src/ (`app.test.ts` covers the app as a whole)
@@ -41,7 +52,7 @@ scripts/deploy.sh                 checks, builds and deploys to Firebase Hosting
 ## UI
 
 - Always use the `frontend-design` skill when changing the UI.
-- Tokens live on `:root` in `src/assets/styles.css` (`--color-background`, `--color-text`, `--font-body`). Use tokens, not new colours; a new colour starts as a token there.
+- Tokens live on `:root` in `src/assets/styles.css` (`--color-background`, `--color-text`, `--font-body`, and the 1960s console palette: panel steel, cream dials, brass, bakelite, lamps, phosphor, wire and ore colours; `--font-display` for titles and `--font-label` for engraved plates). Use tokens, not new colours; a new colour starts as a token there. Canvas displays read them with `tokenColor()`.
 - CSS colours are always `rgba()`, never hex. `border-radius` in `rem` (exception: `50%` for circles).
 - Repeated CSS goes to `src/assets/styles.css`; component-specific styles stay in scoped `<style>` blocks.
 - Accessibility floor: visible keyboard focus and `prefers-reduced-motion` respected (the global rule in `styles.css` cuts CSS animations and transitions).

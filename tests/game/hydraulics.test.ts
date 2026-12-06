@@ -1,0 +1,47 @@
+import {describe, it, expect} from 'vitest'
+import {resolveBalance} from '@/game/balance'
+import {Hydraulics} from '@/game/hydraulics'
+
+const balance = resolveBalance(1)
+
+describe('Hydraulics', () => {
+  describe('step', () => {
+    it('should leak on its own and drain faster while steering', () => {
+      const idle = new Hydraulics(balance)
+      const steering = new Hydraulics(balance)
+
+      idle.step(1, false)
+      steering.step(1, true)
+
+      expect(idle.pressure).toBeCloseTo(100 - balance.hydraulicsLeakPerSecond)
+      expect(steering.pressure).toBeCloseTo(100 - balance.hydraulicsLeakPerSecond - balance.hydraulicsSteeringDrain)
+    })
+  })
+
+  describe('leverRate', () => {
+    it('should slow the helm at low pressure and freeze it at none', () => {
+      const hydraulics = new Hydraulics(balance)
+
+      expect(hydraulics.leverRate).toBe(1)
+
+      hydraulics.pressure = balance.hydraulicsSlowBelow - 1
+      expect(hydraulics.leverRate).toBe(balance.slowLeverFactor)
+
+      hydraulics.pressure = 0
+      expect(hydraulics.leverRate).toBe(0)
+    })
+  })
+
+  describe('pump', () => {
+    it('should refill up to 100', () => {
+      const hydraulics = new Hydraulics(balance)
+      hydraulics.pressure = 10
+
+      hydraulics.pump(1)
+      expect(hydraulics.pressure).toBe(10 + balance.hydraulicsPumpPerSecond)
+
+      hydraulics.pump(100)
+      expect(hydraulics.pressure).toBe(100)
+    })
+  })
+})

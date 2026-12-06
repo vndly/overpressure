@@ -1,0 +1,186 @@
+import {describe, it, expect} from 'vitest'
+import {reactive} from 'vue'
+import {mount} from '@vue/test-utils'
+import HoldButton from '@/components/controls/hold_button.vue'
+import ValveWheel from '@/components/controls/valve_wheel.vue'
+import EngineRoom from '@/components/rooms/engine_room.vue'
+import {ROOMS_BOW_TO_STERN, type RoomId} from '@/game/catalog'
+import {KESTREL_TRENCH} from '@/game/kestrel_trench_layout'
+import {Mission} from '@/game/mission'
+
+/**
+ * A reactive solo mission on the Kestrel trench, as the game screen makes it, so the room follows its changes.
+ */
+function reactiveMission(): Mission {
+  return reactive(new Mission({
+    layout: KESTREL_TRENCH,
+    crewSize: 1,
+    seed: 1,
+  })) as Mission
+}
+
+/**
+ * Puts the player in a room at once, without the walk.
+ * @param mission The mission.
+ * @param room Where the player stands.
+ */
+function placePlayer(mission: Mission, room: RoomId): void {
+  mission.crew.destination = room
+  mission.crew.position = ROOMS_BOW_TO_STERN.indexOf(room)
+}
+
+/**
+ * Runs a mission for a while.
+ * @param mission The mission.
+ * @param seconds How long.
+ */
+function run(mission: Mission, seconds: number): void {
+  for (let time = 0; time < seconds; time += Mission.STEP_SECONDS) {
+    mission.step(Mission.STEP_SECONDS)
+  }
+}
+
+/**
+ * Mounts the engine room.
+ * @param mission The mission aboard.
+ */
+function mountRoom(mission: Mission) {
+  return mount(EngineRoom, {
+    props: {
+      mission: mission,
+    },
+  })
+}
+
+/**
+ * Finds a valve by its name.
+ * @param wrapper The mounted room.
+ * @param label The valve's name.
+ */
+function valve(wrapper: ReturnType<typeof mountRoom>, label: string) {
+  const found = wrapper.findAllComponents(ValveWheel).find((candidate) => candidate.props('label') === label)
+  if (found === undefined) {
+    throw new Error(`No valve named ${label}`)
+  }
+  return found
+}
+
+/**
+ * The reading a dial's needle shows.
+ * @param wrapper The mounted room.
+ * @param label The dial's name.
+ */
+function dialReading(wrapper: ReturnType<typeof mountRoom>, label: string): number {
+  return Number(wrapper.get(`[role="meter"][aria-label="${label}"]`).attributes('aria-valuenow'))
+}
+
+describe('EngineRoom', () => {
+  it('should raise the reactor power when the power valve turns clockwise', async () => {
+    const mission = reactiveMission()
+    placePlayer(mission, 'engine')
+    const wrapper = mountRoom(mission)
+    expect(dialReading(wrapper, 'Power')).toBeCloseTo(mission.balance.startPower * 100)
+
+    valve(wrapper, 'Power valve').vm.$emit('turn', Math.PI * 2)
+    await wrapper.vm.$nextTick()
+
+    const power = mission.balance.startPower + mission.balance.powerPerValveTurn
+    expect(mission.reactor.power).toBeCloseTo(power)
+    expect(dialReading(wrapper, 'Power')).toBeCloseTo(power * 100)
+  })
+
+  it('should release steam pressure when the vent valve turns', async () => {
+    const mission = reactiveMission()
+    placePlayer(mission, 'engine')
+    mission.reactor.pressure = 60
+    const wrapper = mountRoom(mission)
+
+    valve(wrapper, 'Vent valve').vm.$emit('turn', -Math.PI)
+    await wrapper.vm.$nextTick()
+
+    const pressure = 60 - mission.balance.ventPerTurn / 2
+    expect(mission.reactor.pressure).toBeCloseTo(pressure)
+    expect(dialReading(wrapper, 'Steam pressure')).toBeCloseTo(pressure)
+  })
+
+  it('should leave the valves alone while the player is in another room', () => {
+    const mission = reactiveMission()
+    const wrapper = mountRoom(mission)
+
+    valve(wrapper, 'Power valve').vm.$emit('turn', Math.PI * 2)
+    valve(wrapper, 'Vent valve').vm.$emit('turn', Math.PI * 2)
+
+    expect(mission.reactor.power).toBe(mission.balance.startPower)
+    expect(mission.reactor.pressure).toBe(mission.balance.pressureStart)
+  })
+
+  it('should not burn methane ice while the hold has none', () => {
+    const mission = reactiveMission()
+    placePlayer(mission, 'engine')
+    const wrapper = mountRoom(mission)
+
+    expect(wrapper.getComponent(HoldButton).props('disabled')).toBe(true)
+    expect(wrapper.get('.engine-hint').text()).toBe('0 methane ice in the hold')
+  })
+
+  it('should feed methane ice into the reactor while held, then let go once the hold is empty', async () => {
+    const mission = reactiveMission()
+    placePlayer(mission, 'engine')
+    mission.cargo.units.methane = 1
+    mission.reactor.fuel = 50
+    const wrapper = mountRoom(mission)
+    const button = wrapper.get('button[aria-label="Burn methane ice"]')
+
+    await button.trigger('pointerdown', {
+      pointerId: 1,
+    })
+    expect(wrapper.get('.engine-hint').text()).toBe('1 methane ice in the hold, feeding…')
+    expect(wrapper.getComponent(HoldButton).props('lit')).toBe(true)
+
+    run(mission, mission.balance.burnSecondsPerUnit + 0.1)
+    await wrapper.vm.$nextTick()
+
+    expect(mission.cargo.units.methane).toBe(0)
+    expect(mission.reactor.fuel).toBeGreaterThan(50 + mission.balance.fuelPerMethane - 1)
+    expect(mission.holding).toBeNull()
+    expect(wrapper.getComponent(HoldButton).props('disabled')).toBe(true)
+    expect(wrapper.get('.engine-hint').text()).toBe('0 methane ice in the hold')
+  })
+
+  it('should show whether the reactor is running, shut down or stopped', async () => {
+    const mission = reactiveMission()
+    const wrapper = mountRoom(mission)
+    expect(wrapper.find('[aria-label="Running, on"]').exists()).toBe(true)
+
+    mission.reactor.shutdownSeconds = 3
+    await wrapper.vm.$nextTick()
+    expect(wrapper.find('[aria-label="Shut down, flashing"]').exists()).toBe(true)
+
+    mission.reactor.shutdownSeconds = 0
+    mission.reactor.fuel = 0
+    await wrapper.vm.$nextTick()
+    expect(wrapper.find('[aria-label="Stopped, off"]').exists()).toBe(true)
+  })
+
+  it('should read zero on every gauge while the engine gauges have no power', async () => {
+    const mission = reactiveMission()
+    const wrapper = mountRoom(mission)
+    expect(dialReading(wrapper, 'Fuel')).toBe(mission.balance.fuelStart)
+
+    mission.breakers.tripped.push({
+      system: 'engineGauges',
+      puzzleSeed: 1,
+    })
+    await wrapper.vm.$nextTick()
+
+    for (const label of [
+      'Power',
+      'Steam pressure',
+      'Fuel',
+      'Charge',
+      'Load',
+    ]) {
+      expect(dialReading(wrapper, label)).toBe(0)
+    }
+  })
+})

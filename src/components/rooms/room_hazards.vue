@@ -1,0 +1,160 @@
+<!-- Fires and leaks in the room the player stands in, each with the tool job that deals with it -->
+<script setup lang="ts">
+import {computed} from 'vue'
+import HoldButton from '@/components/controls/hold_button.vue'
+import IndicatorLamp from '@/components/controls/indicator_lamp.vue'
+import type {RoomId} from '@/game/catalog'
+import type {HeldAction, Mission} from '@/game/mission'
+
+const props = defineProps<{
+  mission: Mission // the mission aboard
+  room: RoomId // the room the player stands in
+}>()
+
+/** A fire or a leak in this room, with the job that deals with it */
+interface Hazard {
+  key: string // unique among the room's hazards
+  name: string // what it is
+  action: HeldAction // the job that deals with it
+  verb: string // the job's button text
+  gauge: number // for a fire its size, for a leak how much has been welded; from 0 to 1
+  gaugeLabel: string // what the gauge shows
+}
+
+/** The room's fires, then its leaks */
+const hazards = computed(() => [
+  ...props.mission.fireWatch.fires.filter((fire) => fire.room === props.room).map((fire): Hazard => ({
+    key: `fire-${fire.id}`,
+    name: 'Fire',
+    action: {
+      kind: 'extinguish',
+      fireId: fire.id,
+    },
+    verb: 'Spray',
+    gauge: fire.size,
+    gaugeLabel: 'Size',
+  })),
+  ...props.mission.hull.leaks.filter((leak) => leak.room === props.room).map((leak): Hazard => ({
+    key: `leak-${leak.id}`,
+    name: 'Leak',
+    action: {
+      kind: 'weld',
+      leakId: leak.id,
+    },
+    verb: 'Weld',
+    gauge: leak.weldSeconds / props.mission.balance.weldSeconds,
+    gaugeLabel: 'Welded',
+  })),
+])
+</script>
+
+<template>
+  <ul v-if="hazards.length > 0" class="room-hazards" aria-label="Damage in this room">
+    <li v-for="hazard in hazards" :key="hazard.key" class="room-hazards-item">
+      <IndicatorLamp state="blink" color="red" :label="hazard.name" />
+      <div class="room-hazards-state">
+        <label class="room-hazards-gauge">
+          {{ hazard.gaugeLabel }}
+          <meter
+            :class="`is-${hazard.action.kind}`"
+            :value="hazard.gauge"
+            min="0"
+            max="1"
+          ></meter>
+        </label>
+        <p v-if="mission.blocker(hazard.action) !== null" class="room-note">{{ mission.blocker(hazard.action) }}</p>
+      </div>
+      <div class="room-hazards-button">
+        <HoldButton
+          :label="hazard.verb"
+          :disabled="mission.blocker(hazard.action) !== null"
+          :lit="mission.isHolding(hazard.action)"
+          @hold-start="mission.hold(hazard.action)"
+          @hold-end="mission.release()"
+        />
+      </div>
+    </li>
+  </ul>
+</template>
+
+<style scoped>
+.room-hazards {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+}
+
+/* A red-edged warning plate per fire or leak */
+.room-hazards-item {
+  display: flex;
+  flex: 1 1 18rem;
+  max-width: 26rem;
+  align-items: center;
+  gap: 1rem;
+  padding: 0.5rem 1rem;
+  border: 0.1875rem solid var(--color-alarm);
+  border-radius: 0.5rem;
+  background: var(--color-plate);
+  --lamp-size: 1.5rem;
+}
+
+.room-hazards-state {
+  display: grid;
+  flex: 1;
+  gap: 0.25rem;
+  min-width: 0;
+  max-width: 12rem;
+}
+
+.room-hazards-gauge {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  color: var(--color-engraving);
+  font-family: var(--font-label);
+  font-size: 0.875rem;
+}
+
+.room-hazards-gauge meter {
+  flex: 1;
+}
+
+/* A fire's size reads in red, a weld's progress in green */
+.room-hazards-gauge meter.is-extinguish::-webkit-meter-optimum-value {
+  background: var(--color-alarm);
+}
+
+.room-hazards-gauge meter.is-extinguish::-moz-meter-bar {
+  background: var(--color-alarm);
+}
+
+.room-hazards-gauge meter.is-weld::-webkit-meter-optimum-value {
+  background: var(--color-ok);
+}
+
+.room-hazards-gauge meter.is-weld::-moz-meter-bar {
+  background: var(--color-ok);
+}
+
+.room-hazards-button {
+  width: 4.5rem;
+}
+
+/* Phones: a tighter plate, so a fire or leak takes less of the screen */
+@media (max-width: 30rem) {
+  .room-hazards {
+    gap: 0.5rem;
+  }
+
+  .room-hazards-item {
+    min-width: 0;
+    gap: 0.625rem;
+    padding: 0.375rem 0.625rem;
+  }
+
+  .room-hazards-button {
+    flex-shrink: 0;
+    width: 3.75rem;
+  }
+}
+</style>

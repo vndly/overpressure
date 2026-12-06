@@ -1,0 +1,962 @@
+/**
+ * One mission from start to finish: every system aboard, the seabed, and the rules that tie them together.
+ */
+import {resolveBalance, RESOURCE_BALANCE, type Balance} from '@/game/balance'
+import {BreakerBox} from '@/game/breaker_box'
+import {CargoHold} from '@/game/cargo_hold'
+import {ROOM_IN_SENTENCE,
+  ROOMS_BOW_TO_STERN,
+  SYSTEM_NAMES,
+  SYSTEM_ROOMS,
+  SYSTEMS,
+  type ResourceKind,
+  type RoomId,
+  type SystemId,
+  type ToolId} from '@/game/catalog'
+import {CrewMember} from '@/game/crew_member'
+import {FireWatch} from '@/game/fire_watch'
+import {Helm} from '@/game/helm'
+import {Hull} from '@/game/hull'
+import {Hydraulics} from '@/game/hydraulics'
+import {MissionMap, type DepositLayout, type MapLayout, type MineLayout} from '@/game/mission_map'
+import {OxygenSupply} from '@/game/oxygen_supply'
+import {PowerGrid} from '@/game/power_grid'
+import {Random} from '@/game/random'
+import {Reactor} from '@/game/reactor'
+import {Sonar} from '@/game/sonar'
+import {SubmarineBody, type Collision} from '@/game/submarine_body'
+
+/** Something the crew member keeps doing for as long as they hold a control */
+export type HeldAction =
+  | {kind: 'oxygen'}
+  | {kind: 'hydraulics'}
+  | {kind: 'burn'}
+  | {kind: 'weld',
+    leakId: number}
+  | {kind: 'extinguish',
+    fireId: number}
+  | {kind: 'extract',
+    depositId: number}
+
+/** Why a mission was lost */
+export type LossCause = 'oxygen' | 'hull' | 'flooded' | 'stranded'
+
+/** How a mission ended */
+export type MissionOutcome = {kind: 'docked',
+  money: number} | {kind: 'lost',
+    cause: LossCause}
+
+/** Something that happened during a step, for sounds and flashes */
+export type MissionEvent =
+  | {kind: 'ping'}
+  | {kind: 'collision',
+    speed: number,
+    room: RoomId}
+  | {kind: 'mine',
+    room: RoomId}
+  | {kind: 'burst'}
+  | {kind: 'breaker',
+    system: SystemId}
+  | {kind: 'leak',
+    room: RoomId}
+  | {kind: 'fire',
+    room: RoomId}
+  | {kind: 'sealed'}
+  | {kind: 'extinguished'}
+  | {kind: 'extracted',
+    resource: ResourceKind}
+  | {kind: 'burnt'}
+  | {kind: 'pumped'}
+  | {kind: 'ended',
+    outcome: MissionOutcome}
+
+/** What kind of trouble an emergency is */
+export type EmergencyKind =
+  | 'fire'
+  | 'leak'
+  | 'breaker'
+  | 'shutdown'
+  | 'pressure'
+  | 'depth'
+  | 'oxygen'
+  | 'hydraulics'
+  | 'flooding'
+  | 'fuel'
+  | 'battery'
+
+/** A problem waiting for the crew */
+export interface Emergency {
+  kind: EmergencyKind // what kind of trouble
+  room: RoomId // where it is dealt with
+  message: string // what the status panel says
+}
+
+/** A deposit and whether the arm has taken it */
+export interface Deposit extends DepositLayout {
+  extracted: boolean // true once it is in the hold
+}
+
+/** A mine and whether it has gone off */
+export interface Mine extends MineLayout {
+  detonated: boolean // true once it has hit the boat
+}
+
+/** How to set up a mission */
+export interface MissionOptions {
+  layout: MapLayout // the seabed
+  crewSize: number // sets the balance; 1 is the most forgiving
+  seed: number // drives every random event, so a mission can be replayed
+}
+
+const PUMP_LOAD_SECONDS = 0.4 // how long a pump stroke counts towards the load
+
+/**
+ * Runs one mission. The screens call its actions when the player works a control and `step` on every
+ * tick; everything else follows from the rules here.
+ */
+export class Mission {
+  static readonly STEP_SECONDS = 1 / 30 // the simulation's fixed step
+  readonly balance: Balance // the values for this crew size
+  readonly crewSize: number // how many players the balance is set for
+  readonly map: MissionMap // the seabed
+  time = 0 // seconds since the mission started
+  crew: CrewMember // the one player aboard
+  grid: PowerGrid // battery and load
+  breakers = new BreakerBox() // tripped breakers
+  reactor: Reactor // power, fuel and steam pressure
+  oxygen: OxygenSupply // the air
+  hydraulics: Hydraulics // pressure for the helm
+  helm = new Helm() // thrust and dive levers
+  body: SubmarineBody // position and speed
+  hull: Hull // strength, leaks and flooding
+  fireWatch: FireWatch // fires aboard
+  sonar: Sonar // pings and returns
+  cargo = new CargoHold() // what has been mined
+  deposits: Deposit[] // every deposit on the seabed
+  mines: Mine[] // every mine in the water
+  holding: HeldAction | null = null // what the player is holding down, if anything
+  extractSeconds = 0 // work done on the deposit the arm is on
+  extractDepositId: number | null = null // the deposit the arm is on
+  pumpLoadSeconds = 0 // time left in which the last pump stroke counts towards the load
+  outcome: MissionOutcome | null = null // set once the mission is over
+  private events: MissionEvent[] = [] // what happened since the screens last asked
+  private readonly random: Random // every random roll
+
+  /**
+   * Sets up a mission at the start of its map, the player at the helm.
+   * @param options The map, crew size and seed.
+   */
+  constructor(options: MissionOptions) {
+    this.crewSize = options.crewSize
+    this.balance = resolveBalance(options.crewSize)
+    this.map = new MissionMap(options.layout)
+    this.random = new Random(options.seed)
+    this.crew = new CrewMember('pilot')
+    this.grid = new PowerGrid(this.balance)
+    this.reactor = new Reactor(this.balance)
+    this.oxygen = new OxygenSupply(this.balance)
+    this.hydraulics = new Hydraulics(this.balance)
+    this.body = new SubmarineBody(this.map.start)
+    this.hull = new Hull(this.balance)
+    this.fireWatch = new FireWatch(this.balance)
+    this.sonar = new Sonar(this.balance)
+    this.deposits = this.map.deposits.map((deposit) => ({
+      ...deposit,
+      extracted: false,
+    }))
+    this.mines = this.map.mines.map((mine) => ({
+      ...mine,
+      detonated: false,
+    }))
+  }
+
+  // ==== Reading the state ====
+
+  /** The room the player stands in, or null while walking */
+  get here(): RoomId | null {
+    return this.crew.room
+  }
+
+  /** The boat's total mass in tonnes */
+  get mass(): number {
+    return this.balance.emptyMass + this.cargo.mass + this.hull.waterMass
+  }
+
+  /** Whether the boat is slow enough for the arm to work */
+  get steady(): boolean {
+    return this.body.speed < this.balance.steadySpeed
+  }
+
+  /** How many tools the player can carry */
+  get toolSlots(): number {
+    return Math.floor(this.balance.toolSlots)
+  }
+
+  /** How many wires a breaker's reset puzzle has */
+  get wiresPerBreaker(): number {
+    return Math.round(this.balance.wiresPerBreaker)
+  }
+
+  /** Whether the room strip lights the rooms that have an emergency */
+  get stripShowsEmergencies(): boolean {
+    return this.balance.emergencyLampsOnStrip >= 1
+  }
+
+  /** Where the boat is against its depth limit */
+  get depthState(): 'safe' | 'near' | 'below' {
+    const limit = this.balance.depthLimit
+    if (this.body.depth > limit) {
+      return 'below'
+    }
+    return this.body.depth > limit * (1 - this.balance.depthWarningShare) ? 'near' : 'safe'
+  }
+
+  /** Deposits still on the seabed within the arm's reach */
+  get depositsInReach(): Deposit[] {
+    return this.deposits.filter((deposit) => !deposit.extracted && this.distanceTo(deposit) <= this.balance.armReach)
+  }
+
+  /** Every problem waiting for the crew, the most urgent kinds first */
+  get emergencies(): Emergency[] {
+    const list: Emergency[] = []
+    for (const fire of this.fireWatch.fires) {
+      list.push({
+        kind: 'fire',
+        room: fire.room,
+        message: `Fire in ${ROOM_IN_SENTENCE[fire.room]}`,
+      })
+    }
+    for (const leak of this.hull.leaks) {
+      list.push({
+        kind: 'leak',
+        room: leak.room,
+        message: `Leak in ${ROOM_IN_SENTENCE[leak.room]}`,
+      })
+    }
+    if (this.depthState === 'below') {
+      list.push(this.emergency('depth', 'pilot', 'Below the depth limit'))
+    }
+    if (this.reactor.shutdownSeconds > 0) {
+      list.push(this.emergency('shutdown', 'engine', 'Reactor shut down'))
+    }
+    if (this.reactor.pressure >= this.balance.pressureWarning) {
+      list.push(this.emergency('pressure', 'engine', 'Steam pressure high'))
+    }
+    if (this.oxygen.level < this.balance.oxygenWarning) {
+      list.push(this.emergency('oxygen', 'maintenance', 'Oxygen low'))
+    }
+    if (this.hull.flood >= this.balance.floodWarning) {
+      list.push(this.emergency('flooding', 'damage', 'Flooding'))
+    }
+    if (this.grid.blackout) {
+      list.push(this.emergency('battery', 'engine', 'Battery flat: every system is off'))
+    } else if (this.grid.battery < this.balance.batteryWarning) {
+      list.push(this.emergency('battery', 'engine', 'Battery low'))
+    }
+    if (this.reactor.fuel < this.balance.fuelWarning) {
+      list.push(this.emergency('fuel', 'engine', 'Fuel low'))
+    }
+    if (this.hydraulics.pressure < this.balance.hydraulicsSlowBelow) {
+      list.push(this.emergency('hydraulics', 'maintenance', 'Hydraulic pressure low'))
+    }
+    if (this.depthState === 'near') {
+      list.push(this.emergency('depth', 'pilot', 'Near the depth limit'))
+    }
+    for (const breaker of this.breakers.tripped) {
+      list.push({
+        kind: 'breaker',
+        room: SYSTEM_ROOMS[breaker.system],
+        message: `${SYSTEM_NAMES[breaker.system]} breaker tripped`,
+      })
+    }
+    return list
+  }
+
+  /** Rooms with at least one emergency */
+  get roomsWithEmergencies(): Set<RoomId> {
+    return new Set(this.emergencies.map((emergency) => emergency.room))
+  }
+
+  /**
+   * Whether a system has power: its breaker is closed and the battery isn't flat.
+   * @param system The system to check.
+   */
+  isPowered(system: SystemId): boolean {
+    return this.grid.live && this.breakers.isOn(system)
+  }
+
+  /**
+   * Why a held action can't work right now, or null when it can.
+   * @param action The action to check.
+   */
+  blocker(action: HeldAction): string | null {
+    if (this.outcome !== null) {
+      return 'The mission is over'
+    }
+    switch (action.kind) {
+      case 'oxygen':
+        return this.roomBlocker('maintenance') ?? this.powerBlocker('oxygenGenerator')
+          ?? (this.oxygen.level >= 100 ? 'The supply is full' : null)
+      case 'hydraulics':
+        return this.roomBlocker('maintenance') ?? this.powerBlocker('hydraulicPump')
+          ?? (this.hydraulics.pressure >= 100 ? 'The pressure is full' : null)
+      case 'burn':
+        if (this.cargo.units.methane <= 0) {
+          return 'No methane ice in the hold'
+        }
+        return this.roomBlocker('engine') ?? (this.reactor.fuel >= this.balance.fuelCapacity ? 'The tanks are full' : null)
+      case 'weld': {
+        const leak = this.hull.leaks.find((candidate) => candidate.id === action.leakId)
+        if (leak === undefined) {
+          return 'Sealed'
+        }
+        return this.roomBlocker(leak.room) ?? this.toolBlocker('welder') ?? this.powerBlocker('welder')
+      }
+      case 'extinguish': {
+        const fire = this.fireWatch.fires.find((candidate) => candidate.id === action.fireId)
+        if (fire === undefined) {
+          return 'Out'
+        }
+        return this.roomBlocker(fire.room) ?? this.toolBlocker('extinguisher')
+      }
+      case 'extract': {
+        const deposit = this.deposits.find((candidate) => candidate.id === action.depositId)
+        if (deposit === undefined || deposit.extracted) {
+          return 'Already taken'
+        }
+        return this.roomBlocker('mining') ?? this.powerBlocker('miningArm')
+          ?? (this.distanceTo(deposit) > this.balance.armReach ? 'Out of reach' : null)
+          ?? (this.steady ? null : 'Too fast: slow down to mine')
+          ?? (this.cargo.fits(deposit.resource, this.balance.cargoCapacity) ? null : 'The hold is full')
+      }
+    }
+  }
+
+  /**
+   * Whether the player is holding down a given action.
+   * @param action The action to compare with the one held.
+   */
+  isHolding(action: HeldAction): boolean {
+    const held = this.holding
+    if (held === null || held.kind !== action.kind) {
+      return false
+    }
+    switch (action.kind) {
+      case 'weld':
+        return held.kind === 'weld' && held.leakId === action.leakId
+      case 'extinguish':
+        return held.kind === 'extinguish' && held.fireId === action.fireId
+      case 'extract':
+        return held.kind === 'extract' && held.depositId === action.depositId
+      default:
+        return true
+    }
+  }
+
+  /**
+   * Hands over everything that happened since the last call.
+   */
+  takeEvents(): MissionEvent[] {
+    const taken = this.events
+    this.events = []
+    return taken
+  }
+
+  // ==== Player actions ====
+
+  /**
+   * Walks to a room, letting go of whatever was held.
+   * @param room Where to go.
+   */
+  walkTo(room: RoomId): void {
+    if (this.outcome !== null) {
+      return
+    }
+    this.holding = null
+    this.crew.walkTo(room)
+  }
+
+  /**
+   * Starts holding a control down; it works on every step until released, whenever nothing blocks it.
+   * @param action What the control does.
+   */
+  hold(action: HeldAction): void {
+    if (this.outcome === null) {
+      this.holding = action
+    }
+  }
+
+  /**
+   * Lets go of the held control.
+   */
+  release(): void {
+    this.holding = null
+  }
+
+  /**
+   * Turns the power valve in the engine room.
+   * @param radians The turn, positive clockwise (more power).
+   */
+  turnPowerValve(radians: number): void {
+    if (this.canActIn('engine')) {
+      this.reactor.turnPowerValve(radians)
+    }
+  }
+
+  /**
+   * Turns the vent valve in the engine room, releasing steam pressure.
+   * @param radians The turn.
+   */
+  turnVentValve(radians: number): void {
+    if (this.canActIn('engine')) {
+      this.reactor.vent(radians)
+    }
+  }
+
+  /**
+   * Sets the thrust lever at the helm.
+   * @param value From -1 (full astern) to 1 (full ahead).
+   */
+  setThrust(value: number): void {
+    if (this.canActIn('pilot')) {
+      this.helm.setThrust(value)
+    }
+  }
+
+  /**
+   * Sets the dive lever at the helm.
+   * @param value From -1 (full rise) to 1 (full dive).
+   */
+  setDive(value: number): void {
+    if (this.canActIn('pilot')) {
+      this.helm.setDive(value)
+    }
+  }
+
+  /**
+   * Sends a sonar ping from the control room. Returns false when it couldn't go out.
+   */
+  ping(): boolean {
+    if (!this.canActIn('control') || !this.isPowered('sonar') || !this.sonar.ready) {
+      return false
+    }
+    if (!this.grid.spend(this.balance.sonarPingEnergy)) {
+      return false
+    }
+    this.sonar.ping(
+      this.time,
+      this.body,
+      this.map,
+      this.mines.filter((mine) => !mine.detonated),
+      this.deposits.filter((deposit) => !deposit.extracted),
+    )
+    this.events.push({
+      kind: 'ping',
+    })
+    return true
+  }
+
+  /**
+   * Works the bilge pump in damage control. Returns false when it isn't working.
+   * @param strokes How far the handle moved, where 1 is one full stroke.
+   */
+  pumpBilge(strokes: number): boolean {
+    if (!this.canActIn('damage') || !this.isPowered('bilgePump') || strokes <= 0) {
+      return false
+    }
+    if (!this.grid.spend(strokes * this.balance.bilgeStrokeEnergy)) {
+      return false
+    }
+    this.hull.pump(strokes)
+    this.pumpLoadSeconds = PUMP_LOAD_SECONDS
+    this.events.push({
+      kind: 'pumped',
+    })
+    return true
+  }
+
+  /**
+   * Resets a tripped breaker once its wires are matched; the player must be in the breaker's room.
+   * @param system The system to restore.
+   */
+  resetBreaker(system: SystemId): void {
+    if (this.canActIn(SYSTEM_ROOMS[system])) {
+      this.breakers.reset(system)
+    }
+  }
+
+  /**
+   * Takes a tool from the rack in damage control. Returns false when it couldn't be taken.
+   * @param tool The tool.
+   */
+  takeTool(tool: ToolId): boolean {
+    return this.canActIn('damage') && this.crew.takeTool(tool, this.toolSlots)
+  }
+
+  /**
+   * Puts a tool back on the rack in damage control.
+   * @param tool The tool.
+   */
+  returnTool(tool: ToolId): void {
+    if (this.canActIn('damage')) {
+      this.crew.returnTool(tool)
+    }
+  }
+
+  // ==== Simulation ====
+
+  /**
+   * Advances the mission by one step.
+   * @param seconds The length of the step; Mission.STEP_SECONDS keeps it deterministic.
+   */
+  step(seconds: number): void {
+    if (this.outcome !== null) {
+      return
+    }
+    this.time += seconds
+    this.crew.step(seconds, this.balance.walkSecondsPerRoom)
+    if (this.crew.walking) {
+      this.holding = null
+    }
+
+    // Steady draws, and the systems drawing beyond their idle needs, which a breaker trip can hit
+    const working = this.holding !== null && this.blocker(this.holding) === null ? this.holding : null
+    const steering = this.helm.step(seconds, this.balance.leverSpeed * this.hydraulics.leverRate)
+    const helmPowered = this.isPowered('helm')
+    const thrust = helmPowered ? this.helm.actualThrust : 0
+    const dive = helmPowered ? this.helm.actualDive : 0
+    let draw = Math.abs(thrust) * this.balance.thrustDraw + Math.abs(dive) * this.balance.diveDraw
+    const busy: SystemId[] = thrust !== 0 || dive !== 0 ? ['helm'] : []
+    for (const [
+      system,
+      idleDraw,
+    ] of this.idleDraws) {
+      if (this.isPowered(system)) {
+        draw += idleDraw
+      }
+    }
+    if (working !== null) {
+      draw += this.actionDraw(working)
+      const system = Mission.actionSystem(working)
+      if (system !== null) {
+        busy.push(system)
+      }
+    }
+    let burst = 0
+    if (this.sonar.burstSeconds > 0) {
+      burst += this.balance.sonarPingEnergy / this.balance.sonarPingSeconds
+      busy.push('sonar')
+    }
+    if (this.pumpLoadSeconds > 0) {
+      burst += this.balance.bilgeStrokeEnergy
+      busy.push('bilgePump')
+    }
+
+    if (this.reactor.step(seconds)) {
+      this.events.push({
+        kind: 'burst',
+      })
+      this.startFire('engine')
+      this.openLeak('engine')
+    }
+    if (this.grid.step(seconds, this.reactor.output, draw, burst)) {
+      const system = this.random.pick(busy.filter((candidate) => this.breakers.isOn(candidate)))
+        ?? this.random.pick(SYSTEMS.filter((candidate) => this.breakers.isOn(candidate)))
+      if (system !== undefined) {
+        this.tripBreaker(system)
+      }
+    }
+    // Jobs done by hand go on through a blackout; anything on a breaker needs the battery
+    if (working !== null && (Mission.actionSystem(working) === null || this.grid.live)) {
+      this.work(working, seconds)
+    }
+
+    const collision = this.body.step(seconds, thrust, dive, this.mass, this.map, this.balance)
+    if (collision !== null && collision.speed >= this.balance.collisionMinimumSpeed) {
+      this.collide(collision)
+    }
+    this.checkMines()
+
+    if (this.hull.step(seconds, this.body.depth, this.random.next())) {
+      const room = this.random.pick(ROOMS_BOW_TO_STERN)
+      if (room !== undefined) {
+        this.openLeak(room)
+      }
+    }
+    for (const room of this.fireWatch.step(seconds, this.random)) {
+      this.events.push({
+        kind: 'fire',
+        room: room,
+      })
+    }
+    this.oxygen.step(seconds, this.fireWatch.totalSize)
+    this.hydraulics.step(seconds, steering)
+    this.sonar.step(seconds, this.time)
+    this.pumpLoadSeconds = Math.max(0, this.pumpLoadSeconds - seconds)
+    this.checkOutcome()
+  }
+
+  /** What each always-on system draws per second */
+  private get idleDraws(): [SystemId, number][] {
+    return [
+      [
+        'chart',
+        this.balance.chartDraw,
+      ],
+      [
+        'controlPanel',
+        this.balance.controlPanelDraw,
+      ],
+      [
+        'pilotPanel',
+        this.balance.pilotPanelDraw,
+      ],
+      [
+        'damageBoard',
+        this.balance.damageBoardDraw,
+      ],
+      [
+        'engineGauges',
+        this.balance.engineGaugesDraw,
+      ],
+    ]
+  }
+
+  /**
+   * Energy per second a held action draws while it works.
+   * @param action The action.
+   */
+  private actionDraw(action: HeldAction): number {
+    switch (action.kind) {
+      case 'oxygen':
+        return this.oxygen.generatorDraw
+      case 'hydraulics':
+        return this.balance.hydraulicPumpDraw
+      case 'weld':
+        return this.balance.welderDraw
+      case 'extract':
+        return this.balance.armDraw
+      case 'burn':
+      case 'extinguish':
+        return 0
+    }
+  }
+
+  /**
+   * The system a held action runs on, or null for one done by hand.
+   * @param action The action.
+   */
+  private static actionSystem(action: HeldAction): SystemId | null {
+    switch (action.kind) {
+      case 'oxygen':
+        return 'oxygenGenerator'
+      case 'hydraulics':
+        return 'hydraulicPump'
+      case 'weld':
+        return 'welder'
+      case 'extract':
+        return 'miningArm'
+      case 'burn':
+      case 'extinguish':
+        return null
+    }
+  }
+
+  /**
+   * Does one step of a held action's work.
+   * @param action The action, already checked to be unblocked.
+   * @param seconds The length of the step.
+   */
+  private work(action: HeldAction, seconds: number): void {
+    switch (action.kind) {
+      case 'oxygen':
+        this.oxygen.generate(seconds)
+        return
+      case 'hydraulics':
+        this.hydraulics.pump(seconds)
+        return
+      case 'burn':
+        if (this.reactor.feed(seconds)) {
+          this.cargo.remove('methane')
+          this.events.push({
+            kind: 'burnt',
+          })
+        }
+        return
+      case 'weld':
+        if (this.hull.weld(action.leakId, seconds)) {
+          this.holding = null
+          this.events.push({
+            kind: 'sealed',
+          })
+        }
+        return
+      case 'extinguish':
+        if (this.fireWatch.extinguish(action.fireId, seconds)) {
+          this.holding = null
+          this.events.push({
+            kind: 'extinguished',
+          })
+        }
+        return
+      case 'extract':
+        this.extract(action.depositId, seconds)
+    }
+  }
+
+  /**
+   * Works the arm on a deposit for one step, loading it into the hold once it comes free.
+   * @param depositId The deposit, already checked to be in reach.
+   * @param seconds The length of the step.
+   */
+  private extract(depositId: number, seconds: number): void {
+    const deposit = this.deposits.find((candidate) => candidate.id === depositId)
+    if (deposit === undefined) {
+      return
+    }
+    if (this.extractDepositId !== depositId) {
+      this.extractDepositId = depositId
+      this.extractSeconds = 0
+    }
+    this.extractSeconds += seconds
+    if (this.extractSeconds < this.extractTime(deposit.resource)) {
+      return
+    }
+    deposit.extracted = true
+    this.cargo.add(deposit.resource)
+    this.extractDepositId = null
+    this.extractSeconds = 0
+    this.holding = null
+    this.events.push({
+      kind: 'extracted',
+      resource: deposit.resource,
+    })
+  }
+
+  /**
+   * Seconds the arm needs to pull a resource free.
+   * @param resource The resource.
+   */
+  extractTime(resource: ResourceKind): number {
+    return RESOURCE_BALANCE[resource].extractSeconds * this.balance.extractTimeMultiplier
+  }
+
+  /**
+   * Applies a hit against rock: hull damage, maybe a leak or a fire, and tripped breakers in the room that hit.
+   * @param collision The hit.
+   */
+  private collide(collision: Collision): void {
+    const room = Mission.roomAt(collision.offset)
+    const speed = collision.speed
+    this.hull.damage(speed * this.balance.collisionDamagePerSpeed)
+    this.events.push({
+      kind: 'collision',
+      speed: speed,
+      room: room,
+    })
+    if (this.random.chance(speed * this.balance.collisionLeakChancePerSpeed)) {
+      this.openLeak(room)
+    }
+    if (speed >= this.balance.collisionFireSpeed) {
+      this.startFire(room)
+    }
+    this.tripBreakersIn(room, Math.round(speed * this.balance.collisionBreakersPerSpeed))
+  }
+
+  /**
+   * Sets off every mine the hull has touched.
+   */
+  private checkMines(): void {
+    const reachX = SubmarineBody.HALF_LENGTH + this.balance.mineRadius
+    const reachY = SubmarineBody.HALF_HEIGHT + this.balance.mineRadius
+    for (const mine of this.mines) {
+      if (mine.detonated) {
+        continue
+      }
+      const dx = mine.x - this.body.x
+      const dy = mine.y - this.body.y
+      if ((dx / reachX) ** 2 + (dy / reachY) ** 2 > 1) {
+        continue
+      }
+      mine.detonated = true
+      const room = Mission.roomAt(Math.max(-SubmarineBody.HALF_LENGTH, Math.min(SubmarineBody.HALF_LENGTH, dx)))
+      this.hull.damage(this.balance.mineHullDamage)
+      this.events.push({
+        kind: 'mine',
+        room: room,
+      })
+      for (let i = 0; i < Math.round(this.balance.mineLeaks); i++) {
+        this.openLeak(room)
+      }
+      this.startFire(room)
+      this.tripBreakersIn(room, Math.round(this.balance.mineBreakers))
+      // The blast shoves the boat away from the mine
+      const distance = Math.hypot(dx, dy) || 1
+      this.body.velocityX -= (dx / distance) * 1.5
+      this.body.velocityY -= (dy / distance) * 1.5
+    }
+  }
+
+  /**
+   * Ends the mission once the boat is lost or has reached its destination.
+   */
+  private checkOutcome(): void {
+    let outcome: MissionOutcome | null = null
+    if (this.hull.strength <= 0) {
+      outcome = Mission.loss('hull')
+    } else if (this.hull.flood >= 100) {
+      outcome = Mission.loss('flooded')
+    } else if (this.oxygen.level <= 0) {
+      outcome = Mission.loss('oxygen')
+    } else if (this.reactor.fuel <= 0 && this.grid.battery <= 0 && this.cargo.units.methane <= 0) {
+      outcome = Mission.loss('stranded')
+    } else if (MissionMap.contains(this.body, this.map.destination)) {
+      outcome = {
+        kind: 'docked',
+        money: this.cargo.value,
+      }
+    }
+    if (outcome === null) {
+      return
+    }
+    this.outcome = outcome
+    this.holding = null
+    this.events.push({
+      kind: 'ended',
+      outcome: outcome,
+    })
+  }
+
+  /**
+   * Trips a breaker and reports it.
+   * @param system The system cut off.
+   */
+  private tripBreaker(system: SystemId): void {
+    if (this.breakers.trip(system, this.random)) {
+      this.events.push({
+        kind: 'breaker',
+        system: system,
+      })
+    }
+  }
+
+  /**
+   * Trips some of the closed breakers in a room, picked at random.
+   * @param room The room that was hit.
+   * @param count How many breakers to trip.
+   */
+  private tripBreakersIn(room: RoomId, count: number): void {
+    for (let i = 0; i < count; i++) {
+      const system = this.random.pick(SYSTEMS.filter((candidate) => SYSTEM_ROOMS[candidate] === room && this.breakers.isOn(candidate)))
+      if (system === undefined) {
+        return
+      }
+      this.tripBreaker(system)
+    }
+  }
+
+  /**
+   * Opens a leak and reports it.
+   * @param room Where the water comes in.
+   */
+  private openLeak(room: RoomId): void {
+    this.hull.openLeak(room)
+    this.events.push({
+      kind: 'leak',
+      room: room,
+    })
+  }
+
+  /**
+   * Starts or feeds a fire and reports it.
+   * @param room Where it burns.
+   */
+  private startFire(room: RoomId): void {
+    this.fireWatch.ignite(room)
+    this.events.push({
+      kind: 'fire',
+      room: room,
+    })
+  }
+
+  /**
+   * Whether the player stands in a room and the mission is still on.
+   * @param room The room an action belongs to.
+   */
+  private canActIn(room: RoomId): boolean {
+    return this.outcome === null && this.here === room
+  }
+
+  /**
+   * Why an action can't be done from where the player is, or null when they are in its room.
+   * @param room The room the action belongs to.
+   */
+  private roomBlocker(room: RoomId): string | null {
+    return this.here === room ? null : `Only from ${ROOM_IN_SENTENCE[room]}`
+  }
+
+  /**
+   * Why a system can't run, or null when it has power.
+   * @param system The system.
+   */
+  private powerBlocker(system: SystemId): string | null {
+    if (!this.breakers.isOn(system)) {
+      return `${SYSTEM_NAMES[system]} breaker tripped`
+    }
+    return this.grid.live ? null : 'No power: the battery is flat'
+  }
+
+  /**
+   * Why a tool job can't start, or null when the tool is in hand.
+   * @param tool The tool the job needs.
+   */
+  private toolBlocker(tool: ToolId): string | null {
+    return this.crew.tools.includes(tool) ? null : `Fetch the ${tool} from damage control`
+  }
+
+  /**
+   * An emergency that isn't tied to one leak, fire or breaker.
+   * @param kind The kind of trouble.
+   * @param room Where it is dealt with.
+   * @param message What the status panel says.
+   */
+  private emergency(kind: EmergencyKind, room: RoomId, message: string): Emergency {
+    return {
+      kind: kind,
+      room: room,
+      message: message,
+    }
+  }
+
+  /**
+   * Distance from the boat's centre to a point.
+   * @param point The point.
+   * @param point.x Metres from the left edge.
+   * @param point.y Metres below the surface.
+   */
+  private distanceTo(point: {x: number,
+    y: number}): number {
+    return Math.hypot(point.x - this.body.x, point.y - this.body.y)
+  }
+
+  /**
+   * The room at a point along the hull.
+   * @param offset Metres from the boat's centre, positive towards the bow.
+   */
+  static roomAt(offset: number): RoomId {
+    const share = (SubmarineBody.HALF_LENGTH - offset) / (SubmarineBody.HALF_LENGTH * 2)
+    const index = Math.min(ROOMS_BOW_TO_STERN.length - 1, Math.max(0, Math.floor(share * ROOMS_BOW_TO_STERN.length)))
+    return ROOMS_BOW_TO_STERN[index] ?? 'control'
+  }
+
+  /**
+   * A lost mission's outcome.
+   * @param cause Why it was lost.
+   */
+  private static loss(cause: LossCause): MissionOutcome {
+    return {
+      kind: 'lost',
+      cause: cause,
+    }
+  }
+}

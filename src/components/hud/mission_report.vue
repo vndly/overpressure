@@ -1,0 +1,134 @@
+<!-- The end of a mission: what the cargo sold for, or how the boat was lost -->
+<script setup lang="ts">
+import {computed, onMounted, ref} from 'vue'
+import {RESOURCE_BALANCE} from '@/game/balance'
+import {RESOURCE_NAMES, RESOURCES} from '@/game/catalog'
+import type {LossCause, Mission, MissionOutcome} from '@/game/mission'
+
+const props = defineProps<{
+  mission: Mission // the finished mission
+  outcome: MissionOutcome // how it ended
+}>()
+
+const emit = defineEmits<{
+  'play-again': [] // start the mission over
+  leave: [] // back to the start screen
+}>()
+
+/** How each loss is told */
+const LOSSES: Record<LossCause, string> = {
+  oxygen: 'The air ran out.',
+  hull: 'The hull gave way.',
+  flooded: 'The boat flooded.',
+  stranded: 'Out of fuel and power, the boat drifted dead.',
+}
+
+/** The cargo sold, one line per resource aboard */
+const manifest = computed(() => RESOURCES.filter((resource) => props.mission.cargo.units[resource] > 0).map((resource) => ({
+  name: RESOURCE_NAMES[resource],
+  units: props.mission.cargo.units[resource],
+  value: props.mission.cargo.units[resource] * RESOURCE_BALANCE[resource].value,
+})))
+
+const playAgainButton = ref<HTMLButtonElement | null>(null)
+
+// The report takes the keyboard, so Enter plays again
+onMounted(() => {
+  playAgainButton.value?.focus()
+})
+
+/** How long the mission took, minutes and seconds */
+const duration = computed(() => {
+  const seconds = Math.floor(props.mission.time)
+  return `${Math.floor(seconds / 60)} min ${seconds % 60} s`
+})
+</script>
+
+<template>
+  <div class="mission-report" role="dialog" aria-modal="true" aria-labelledby="mission-report-title">
+    <div class="mission-report-card">
+      <template v-if="outcome.kind === 'docked'">
+        <h2 id="mission-report-title" class="mission-report-title">Docked</h2>
+        <p class="mission-report-money">${{ outcome.money }}</p>
+        <ul v-if="manifest.length > 0" class="mission-report-manifest">
+          <li v-for="line in manifest" :key="line.name">{{ line.units }} × {{ line.name }}: ${{ line.value }}</li>
+        </ul>
+        <p v-else class="mission-report-line">The hold was empty, so nothing was sold.</p>
+      </template>
+      <template v-else>
+        <h2 id="mission-report-title" class="mission-report-title">Boat lost</h2>
+        <p class="mission-report-line">{{ LOSSES[outcome.cause] }}</p>
+      </template>
+      <p class="mission-report-line">Mission time {{ duration }}</p>
+      <div class="mission-report-actions">
+        <button ref="playAgainButton" type="button" class="mission-report-button" @click="emit('play-again')">Play again</button>
+        <button type="button" class="mission-report-button is-quiet" @click="emit('leave')">Back to the start screen</button>
+      </div>
+    </div>
+  </div>
+</template>
+
+<style scoped>
+.mission-report {
+  position: fixed;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: 1rem;
+  background: var(--color-scrim);
+}
+
+/* A cream report card, typed like the manifest */
+.mission-report-card {
+  display: grid;
+  gap: 0.75rem;
+  width: min(28rem, 100%);
+  padding: 1.75rem 2rem;
+  border-radius: 0.5rem;
+  background: var(--color-dial);
+  color: var(--color-ink);
+  font-family: var(--font-label);
+  box-shadow: 0 1rem 3rem var(--color-shadow);
+}
+
+.mission-report-title {
+  font-family: var(--font-display);
+  font-size: 2.25rem;
+  line-height: 1.1;
+}
+
+.mission-report-money {
+  font-size: 3rem;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+
+.mission-report-manifest,
+.mission-report-line {
+  font-size: 1.0625rem;
+}
+
+.mission-report-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  margin-top: 0.75rem;
+}
+
+.mission-report-button {
+  padding: 0.625rem 1.25rem;
+  border: 0.1875rem solid var(--color-brass);
+  border-radius: 0.375rem;
+  background: var(--color-bakelite);
+  color: var(--color-engraving);
+  font-family: var(--font-label);
+  font-size: 1rem;
+  cursor: pointer;
+}
+
+.mission-report-button.is-quiet {
+  border-color: var(--color-ink);
+  background: transparent;
+  color: var(--color-ink);
+}
+</style>

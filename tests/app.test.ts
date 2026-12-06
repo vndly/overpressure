@@ -1,6 +1,8 @@
 import {describe, it, expect, vi, afterEach} from 'vitest'
 import {flushPromises, mount} from '@vue/test-utils'
 import App from '@/app.vue'
+import PilotStation from '@/components/rooms/pilot_station.vue'
+import GameScreen from '@/components/screens/game_screen.vue'
 import HomeScreen from '@/components/screens/home_screen.vue'
 import router from '@/router'
 
@@ -9,7 +11,7 @@ describe('App', () => {
     vi.restoreAllMocks()
   })
 
-  it('should open on a home screen that shows the app name as its heading', async () => {
+  it('should open on a home screen with the app name as its heading and a start button', async () => {
     await router.push('/')
     const wrapper = mount(App, {
       global: {
@@ -20,9 +22,43 @@ describe('App', () => {
 
     const homeScreen = wrapper.findComponent(HomeScreen)
     expect(homeScreen.exists()).toBe(true)
-    expect(homeScreen.element.childElementCount).toBe(1)
+    expect(homeScreen.element.childElementCount).toBe(3)
     expect(homeScreen.get('h1').text()).toBe('Overpressure')
-    expect(homeScreen.text()).toBe('Overpressure')
+    expect(homeScreen.get('p').text()).toBe('Kestrel trench')
+    expect(homeScreen.get('a').text()).toBe('Start mission')
+    expect(homeScreen.get('a').attributes('href')).toBe('/play')
+  })
+
+  it('should carry a bigger crew from the address to the start button', async () => {
+    await router.push('/?crew=3')
+    const wrapper = mount(App, {
+      global: {
+        plugins: [router],
+      },
+    })
+    await flushPromises()
+
+    expect(wrapper.text()).toContain('balanced for a crew of 3')
+    expect(wrapper.get('a').attributes('href')).toBe('/play?crew=3')
+  })
+
+  it('should start the mission at the helm when the start button is pressed', async () => {
+    await router.push('/')
+    const wrapper = mount(App, {
+      global: {
+        plugins: [router],
+      },
+      attachTo: document.body,
+    })
+    await flushPromises()
+
+    await wrapper.get('a').trigger('click')
+    await flushPromises()
+
+    expect(router.currentRoute.value.name).toBe('play')
+    expect(wrapper.findComponent(GameScreen).exists()).toBe(true)
+    expect(wrapper.findComponent(PilotStation).exists()).toBe(true)
+    wrapper.unmount()
   })
 
   it('should open the home screen at an unknown address without warnings', async () => {

@@ -1,0 +1,140 @@
+import {describe, it, expect} from 'vitest'
+import {reactive} from 'vue'
+import {mount} from '@vue/test-utils'
+import MissionReport from '@/components/hud/mission_report.vue'
+import {RESOURCE_BALANCE} from '@/game/balance'
+import {KESTREL_TRENCH} from '@/game/kestrel_trench_layout'
+import {Mission, type LossCause, type MissionOutcome} from '@/game/mission'
+
+/**
+ * A reactive solo mission on the Kestrel trench, as the game screen makes it.
+ */
+function reactiveMission(): Mission {
+  return reactive(new Mission({
+    layout: KESTREL_TRENCH,
+    crewSize: 1,
+    seed: 1,
+  })) as Mission
+}
+
+/**
+ * Mounts the report of a finished mission.
+ * @param mission The finished mission.
+ * @param outcome How it ended.
+ */
+function mountReport(mission: Mission, outcome: MissionOutcome) {
+  return mount(MissionReport, {
+    props: {
+      mission: mission,
+      outcome: outcome,
+    },
+  })
+}
+
+/**
+ * A lost mission's outcome.
+ * @param cause Why it was lost.
+ */
+function lost(cause: LossCause): MissionOutcome {
+  return {
+    kind: 'lost',
+    cause: cause,
+  }
+}
+
+/**
+ * Finds a button by its text.
+ * @param wrapper The mounted report.
+ * @param text What the button says.
+ */
+function button(wrapper: ReturnType<typeof mountReport>, text: string) {
+  const found = wrapper.findAll('button').find((candidate) => candidate.text() === text)
+  if (found === undefined) {
+    throw new Error(`No button saying ${text}`)
+  }
+  return found
+}
+
+describe('MissionReport', () => {
+  it('should show what the cargo sold for, one line per resource aboard', () => {
+    const mission = reactiveMission()
+    mission.cargo.units.gold = 2
+    mission.cargo.units.methane = 1
+    const money = mission.cargo.value
+
+    const wrapper = mountReport(mission, {
+      kind: 'docked',
+      money: money,
+    })
+
+    expect(wrapper.get('h2').text()).toBe('Docked')
+    expect(wrapper.get('.mission-report-money').text()).toBe(`$${money}`)
+    expect(wrapper.findAll('.mission-report-manifest li').map((line) => line.text())).toEqual([
+      `1 × Methane ice: $${RESOURCE_BALANCE.methane.value}`,
+      `2 × Gold: $${2 * RESOURCE_BALANCE.gold.value}`,
+    ])
+  })
+
+  it('should say nothing was sold when the boat docked with an empty hold', () => {
+    const wrapper = mountReport(reactiveMission(), {
+      kind: 'docked',
+      money: 0,
+    })
+
+    expect(wrapper.find('.mission-report-manifest').exists()).toBe(false)
+    expect(wrapper.text()).toContain('The hold was empty, so nothing was sold.')
+  })
+
+  it.each([
+    [
+      'oxygen',
+      'The air ran out.',
+    ],
+    [
+      'hull',
+      'The hull gave way.',
+    ],
+    [
+      'flooded',
+      'The boat flooded.',
+    ],
+    [
+      'stranded',
+      'Out of fuel and power, the boat drifted dead.',
+    ],
+  ] as const)('should tell how the boat was lost when %s', (cause, sentence) => {
+    const wrapper = mountReport(reactiveMission(), lost(cause))
+
+    expect(wrapper.get('h2').text()).toBe('Boat lost')
+    expect(wrapper.text()).toContain(sentence)
+    expect(wrapper.find('.mission-report-money').exists()).toBe(false)
+  })
+
+  it('should show how long the mission took', () => {
+    const mission = reactiveMission()
+    mission.time = 125.9
+
+    const wrapper = mountReport(mission, lost('hull'))
+
+    expect(wrapper.text()).toContain('Mission time 2 min 5 s')
+  })
+
+  it('should be a dialog named by its title', () => {
+    const wrapper = mountReport(reactiveMission(), lost('hull'))
+
+    const dialog = wrapper.get('[role="dialog"]')
+    expect(dialog.attributes('aria-modal')).toBe('true')
+    expect(wrapper.get(`#${dialog.attributes('aria-labelledby')}`).text()).toBe('Boat lost')
+  })
+
+  it('should ask to play again or to go back to the start screen', async () => {
+    const wrapper = mountReport(reactiveMission(), lost('oxygen'))
+
+    await button(wrapper, 'Play again').trigger('click')
+    expect(wrapper.emitted('play-again')).toHaveLength(1)
+    expect(wrapper.emitted('leave')).toBeUndefined()
+
+    await button(wrapper, 'Back to the start screen').trigger('click')
+    expect(wrapper.emitted('leave')).toHaveLength(1)
+  })
+})

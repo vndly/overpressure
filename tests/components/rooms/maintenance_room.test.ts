@@ -1,0 +1,151 @@
+import {describe, it, expect} from 'vitest'
+import {reactive} from 'vue'
+import {mount} from '@vue/test-utils'
+import HoldButton from '@/components/controls/hold_button.vue'
+import MaintenanceRoom from '@/components/rooms/maintenance_room.vue'
+import {ROOMS_BOW_TO_STERN, type RoomId} from '@/game/catalog'
+import {KESTREL_TRENCH} from '@/game/kestrel_trench_layout'
+import {Mission} from '@/game/mission'
+
+/**
+ * A reactive solo mission on the Kestrel trench, as the game screen makes it, so the room follows its changes.
+ */
+function reactiveMission(): Mission {
+  return reactive(new Mission({
+    layout: KESTREL_TRENCH,
+    crewSize: 1,
+    seed: 1,
+  })) as Mission
+}
+
+/**
+ * Puts the player in a room at once, without the walk.
+ * @param mission The mission.
+ * @param room Where the player stands.
+ */
+function placePlayer(mission: Mission, room: RoomId): void {
+  mission.crew.destination = room
+  mission.crew.position = ROOMS_BOW_TO_STERN.indexOf(room)
+}
+
+/**
+ * Runs a mission for a while.
+ * @param mission The mission.
+ * @param seconds How long.
+ */
+function run(mission: Mission, seconds: number): void {
+  for (let time = 0; time < seconds; time += Mission.STEP_SECONDS) {
+    mission.step(Mission.STEP_SECONDS)
+  }
+}
+
+/**
+ * Mounts the maintenance room.
+ * @param mission The mission aboard.
+ */
+function mountRoom(mission: Mission) {
+  return mount(MaintenanceRoom, {
+    props: {
+      mission: mission,
+    },
+  })
+}
+
+/**
+ * Finds a hold button by its name.
+ * @param wrapper The mounted room.
+ * @param label The button's name.
+ */
+function holdButton(wrapper: ReturnType<typeof mountRoom>, label: string) {
+  const found = wrapper.findAllComponents(HoldButton).find((candidate) => candidate.props('label') === label)
+  if (found === undefined) {
+    throw new Error(`No button named ${label}`)
+  }
+  return found
+}
+
+describe('MaintenanceRoom', () => {
+  it('should make oxygen while its button is held, lit, and stop on release', async () => {
+    const mission = reactiveMission()
+    placePlayer(mission, 'maintenance')
+    mission.oxygen.level = 50
+    const wrapper = mountRoom(mission)
+    const button = holdButton(wrapper, 'Hold to make oxygen')
+    expect(button.props('disabled')).toBe(false)
+
+    button.vm.$emit('hold-start')
+    run(mission, 1)
+    await wrapper.vm.$nextTick()
+
+    expect(mission.oxygen.level).toBeGreaterThan(54)
+    expect(button.props('lit')).toBe(true)
+
+    button.vm.$emit('hold-end')
+    await wrapper.vm.$nextTick()
+
+    expect(mission.holding).toBeNull()
+    expect(button.props('lit')).toBe(false)
+  })
+
+  it('should pump hydraulic pressure while its button is held', async () => {
+    const mission = reactiveMission()
+    placePlayer(mission, 'maintenance')
+    mission.hydraulics.pressure = 40
+    const wrapper = mountRoom(mission)
+
+    holdButton(wrapper, 'Hold to pump').vm.$emit('hold-start')
+    run(mission, 1)
+    await wrapper.vm.$nextTick()
+
+    expect(mission.hydraulics.pressure).toBeGreaterThan(47)
+    expect(Number(wrapper.get('[role="meter"][aria-label="Hydraulic pressure"]').attributes('aria-valuenow'))).toBeCloseTo(mission.hydraulics.pressure)
+  })
+
+  it('should not run either machine while its gauge is full', () => {
+    const mission = reactiveMission()
+    placePlayer(mission, 'maintenance')
+    const wrapper = mountRoom(mission)
+
+    expect(holdButton(wrapper, 'Hold to make oxygen').props('disabled')).toBe(true)
+    expect(holdButton(wrapper, 'Hold to pump').props('disabled')).toBe(true)
+  })
+
+  it('should not run either machine while the player is in another room', () => {
+    const mission = reactiveMission()
+    mission.oxygen.level = 50
+    mission.hydraulics.pressure = 40
+    const wrapper = mountRoom(mission)
+
+    expect(holdButton(wrapper, 'Hold to make oxygen').props('disabled')).toBe(true)
+    expect(holdButton(wrapper, 'Hold to pump').props('disabled')).toBe(true)
+  })
+
+  it('should darken the oxygen generator and block it while its breaker is tripped', async () => {
+    const mission = reactiveMission()
+    placePlayer(mission, 'maintenance')
+    mission.oxygen.level = 50
+    const wrapper = mountRoom(mission)
+
+    mission.breakers.tripped.push({
+      system: 'oxygenGenerator',
+      puzzleSeed: 1,
+    })
+    await wrapper.vm.$nextTick()
+
+    expect(holdButton(wrapper, 'Hold to make oxygen').props('disabled')).toBe(true)
+    expect(wrapper.get('section[aria-label="Oxygen generator"]').text()).toContain('No power')
+    expect(wrapper.get('section[aria-label="Hydraulic pump"]').text()).not.toContain('No power')
+  })
+
+  it('should show the generator drawing more the emptier the supply', async () => {
+    const mission = reactiveMission()
+    const wrapper = mountRoom(mission)
+    expect(wrapper.text()).toContain(`Draw ${mission.balance.oxygenDraw.toFixed(1)} a second`)
+
+    mission.oxygen.level = 50
+    await wrapper.vm.$nextTick()
+
+    expect(wrapper.text()).toContain(`Draw ${mission.oxygen.generatorDraw.toFixed(1)} a second`)
+    expect(mission.oxygen.generatorDraw).toBeGreaterThan(mission.balance.oxygenDraw)
+  })
+})
