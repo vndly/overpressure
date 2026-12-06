@@ -4,3 +4,4 @@
 - what about a tool that is a pump that needs to be taken to specific room to put the water out
 - only the welder or the extinguisher can be taken at once not both
 - idea going to the service to get air or not
+- if you're holding the welder of extinguisher you move slower also we need to show an indicator of what you're carrying from any screen

@@ -154,6 +154,18 @@ Each entry: the idea, the date, why it was cut, and what was chosen instead. Gro
 - **Why cut:** passed over in the look review (https://claude.ai/artifact/L4D4BZMCFUY3eC8tcggMUo).
 - **Instead:** a 1980s vector display: green lines on black.
 
+### Other vector charts: stepped cell outlines with dotted rock (the old look), an oscilloscope graticule with depth and distance scales, rock filled with horizontal scan lines
+
+- **Date:** 2026-12-06
+- **Why cut:** passed over in the room alternatives review (https://claude.ai/artifact/SG4zQaXeY9Vhu2uwvSZWCi).
+- **Instead:** smooth contours: the rock's outline rounded, filled with a faint glow, with two fainter contour lines inside it.
+
+### Other green arm camera views: the pale underwater television (the old look), a green phosphor television, rock drawn as strata lines
+
+- **Date:** 2026-12-06
+- **Why cut:** passed over in the room alternatives review (https://claude.ai/artifact/SG4zQaXeY9Vhu2uwvSZWCi).
+- **Instead:** a vector monitor in glowing strokes like the chart, with a teardrop submarine.
+
 ## Controls
 
 ### A helm that moves the boat only while held
@@ -167,6 +179,30 @@ Each entry: the idea, the date, why it was cut, and what was chosen instead. Gro
 - **Date:** 2026-12-06
 - **Why cut:** the user wanted a button that pumps like a pump: press, let go, press again.
 - **Instead:** each press pumps for about a second, then the button must be let go and pressed again.
+
+### Other ping buttons: the bakelite button with "Ping" on it (the old look), a bakelite cap in a green glass ring, a cap that is all green lens
+
+- **Date:** 2026-12-06
+- **Why cut:** passed over in the room alternatives review (https://claude.ai/artifact/SG4zQaXeY9Vhu2uwvSZWCi); the user wanted no word on the button.
+- **Instead:** a round steel cap with a sonar mark, in a ring of 12 lamps that go dark after a ping and relight one by one through the wait.
+
+### Other power valves: colour-coded handwheels (red vent, black power), a handwheel inside a numbered cream scale
+
+- **Date:** 2026-12-06
+- **Why cut:** passed over in the room alternatives review (https://claude.ai/artifact/SG4zQaXeY9Vhu2uwvSZWCi).
+- **Instead:** a crank wheel: a cast disc with a bakelite spinner handle near its rim.
+
+### The crank wheel on the vent valve too
+
+- **Date:** 2026-12-06
+- **Why cut:** the user wanted the crank wheel only on the power valve.
+- **Instead:** the vent valve keeps the five-spoke brass handwheel.
+
+### Other tool racks: text buttons (the old look), a shadow board with painted outlines, spring clips on the bulkhead
+
+- **Date:** 2026-12-06
+- **Why cut:** passed over in the room alternatives review (https://claude.ai/artifact/SG4zQaXeY9Vhu2uwvSZWCi).
+- **Instead:** a red-framed glass cabinet, a door and a drawing for each tool: a welder's hand shield with its electrode holder, and a copper extinguisher; a taken tool leaves its door open.
 
 ## Rules
 
