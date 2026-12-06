@@ -98,7 +98,8 @@ export function isOpenWater(map: MissionMap, column: number, row: number): boole
 }
 
 /**
- * The deposits still on the seabed and in the window, or just outside it, each placed on the seabed of its cell.
+ * The deposits still on the seabed and in the window, or just outside it, each standing on the seabed of its cell:
+ * the top of the rock under it.
  * @param view The window.
  * @param mission The mission.
  * @param margin Pixels beyond the window's edges that still count as in view, so a deposit slides out rather than vanishing.
@@ -114,7 +115,7 @@ export function depositMarks(view: CameraView, mission: Mission, margin = 40): D
     const [
       x,
       y,
-    ] = toViewPoint(view, deposit.x, deposit.y + view.cellSize / 2 - 4)
+    ] = toViewPoint(view, deposit.x, deposit.y + view.cellSize / 2)
     if (x < -margin || y < -margin || x > view.width + margin || y > view.height + margin) {
       continue
     }
@@ -181,34 +182,100 @@ export function noise(seed: number): number {
   return value - Math.floor(value)
 }
 
+/** Draws a path in metres from the boat's middle, y downwards, at the window's scale */
+interface BoatPen {
+  move: (x: number, y: number) => void // starts a new piece of the outline
+  line: (x: number, y: number) => void // a straight edge to a point
+  curve: (controlX1: number, controlY1: number, controlX2: number, controlY2: number, x: number, y: number) => void // a curved edge to a point
+}
+
 /**
- * Traces the boat in profile, bow to the right, as a new path ready to fill or stroke: the hull, the sail and the rudder,
- * 40 m long like the real one.
+ * A pen that draws in metres from the boat's middle, so every point of the outline is scaled with the window.
+ * @param ctx The drawing context.
+ * @param view The window.
+ */
+function boatPen(ctx: CanvasRenderingContext2D, view: CameraView): BoatPen {
+  /**
+   * Metres across from the boat's middle, in pixels from the window's left.
+   * @param x Metres, positive towards the bow.
+   */
+  const across = (x: number): number => view.centreX + x * view.scale
+  /**
+   * Metres down from the boat's middle, in pixels from the window's top.
+   * @param y Metres, positive downwards.
+   */
+  const down = (y: number): number => view.centreY + y * view.scale
+  return {
+    move: (x, y) => {
+      ctx.moveTo(across(x), down(y))
+    },
+    line: (x, y) => {
+      ctx.lineTo(across(x), down(y))
+    },
+    curve: (controlX1, controlY1, controlX2, controlY2, x, y) => {
+      ctx.bezierCurveTo(across(controlX1), down(controlY1), across(controlX2), down(controlY2), across(x), down(y))
+    },
+  }
+}
+
+/**
+ * Traces the boat in profile, bow to the right, as one closed path ready to fill or stroke: a teardrop hull 40 m long
+ * like the real one, the sail set forward with its plane, the upper and lower stern fins and the propeller. The keel is
+ * flat 5.5 m below the middle, where the arm's shoulder sits.
  * @param ctx The drawing context.
  * @param view The window.
  */
 export function traceBoat(ctx: CanvasRenderingContext2D, view: CameraView): void {
-  const unit = view.scale
-  const centreX = view.centreX
-  const centreY = view.centreY
+  const pen = boatPen(ctx, view)
   ctx.beginPath()
-  ctx.moveTo(centreX - 20 * unit, centreY)
-  ctx.bezierCurveTo(centreX - 20 * unit, centreY - 4 * unit, centreX - 14 * unit, centreY - 5.5 * unit, centreX - 8 * unit, centreY - 5.5 * unit)
-  ctx.lineTo(centreX + 12 * unit, centreY - 5.5 * unit)
-  ctx.bezierCurveTo(centreX + 18 * unit, centreY - 5.5 * unit, centreX + 20 * unit, centreY - 2.5 * unit, centreX + 20 * unit, centreY)
-  ctx.bezierCurveTo(centreX + 20 * unit, centreY + 2.5 * unit, centreX + 18 * unit, centreY + 5.5 * unit, centreX + 12 * unit, centreY + 5.5 * unit)
-  ctx.lineTo(centreX - 8 * unit, centreY + 5.5 * unit)
-  ctx.bezierCurveTo(centreX - 14 * unit, centreY + 5.5 * unit, centreX - 20 * unit, centreY + 4 * unit, centreX - 20 * unit, centreY)
-  ctx.closePath()
-  // The sail
-  ctx.moveTo(centreX - 3 * unit, centreY - 5 * unit)
-  ctx.lineTo(centreX - 2 * unit, centreY - 10 * unit)
-  ctx.lineTo(centreX + 4 * unit, centreY - 10 * unit)
-  ctx.lineTo(centreX + 5.5 * unit, centreY - 5 * unit)
-  ctx.closePath()
-  // The rudder
-  ctx.moveTo(centreX - 18.5 * unit, centreY - 1.5 * unit)
-  ctx.lineTo(centreX - 23 * unit, centreY - 5 * unit)
-  ctx.lineTo(centreX - 22.5 * unit, centreY + 0.5 * unit)
+  // The rounded bow, up to the deck
+  pen.move(20, 0)
+  pen.curve(20, -3.4, 17.2, -5.5, 12.6, -5.5)
+  pen.line(11.4, -5.5)
+  // The sail, raked back, with its plane's rounded nose sticking out ahead of it
+  pen.curve(10.8, -5.5, 10.55, -5.85, 10.5, -6.4)
+  pen.line(10.4, -7.7)
+  pen.line(11.9, -7.75)
+  pen.curve(12.55, -7.75, 12.55, -8.55, 11.9, -8.55)
+  pen.line(10.3, -8.6)
+  pen.line(10.1, -10.1)
+  pen.curve(9.95, -10.95, 9.4, -11.3, 8.5, -11.3)
+  pen.line(5.6, -11)
+  pen.curve(5, -10.95, 4.7, -10.75, 4.6, -10.35)
+  pen.line(3.75, -6.4)
+  pen.curve(3.6, -5.8, 3.25, -5.5, 2.7, -5.5)
+  // The deck aft, tapering to the stern
+  pen.line(-4, -5.5)
+  pen.curve(-8.5, -5.5, -12, -3.9, -14.6, -2.9)
+  // The upper stern fin, swept back
+  pen.line(-16.75, -4.05)
+  pen.curve(-16.9, -4.25, -17.05, -4.3, -17.3, -4.3)
+  pen.line(-17.75, -4.3)
+  pen.curve(-17.95, -4.3, -18.05, -4.15, -18.1, -3.95)
+  pen.line(-18.8, -0.95)
+  // The propeller's shaft and its two blades
+  pen.line(-19.2, -0.75)
+  pen.line(-19.6, -0.6)
+  pen.line(-19.75, -2.9)
+  pen.curve(-19.8, -3.45, -20.5, -3.45, -20.55, -2.9)
+  pen.line(-20.6, -0.6)
+  pen.line(-21, -0.35)
+  pen.curve(-21.3, -0.2, -21.3, 0.2, -21, 0.35)
+  pen.line(-20.6, 0.6)
+  pen.line(-20.55, 2.9)
+  pen.curve(-20.5, 3.45, -19.8, 3.45, -19.75, 2.9)
+  pen.line(-19.6, 0.6)
+  pen.line(-19.2, 0.75)
+  pen.line(-18.8, 0.95)
+  // The lower stern fin
+  pen.line(-18.1, 3.95)
+  pen.curve(-18.05, 4.15, -17.95, 4.3, -17.75, 4.3)
+  pen.line(-17.3, 4.3)
+  pen.curve(-17.05, 4.3, -16.9, 4.25, -16.75, 4.05)
+  pen.line(-14.6, 2.9)
+  // The flat keel, back round to the bow
+  pen.curve(-12, 3.9, -8.5, 5.5, -4, 5.5)
+  pen.line(12.6, 5.5)
+  pen.curve(17.2, 5.5, 20, 3.4, 20, 0)
   ctx.closePath()
 }

@@ -1,4 +1,4 @@
-<!-- Damage control: the damage board, the tool rack and the bilge pump -->
+<!-- Damage control: the damage board, the tool rack's glass cabinet and the bilge pump -->
 <script setup lang="ts">
 import {computed} from 'vue'
 import AnalogDial from '@/components/controls/analog_dial.vue'
@@ -6,7 +6,8 @@ import HoldButton from '@/components/controls/hold_button.vue'
 import IndicatorLamp from '@/components/controls/indicator_lamp.vue'
 import RoomHazards from '@/components/rooms/room_hazards.vue'
 import SystemPanel from '@/components/rooms/system_panel.vue'
-import {ROOM_NAMES, ROOM_SHORT_NAMES, ROOMS_BOW_TO_STERN, TOOL_NAMES, TOOLS, type ToolId} from '@/game/catalog'
+import ToolCabinet from '@/components/rooms/tool_cabinet.vue'
+import {ROOM_NAMES, ROOM_SHORT_NAMES, ROOMS_BOW_TO_STERN, TOOL_NAMES} from '@/game/catalog'
 import type {HeldAction, Mission} from '@/game/mission'
 
 const props = defineProps<{
@@ -36,18 +37,6 @@ const handsFull = computed(() => props.mission.crew.tools.length >= props.missio
 
 /** Whether the tool rack's or the pump's breaker is tripped, so phones give that row's wires the full width */
 const pairTripped = computed(() => !props.mission.breakers.isOn('welder') || !props.mission.breakers.isOn('bilgePump'))
-
-/**
- * Takes a tool from the rack, or puts it back if it is in hand.
- * @param tool The tool.
- */
-function toggleTool(tool: ToolId): void {
-  if (props.mission.crew.tools.includes(tool)) {
-    props.mission.returnTool(tool)
-  } else {
-    props.mission.takeTool(tool)
-  }
-}
 </script>
 
 <template>
@@ -79,19 +68,12 @@ function toggleTool(tool: ToolId): void {
       class="damage-tools-panel"
       hand-controls
     >
-      <ul class="damage-tools">
-        <li v-for="tool in TOOLS" :key="tool">
-          <button
-            type="button"
-            class="damage-tool"
-            :class="{'is-taken': mission.crew.tools.includes(tool)}"
-            :disabled="!mission.crew.tools.includes(tool) && handsFull"
-            @click="toggleTool(tool)"
-          >
-            {{ mission.crew.tools.includes(tool) ? `Put back the ${tool}` : `Take the ${tool}` }}
-          </button>
-        </li>
-      </ul>
+      <ToolCabinet
+        :in-hand="mission.crew.tools"
+        :hands-full="handsFull"
+        @take="mission.takeTool($event)"
+        @put-back="mission.returnTool($event)"
+      />
       <p class="room-note">
         In hand: {{ mission.crew.tools.length === 0 ? 'nothing' : mission.crew.tools.map((tool) => TOOL_NAMES[tool].toLowerCase()).join(' and ') }}
       </p>
@@ -174,36 +156,6 @@ function toggleTool(tool: ToolId): void {
   gap: 0.25rem;
 }
 
-.damage-tools {
-  display: grid;
-  gap: 0.75rem;
-}
-
-/* A tool hanging on the rack: brass when it's there, an empty outline once taken */
-.damage-tool {
-  width: 100%;
-  padding: 0.75rem 1rem;
-  border: 0.1875rem solid var(--color-brass);
-  border-radius: 0.375rem;
-  background: var(--color-bakelite);
-  color: var(--color-engraving);
-  font-family: var(--font-label);
-  font-size: 1rem;
-  text-align: left;
-  cursor: pointer;
-}
-
-.damage-tool.is-taken {
-  border-style: dashed;
-  background: transparent;
-}
-
-.damage-tool:disabled {
-  border-color: var(--color-panel-shadow);
-  color: var(--color-panel-highlight);
-  cursor: default;
-}
-
 .damage-pump {
   display: grid;
   grid-template-columns: 8rem minmax(0, 15rem);
@@ -259,11 +211,6 @@ function toggleTool(tool: ToolId): void {
 
   .damage-board-short {
     display: inline-block;
-  }
-
-  .damage-tool {
-    padding: 0.5rem 0.625rem;
-    font-size: 0.9375rem;
   }
 
   .damage-pump {

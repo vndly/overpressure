@@ -74,14 +74,14 @@ function pumpButton(wrapper: ReturnType<typeof mountRoom>) {
 }
 
 /**
- * Finds a tool rack button by its text.
+ * Finds a compartment of the tool rack's cabinet by its name.
  * @param wrapper The mounted room.
- * @param text What the button says.
+ * @param label What pressing it does, such as 'Take the welder'.
  */
-function rackButton(wrapper: ReturnType<typeof mountRoom>, text: string) {
-  const found = wrapper.findAll('button.damage-tool').find((candidate) => candidate.text() === text)
+function rackButton(wrapper: ReturnType<typeof mountRoom>, label: string) {
+  const found = wrapper.get('section[aria-label="Tool rack"]').findAll('button').find((candidate) => candidate.attributes('aria-label') === label)
   if (found === undefined) {
-    throw new Error(`No rack button saying ${text}`)
+    throw new Error(`No rack button named ${label}`)
   }
   return found
 }

@@ -52,6 +52,12 @@ Each entry: the rule, then one line on what broke and one on what now guards it,
 - **Guard:** `pointer-events: none` on `.room-strip-crew` in `src/components/hud/room_strip.vue`; no automated test (checked in the browser: the point under the figure's head belongs to the button).
 - **Seen:** 2026-12-06
 
+#### Put a readout on an unpowered panel out explicitly: dimming the panel doesn't put a lamp out
+
+- **Bug:** the ping button's ring kept relighting through the sonar's wait after the sonar lost its power or the battery could no longer pay for a ping, promising a ping that couldn't come.
+- **Guard:** `tests/components/rooms/control_room.test.ts`, "should keep the ping button's lamps dark through the wait once the sonar loses its power" and "… while the battery can't pay for the next ping".
+- **Seen:** 2026-12-06
+
 ### Layout
 
 #### Gate any narrow-screen adjustment on the same breakpoint as the layout (64rem), so desktop never changes
@@ -92,6 +98,12 @@ Each entry: the rule, then one line on what broke and one on what now guards it,
 - **Guard:** `tests/components/displays/camera_view.test.ts`, "should draw the whole boat to scale, whatever the camera's width".
 - **Seen:** 2026-12-06
 
+#### Place what stands on a drawn line by the line exactly as drawn, every nudge included
+
+- **Bug:** the arm camera's deposits could float up to a metre above the rough seabed or sink into it, because their placement ignored how far each outline point was nudged across.
+- **Guard:** `tests/components/displays/seabed_outline.test.ts`, "should meet the drawn line at a deposit's place in the middle of a cell, whichever way its outline points were nudged".
+- **Seen:** 2026-12-06
+
 ### Tests
 
 #### Check a rule across every seed on the pure function, not by mounting a component per case
@@ -119,3 +131,9 @@ Each entry: the rule, then one line on what broke and one on what now guards it,
 - **Slip:** wrote `rgba()` shadows and a dialog scrim straight into components.
 - **Guard:** `AGENTS.md`, UI rules.
 - **Seen:** 2026-12-05
+
+#### Check a phone layout in a frame truly 360 px wide, never a headless Chrome window
+
+- **Slip:** headless Chrome won't make a window narrower than 500 px, so "360 px" screenshots in the room alternatives review were 500 px pages shrunk to fit, and its virtual clock can capture a canvas before its font loads.
+- **Guard:** phone checks load the game in an iframe 360 px wide (or the Chrome tool), as the 2026-12-06 port of the picked designs did.
+- **Seen:** 2026-12-06

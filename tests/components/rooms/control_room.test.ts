@@ -80,6 +80,33 @@ function messages(wrapper: ReturnType<typeof mountRoom>): string[] {
 }
 
 /**
+ * The sonar's ping button, found by its name.
+ * @param wrapper The mounted room.
+ */
+function pingButton(wrapper: ReturnType<typeof mountRoom>) {
+  return wrapper.get('button[aria-label="Ping"]')
+}
+
+/**
+ * How many lamps round the ping button are lit.
+ * @param wrapper The mounted room.
+ */
+function litPingLamps(wrapper: ReturnType<typeof mountRoom>): number {
+  return pingButton(wrapper).findAll('.ping-button-lamp.is-lit').length
+}
+
+/**
+ * Runs the mission on for a while at its fixed step.
+ * @param mission The mission.
+ * @param seconds How long to run it.
+ */
+function runFor(mission: Mission, seconds: number): void {
+  for (let i = 0; i < Math.round(seconds / Mission.STEP_SECONDS); i++) {
+    mission.step(Mission.STEP_SECONDS)
+  }
+}
+
+/**
  * The reading a dial's needle shows.
  * @param wrapper The mounted room.
  * @param label The dial's name.
@@ -103,16 +130,60 @@ describe('ControlRoom', () => {
     const mission = reactiveMission()
     const battery = mission.grid.battery
     const wrapper = mountRoom(mission)
-    const pingButton = wrapper.get('button.control-ping')
-    expect(pingButton.attributes('disabled')).toBeUndefined()
-    expect(pingButton.classes()).toContain('is-ready')
+    expect(pingButton(wrapper).attributes('disabled')).toBeUndefined()
+    expect(litPingLamps(wrapper)).toBe(12)
 
-    await pingButton.trigger('click')
+    await pingButton(wrapper).trigger('click')
 
     expect(mission.sonar.lastPing).not.toBeNull()
     expect(mission.grid.battery).toBeCloseTo(battery - mission.balance.sonarPingEnergy)
-    expect(pingButton.attributes('disabled')).toBeDefined()
-    expect(pingButton.classes()).not.toContain('is-ready')
+    expect(pingButton(wrapper).attributes('disabled')).toBeDefined()
+    expect(litPingLamps(wrapper)).toBe(0)
+  })
+
+  it('should relight the ping button\'s lamps through the sonar\'s wait, then offer the next ping', async () => {
+    const mission = reactiveMission()
+    const wrapper = mountRoom(mission)
+    await pingButton(wrapper).trigger('click')
+
+    runFor(mission, 1.5)
+    await wrapper.vm.$nextTick()
+
+    expect(litPingLamps(wrapper)).toBe(4)
+    expect(pingButton(wrapper).attributes('disabled')).toBeDefined()
+
+    runFor(mission, mission.balance.sonarCooldown)
+    await wrapper.vm.$nextTick()
+
+    expect(litPingLamps(wrapper)).toBe(12)
+    expect(pingButton(wrapper).attributes('disabled')).toBeUndefined()
+  })
+
+  it('should keep the ping button\'s lamps dark through the wait once the sonar loses its power', async () => {
+    const mission = reactiveMission()
+    const wrapper = mountRoom(mission)
+    await pingButton(wrapper).trigger('click')
+    runFor(mission, 0.5)
+
+    trip(mission, 'sonar')
+    runFor(mission, 1.5)
+    await wrapper.vm.$nextTick()
+
+    expect(mission.sonar.cooldown).toBeGreaterThan(0)
+    expect(litPingLamps(wrapper)).toBe(0)
+  })
+
+  it('should keep the ping button\'s lamps dark through the wait while the battery can\'t pay for the next ping', async () => {
+    const mission = reactiveMission()
+    const wrapper = mountRoom(mission)
+    await pingButton(wrapper).trigger('click')
+    runFor(mission, 2)
+
+    mission.grid.battery = mission.balance.sonarPingEnergy - 1
+    await wrapper.vm.$nextTick()
+
+    expect(mission.sonar.cooldown).toBeGreaterThan(0)
+    expect(litPingLamps(wrapper)).toBe(0)
   })
 
   it('should show a breaker lamp on each of its panels', () => {
@@ -131,7 +202,7 @@ describe('ControlRoom', () => {
     await wrapper.vm.$nextTick()
 
     const sonar = wrapper.get('section[aria-label="Sonar"]')
-    expect(wrapper.get('button.control-ping').attributes('disabled')).toBeDefined()
+    expect(pingButton(wrapper).attributes('disabled')).toBeDefined()
     expect(sonar.text()).toContain('No power')
     expect(sonar.find('[aria-label="Sonar breaker, tripped"]').exists()).toBe(true)
     expect(sonar.findComponent(WirePuzzle).exists()).toBe(true)
@@ -219,7 +290,8 @@ describe('ControlRoom', () => {
     mission.grid.battery = mission.balance.sonarPingEnergy - 1
     await wrapper.vm.$nextTick()
 
-    expect(wrapper.get('button.control-ping').attributes('disabled')).toBeDefined()
+    expect(pingButton(wrapper).attributes('disabled')).toBeDefined()
+    expect(litPingLamps(wrapper)).toBe(0)
     expect(wrapper.get('section[aria-label="Sonar"]').text()).toContain('Not enough charge to ping')
   })
 })

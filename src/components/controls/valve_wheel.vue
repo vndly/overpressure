@@ -1,12 +1,7 @@
 <!-- A brass handwheel, turned by dragging round its centre or with the arrow keys; it reports each turn, not a position -->
 <script setup lang="ts">
-import {computed, ref, useTemplateRef, watch} from 'vue'
-
-/** A point of the drawing */
-interface WheelPoint {
-  x: number // across the drawing
-  y: number // down the drawing
-}
+import {computed, useTemplateRef} from 'vue'
+import {useHandwheelTurning, wheelPoint} from '@/components/controls/handwheel_turning'
 
 const props = withDefaults(defineProps<{
   label: string // the valve's name, engraved on the plate under the wheel and read out to assistive technology
@@ -18,20 +13,6 @@ const props = withDefaults(defineProps<{
 const emit = defineEmits<{
   turn: [delta: number] // the angle turned since the last report, in radians, positive clockwise
 }>()
-
-// One arrow-key press turns the wheel a sixteenth of a revolution
-const keyboardStep = Math.PI / 8
-
-// Turning direction for each arrow key: right and up turn clockwise
-const keyDirections: Record<string, number> = {
-  ArrowRight: 1,
-  ArrowUp: 1,
-  ArrowLeft: -1,
-  ArrowDown: -1,
-}
-
-// Pointer moves this close to the centre, as a fraction of the wheel's radius, give no usable angle and are skipped
-const deadZone = 0.15
 
 // The wheel's five spokes, as angles clockwise from twelve o'clock in degrees
 const spokeAngles = [
@@ -46,152 +27,42 @@ const spokeAngles = [
 const gripCount = 18
 
 const wheel = useTemplateRef<SVGSVGElement>('wheel')
-const rotation = ref(0) // the angle the wheel has turned in all, in radians, positive clockwise
-const activePointerId = ref<number | null>(null) // the pointer turning the wheel, if any
-let lastPointerAngle: number | null = null // the pointer's angle round the centre at its last move, in radians
-
-/**
- * Returns the point at a radius from the centre of the wheel, at an angle measured clockwise from twelve o'clock in degrees
- */
-function pointAt(radius: number, angle: number): WheelPoint {
-  const radians = angle * Math.PI / 180
-
-  return {
-    x: Math.round((50 + radius * Math.sin(radians)) * 100) / 100,
-    y: Math.round((50 - radius * Math.cos(radians)) * 100) / 100,
-  }
-}
-
-/**
- * Brings an angle into -π..π, so a pointer crossing the seam at nine o'clock turns the wheel a little rather than a whole revolution
- */
-function normaliseAngle(angle: number): number {
-  return angle - 2 * Math.PI * Math.round(angle / (2 * Math.PI))
-}
-
-/**
- * Returns the pointer's angle round the wheel's centre in radians, growing clockwise on screen, or null when the pointer is too close to the centre to tell
- */
-function pointerAngle(event: PointerEvent): number | null {
-  const bounds = wheel.value?.getBoundingClientRect()
-  if (!bounds || bounds.width === 0) {
-    return null
-  }
-
-  const dx = event.clientX - (bounds.left + bounds.width / 2)
-  const dy = event.clientY - (bounds.top + bounds.height / 2)
-  if (Math.hypot(dx, dy) < bounds.width / 2 * deadZone) {
-    return null
-  }
-
-  return Math.atan2(dy, dx)
-}
-
-/**
- * Turns the wheel by an angle in radians and reports it
- */
-function turn(delta: number) {
-  if (delta === 0) {
-    return
-  }
-
-  rotation.value += delta
-  emit('turn', delta)
-}
-
-/**
- * Stops following the pointer that was turning the wheel
- */
-function stopTurning() {
-  activePointerId.value = null
-  lastPointerAngle = null
-}
-
-/**
- * Takes hold of the wheel with the pointer
- */
-function onPointerDown(event: PointerEvent) {
-  if (props.disabled || activePointerId.value !== null || event.button !== 0) {
-    return
-  }
-
-  wheel.value?.setPointerCapture(event.pointerId)
-  activePointerId.value = event.pointerId
-  lastPointerAngle = pointerAngle(event)
-}
-
-/**
- * Turns the wheel by the angle the pointer has swept round its centre since the last move
- */
-function onPointerMove(event: PointerEvent) {
-  if (event.pointerId !== activePointerId.value) {
-    return
-  }
-
-  const angle = pointerAngle(event)
-  if (angle === null) {
-    return
-  }
-
-  const previousAngle = lastPointerAngle
-  lastPointerAngle = angle
-  if (previousAngle !== null) {
-    turn(normaliseAngle(angle - previousAngle))
-  }
-}
-
-/**
- * Lets go of the wheel when the pointer that held it is lifted, cancelled or loses its capture
- */
-function onPointerEnd(event: PointerEvent) {
-  if (event.pointerId === activePointerId.value) {
-    stopTurning()
-  }
-}
-
-/**
- * Turns the wheel a step with the arrow keys
- */
-function onKeydown(event: KeyboardEvent) {
-  const direction = keyDirections[event.key]
-  if (props.disabled || direction === undefined) {
-    return
-  }
-
-  event.preventDefault()
-  turn(direction * keyboardStep)
-}
-
-// A wheel that seizes mid-turn lets go of the pointer
-watch(() => props.disabled, (disabled) => {
-  if (disabled) {
-    stopTurning()
-  }
+const {
+  degrees,
+  grabbed,
+  onPointerDown,
+  onPointerMove,
+  onPointerEnd,
+  onKeydown,
+} = useHandwheelTurning({
+  drawing: wheel,
+  disabled: () => props.disabled,
+  onTurn: (delta) => emit('turn', delta),
 })
 
 /** The spokes, from the hub to the rim */
 const spokes = spokeAngles.map((angle) => ({
   angle: angle,
-  inner: pointAt(9, angle),
-  outer: pointAt(38, angle),
+  inner: wheelPoint(9, angle),
+  outer: wheelPoint(38, angle),
 }))
 
 /** The knurled grips round the outside of the rim */
 const grips = Array.from({
   length: gripCount,
-}, (_, i) => pointAt(44.5, i * 360 / gripCount))
+}, (_, i) => wheelPoint(44.5, i * 360 / gripCount))
 
 /** The hexagon of the nut that holds the wheel on its spindle */
 const nutPoints = Array.from({
   length: 6,
 }, (_, i) => {
-  const corner = pointAt(5.5, i * 60 + 30)
+  const corner = wheelPoint(5.5, i * 60 + 30)
   return `${corner.x},${corner.y}`
 }).join(' ')
 
 /** Turns the drawing to the angle the wheel has turned in all */
 const spinnerStyle = computed(() => ({
-  transform: `rotate(${Math.round(rotation.value * 180 / Math.PI * 100) / 100}deg)`,
+  transform: `rotate(${degrees.value}deg)`,
 }))
 </script>
 
@@ -209,7 +80,7 @@ const spinnerStyle = computed(() => ({
     <svg
       ref="wheel"
       class="valve-wheel-drawing"
-      :class="{'is-turning': activePointerId !== null}"
+      :class="{'is-turning': grabbed}"
       viewBox="0 0 100 100"
       aria-hidden="true"
       @pointerdown="onPointerDown"

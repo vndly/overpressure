@@ -1,7 +1,8 @@
-<!-- The engine room: the reactor's power valve, the steam vent, fuel, and the battery and load gauges, each panel's gauges on a breaker of its own -->
+<!-- The engine room: the reactor's power valve (a crank wheel), the steam vent (a brass handwheel), fuel, and the battery and load gauges, each panel's gauges on a breaker of its own -->
 <script setup lang="ts">
 import {computed} from 'vue'
 import AnalogDial from '@/components/controls/analog_dial.vue'
+import CrankWheel from '@/components/controls/crank_wheel.vue'
 import HoldButton from '@/components/controls/hold_button.vue'
 import IndicatorLamp from '@/components/controls/indicator_lamp.vue'
 import ValveWheel from '@/components/controls/valve_wheel.vue'
@@ -75,7 +76,7 @@ function reading(system: SystemId, value: number): number {
     >
       <div class="engine-pair">
         <div class="engine-valve">
-          <ValveWheel label="Power valve" @turn="mission.turnPowerValve($event)" />
+          <CrankWheel label="Power valve" @turn="mission.turnPowerValve($event)" />
         </div>
         <AnalogDial
           :value="reading('reactorGauges', mission.reactor.power * 100)"

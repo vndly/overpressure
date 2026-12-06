@@ -151,6 +151,23 @@ describe('camera_view', () => {
       expect(mark?.extracting).toBe(true)
       expect(mark?.share).toBeCloseTo(0.25)
     })
+
+    it('should stand each deposit on the floor of its cell', () => {
+      const mission = missionOverMethane()
+      const view = cameraView(440, 220, mission)
+
+      const marks = depositMarks(view, mission)
+
+      expect(marks.length).toBeGreaterThan(0)
+      for (const mark of marks) {
+        const [
+          footX,
+          footY,
+        ] = toViewPoint(view, mark.deposit.x, mark.deposit.y + view.cellSize / 2)
+        expect(mark.x).toBeCloseTo(footX)
+        expect(mark.y).toBeCloseTo(footY)
+      }
+    })
   })
 
   describe('elbowPosition', () => {
@@ -221,6 +238,31 @@ describe('camera_view', () => {
         expect(point[0]).toBeCloseTo(twin[0] ?? Number.NaN)
         expect(point[1]).toBeCloseTo(twin[1] ?? Number.NaN)
       })
+    })
+
+    it('should point the bow to the right and end in the propeller, about 41 m from end to end', () => {
+      const outline = boatOutlineInMetres(960)
+      const across = outline.map((point) => point[0] ?? Number.NaN)
+
+      expect(Math.max(...across)).toBeCloseTo(20)
+      expect(Math.min(...across)).toBeCloseTo(-21.3)
+    })
+
+    it('should sit the arm\'s shoulder on the flat keel', () => {
+      const view = cameraView(960, 540, missionOverMethane())
+      const [
+        shoulderX,
+        shoulderY,
+      ] = armShoulder(view)
+      const shoulder = [
+        (shoulderX - view.centreX) / view.scale,
+        (shoulderY - view.centreY) / view.scale,
+      ]
+      const keel = boatOutlineInMetres(960).filter((point) => Math.abs((point[1] ?? Number.NaN) - (shoulder[1] ?? Number.NaN)) < 1e-6)
+
+      expect(Math.min(...keel.map((point) => point[0] ?? Number.NaN))).toBeLessThan(shoulder[0] ?? Number.NaN)
+      expect(Math.max(...keel.map((point) => point[0] ?? Number.NaN))).toBeGreaterThan(shoulder[0] ?? Number.NaN)
+      expect(Math.max(...boatOutlineInMetres(960).map((point) => point[1] ?? Number.NaN))).toBeCloseTo(shoulder[1] ?? Number.NaN)
     })
   })
 })

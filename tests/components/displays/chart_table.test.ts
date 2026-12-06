@@ -88,11 +88,14 @@ function callsOf(calls: CanvasCall[], method: string): unknown[][] {
 }
 
 /**
- * Where the boat's cursor, an 8 px square, was drawn in the last frame, or -1 if it wasn't.
+ * Where the boat's cursor, a small submarine drawn round the boat's place on the 320 px chart, was drawn in the last frame,
+ * or -1 if it wasn't.
  * @param calls The recorded calls.
+ * @param mission The mission whose boat it marks.
  */
-function cursorAt(calls: CanvasCall[]): number {
-  return calls.findIndex((call) => call.method === 'rect' && call.args[2] === 8 && call.args[3] === 8)
+function cursorAt(calls: CanvasCall[], mission: Mission): number {
+  const scale = 320 / mission.map.width
+  return calls.findIndex((call) => call.method === 'translate' && call.args[0] === mission.body.x * scale && call.args[1] === mission.body.y * scale)
 }
 
 describe('ChartTable', () => {
@@ -257,7 +260,7 @@ describe('ChartTable', () => {
     const wrapper = mountChart(mission)
 
     drawFrame(calls)
-    expect(cursorAt(calls)).toBeGreaterThanOrEqual(0)
+    expect(cursorAt(calls, mission)).toBeGreaterThanOrEqual(0)
 
     mission.breakers.tripped.push({
       system: 'chart',
@@ -266,7 +269,7 @@ describe('ChartTable', () => {
     await wrapper.vm.$nextTick()
     drawFrame(calls)
 
-    expect(cursorAt(calls)).toBe(-1)
+    expect(cursorAt(calls, mission)).toBe(-1)
     expect(callsOf(calls, 'fillText').map((args) => args[0])).toContain('Dock')
   })
 
@@ -284,9 +287,10 @@ describe('ChartTable', () => {
     /**
      * The opacity of the colour the cursor was drawn in, during the last frame.
      * @param calls The recorded calls.
+     * @param mission The mission whose boat it marks.
      */
-    function cursorOpacity(calls: CanvasCall[]): number {
-      const at = cursorAt(calls)
+    function cursorOpacity(calls: CanvasCall[], mission: Mission): number {
+      const at = cursorAt(calls, mission)
       if (at < 0) {
         throw new Error('No cursor drawn')
       }
@@ -300,50 +304,66 @@ describe('ChartTable', () => {
       const calls = enableDrawing()
       motionIsReduced(false)
       const now = vi.spyOn(performance, 'now').mockReturnValue(0)
-      mountChart(reactiveMission())
+      const mission = reactiveMission()
+      mountChart(mission)
 
       drawFrame(calls)
-      expect(cursorOpacity(calls)).toBe(1)
+      expect(cursorOpacity(calls, mission)).toBe(1)
 
       now.mockReturnValue(400)
       drawFrame(calls)
-      expect(cursorOpacity(calls)).toBeLessThan(1)
-      expect(cursorOpacity(calls)).toBeGreaterThan(0)
+      expect(cursorOpacity(calls, mission)).toBeLessThan(1)
+      expect(cursorOpacity(calls, mission)).toBeGreaterThan(0)
     })
 
     it('should hold steady and bright when the player asked for reduced motion', () => {
       const calls = enableDrawing()
       motionIsReduced(true)
       const now = vi.spyOn(performance, 'now').mockReturnValue(0)
-      mountChart(reactiveMission())
+      const mission = reactiveMission()
+      mountChart(mission)
 
       drawFrame(calls)
-      expect(cursorOpacity(calls)).toBe(1)
+      expect(cursorOpacity(calls, mission)).toBe(1)
 
       now.mockReturnValue(400)
       drawFrame(calls)
-      expect(cursorOpacity(calls)).toBe(1)
+      expect(cursorOpacity(calls, mission)).toBe(1)
     })
   })
 
-  it('should add a mark to the plotted track every two seconds of mission time', () => {
+  it('should add a mark to the plotted track every two seconds of mission time, dotting the way between marks', () => {
     const calls = enableDrawing()
     const mission = reactiveMission()
     mountChart(mission)
+    const scale = 320 / mission.map.width
+    const startX = mission.body.x
     /**
-     * The track marks drawn in the last frame.
+     * Where the track's dots were drawn in the last frame, across the chart in CSS pixels.
      */
-    const marks = (): number => callsOf(calls, 'fillRect').filter((args) => args[2] === 2 && args[3] === 2).length
+    const dots = (): number[] => callsOf(calls, 'arc').filter((args) => args[2] === 1.1).map((args) => Number(args[0]))
 
     drawFrame(calls)
-    expect(marks()).toBe(1)
+    expect(dots()).toEqual([])
 
+    mission.body.x = startX + 100
     mission.time = 1
     drawFrame(calls)
-    expect(marks()).toBe(1)
+    expect(dots()).toEqual([])
 
     mission.time = 2.5
     drawFrame(calls)
-    expect(marks()).toBe(2)
+    const firstStretch = dots()
+    expect(firstStretch.length).toBeGreaterThan(0)
+    for (const x of firstStretch) {
+      expect(x).toBeGreaterThanOrEqual(startX * scale)
+      expect(x).toBeLessThanOrEqual((startX + 100) * scale)
+    }
+
+    mission.body.x = startX + 200
+    mission.time = 4.5
+    drawFrame(calls)
+    expect(dots().length).toBeGreaterThan(firstStretch.length)
+    expect(Math.max(...dots())).toBeGreaterThan((startX + 100) * scale)
   })
 })

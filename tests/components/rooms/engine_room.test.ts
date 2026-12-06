@@ -1,6 +1,7 @@
 import {describe, it, expect} from 'vitest'
 import {reactive} from 'vue'
 import {mount} from '@vue/test-utils'
+import CrankWheel from '@/components/controls/crank_wheel.vue'
 import HoldButton from '@/components/controls/hold_button.vue'
 import ValveWheel from '@/components/controls/valve_wheel.vue'
 import WirePuzzle from '@/components/controls/wire_puzzle.vue'
@@ -54,14 +55,25 @@ function mountRoom(mission: Mission) {
 }
 
 /**
- * Finds a valve by its name.
+ * Finds the power valve, a crank wheel.
  * @param wrapper The mounted room.
- * @param label The valve's name.
  */
-function valve(wrapper: ReturnType<typeof mountRoom>, label: string) {
-  const found = wrapper.findAllComponents(ValveWheel).find((candidate) => candidate.props('label') === label)
+function powerValve(wrapper: ReturnType<typeof mountRoom>) {
+  const found = wrapper.findAllComponents(CrankWheel).find((candidate) => candidate.props('label') === 'Power valve')
   if (found === undefined) {
-    throw new Error(`No valve named ${label}`)
+    throw new Error('No crank wheel named Power valve')
+  }
+  return found
+}
+
+/**
+ * Finds the vent valve, a brass handwheel.
+ * @param wrapper The mounted room.
+ */
+function ventValve(wrapper: ReturnType<typeof mountRoom>) {
+  const found = wrapper.findAllComponents(ValveWheel).find((candidate) => candidate.props('label') === 'Vent valve')
+  if (found === undefined) {
+    throw new Error('No handwheel named Vent valve')
   }
   return found
 }
@@ -82,7 +94,7 @@ describe('EngineRoom', () => {
     const wrapper = mountRoom(mission)
     expect(dialReading(wrapper, 'Power')).toBeCloseTo(mission.balance.startPower * 100)
 
-    valve(wrapper, 'Power valve').vm.$emit('turn', Math.PI * 2)
+    powerValve(wrapper).vm.$emit('turn', Math.PI * 2)
     await wrapper.vm.$nextTick()
 
     const power = mission.balance.startPower + mission.balance.powerPerValveTurn
@@ -96,7 +108,7 @@ describe('EngineRoom', () => {
     mission.reactor.pressure = 60
     const wrapper = mountRoom(mission)
 
-    valve(wrapper, 'Vent valve').vm.$emit('turn', -Math.PI)
+    ventValve(wrapper).vm.$emit('turn', -Math.PI)
     await wrapper.vm.$nextTick()
 
     const pressure = 60 - mission.balance.ventPerTurn / 2
@@ -108,8 +120,8 @@ describe('EngineRoom', () => {
     const mission = reactiveMission()
     const wrapper = mountRoom(mission)
 
-    valve(wrapper, 'Power valve').vm.$emit('turn', Math.PI * 2)
-    valve(wrapper, 'Vent valve').vm.$emit('turn', Math.PI * 2)
+    powerValve(wrapper).vm.$emit('turn', Math.PI * 2)
+    ventValve(wrapper).vm.$emit('turn', Math.PI * 2)
 
     expect(mission.reactor.power).toBe(mission.balance.startPower)
     expect(mission.reactor.pressure).toBe(mission.balance.pressureStart)

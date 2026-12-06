@@ -3,6 +3,7 @@
 import {computed} from 'vue'
 import AnalogDial from '@/components/controls/analog_dial.vue'
 import IndicatorLamp from '@/components/controls/indicator_lamp.vue'
+import PingButton from '@/components/controls/ping_button.vue'
 import ChartTable from '@/components/displays/chart_table.vue'
 import SonarScope from '@/components/displays/sonar_scope.vue'
 import RoomHazards from '@/components/rooms/room_hazards.vue'
@@ -176,6 +177,9 @@ const lowCharge = computed(() => props.mission.grid.live && props.mission.grid.b
 /** Whether a ping can go out now */
 const canPing = computed(() => props.mission.isPowered('sonar') && props.mission.sonar.ready && !lowCharge.value)
 
+/** The wait the ping button's lamps count through: none while no ping could follow it, so the lamps stay dark without power or charge */
+const pingWait = computed(() => props.mission.isPowered('sonar') && !lowCharge.value ? props.mission.sonar.cooldown : 0)
+
 /**
  * Sends a ping.
  */
@@ -206,15 +210,13 @@ function ping(): void {
         <div class="control-scope">
           <SonarScope :mission="mission" />
         </div>
-        <button
-          type="button"
+        <PingButton
           class="control-ping"
-          :class="{'is-ready': canPing}"
-          :disabled="!canPing"
-          @click="ping"
-        >
-          Ping
-        </button>
+          :ready="canPing"
+          :cooldown="pingWait"
+          :cooldown-seconds="mission.balance.sonarCooldown"
+          @press="ping"
+        />
       </div>
       <p v-if="mission.isPowered('sonar') && lowCharge" class="room-note">Not enough charge to ping</p>
     </SystemPanel>
@@ -279,44 +281,9 @@ function ping(): void {
   box-shadow: inset 0 0.125rem 0.375rem var(--color-shadow), 0 1px 0 var(--color-panel-highlight);
 }
 
-/* A bakelite push button in a ring of lamp glass: the ring glows green while a ping is ready */
+/* The ping button, centred under the scope, or beside it on narrow screens */
 .control-ping {
   justify-self: center;
-  width: 100%;
-  max-width: 12rem;
-  padding: 0.625rem 1rem;
-  border: 0.25rem solid var(--color-lamp-off);
-  border-radius: 0.5rem;
-  background: var(--color-bakelite);
-  box-shadow:
-    0 0 0 0.125rem var(--color-plate),
-    0 0.25rem 0 var(--color-plate);
-  color: var(--color-panel-highlight);
-  font-family: var(--font-label);
-  font-size: 1.25rem;
-  letter-spacing: 0.04em;
-  transition: border-color 0.15s, box-shadow 0.15s, color 0.15s;
-}
-
-.control-ping.is-ready {
-  border-color: var(--color-ok);
-  box-shadow:
-    0 0 0 0.125rem var(--color-plate),
-    0 0.25rem 0 var(--color-plate),
-    0 0 0.875rem var(--color-ok),
-    inset 0 0 0.5rem var(--color-ok);
-  color: var(--color-engraving);
-  cursor: pointer;
-}
-
-/* Pressed: the button sinks into its ring */
-.control-ping.is-ready:active {
-  transform: translateY(0.1875rem);
-  box-shadow:
-    0 0 0 0.125rem var(--color-plate),
-    0 0.0625rem 0 var(--color-plate),
-    0 0 0.875rem var(--color-ok),
-    inset 0 0 0.5rem var(--color-ok);
 }
 
 .control-gauges {
@@ -343,6 +310,7 @@ function ping(): void {
 }
 
 .control-sonar-layout {
+  --ping-size: 6rem;
   display: grid;
   gap: 0.75rem;
 }
@@ -359,6 +327,7 @@ function ping(): void {
   }
 
   .control-sonar-layout {
+    --ping-size: 5.75rem;
     grid-template-columns: minmax(0, 15rem) auto;
     align-items: center;
     justify-content: center;
@@ -377,6 +346,7 @@ function ping(): void {
 /* Phones: a smaller scope still leaves the ping button beside it */
 @media (max-width: 30rem) {
   .control-sonar-layout {
+    --ping-size: 5.25rem;
     grid-template-columns: minmax(0, 9.5rem) auto;
   }
 

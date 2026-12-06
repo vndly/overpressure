@@ -26,6 +26,10 @@
   --color-brass: rgba(181, 145, 84, 1); /* valve wheels and fittings */
   --color-brass-dark: rgba(116, 89, 48, 1);
   --color-bakelite: rgba(42, 33, 28, 1); /* knobs, lever grips, push buttons */
+  --color-bakelite-light: rgba(118, 96, 80, 1); /* light catching a bakelite knob */
+  --color-cast-iron: rgba(80, 86, 90, 1); /* the power valve's crank wheel */
+  --color-cast-iron-dark: rgba(38, 41, 44, 1);
+  --color-cast-iron-light: rgba(170, 176, 178, 1);
 
   /* Lamps */
   --color-alarm: rgba(204, 54, 40, 1); /* red lamps and dial redlines */
@@ -50,14 +54,22 @@
   --color-scrim: rgba(12, 14, 16, 0.75);
   --color-shadow: rgba(0, 0, 0, 0.4);
 
-  /* The mining camera's floodlit view of the seabed */
-  --color-water: rgba(16, 34, 38, 1); /* murky sea beyond the floodlight */
-  --color-floodlight: rgba(64, 96, 92, 1); /* sea lit by the floodlight */
-  --color-seabed: rgba(92, 84, 70, 1);
-  --color-ore-methane: rgba(214, 236, 240, 1); /* white ice */
-  --color-ore-manganese: rgba(120, 104, 96, 1); /* dark nodules */
-  --color-ore-cobalt: rgba(86, 128, 210, 1); /* blue crust */
-  --color-ore-gold: rgba(230, 190, 80, 1);
+  /* The tool cabinet in damage control: its red paint and glass, and what the welder and the extinguisher are made of;
+     rubber is the dials' ink */
+  --color-cabinet-red: rgba(176, 36, 30, 1);
+  --color-cabinet-red-dark: rgba(96, 18, 14, 1);
+  --color-cabinet-red-light: rgba(228, 96, 78, 1);
+  --color-cabinet-glass: rgba(196, 220, 226, 1);
+  --color-rubber-light: rgba(96, 96, 94, 1); /* light catching a cable or a hose */
+  --color-steel: rgba(196, 200, 202, 1);
+  --color-steel-dark: rgba(86, 92, 96, 1);
+  --color-copper: rgba(186, 110, 56, 1);
+  --color-copper-dark: rgba(106, 54, 24, 1);
+  --color-copper-light: rgba(246, 188, 136, 1);
+  --color-electrode: rgba(176, 164, 134, 1); /* a welding rod's flux coating */
+  --color-shield-fibre: rgba(92, 64, 44, 1); /* the welder's hand shield */
+  --color-shield-fibre-light: rgba(140, 104, 72, 1);
+  --color-shield-glass: rgba(30, 64, 46, 1);
 }
 
 /* ============================================

@@ -187,16 +187,26 @@ describe('MiningCamera', () => {
     }
 
     /**
-     * Draws two frames a second and a half apart and gives the calls each made.
+     * Draws two frames of the boat hovering over the methane, 0.4 s apart: one while the brackets on a worked deposit
+     * would be lit, one while they would be out. Gives the calls each frame made.
      * @param calls The recorded calls.
+     * @param working Whether the arm is working on a deposit.
      */
-    function twoFramesApart(calls: CanvasCall[]): [string, string] {
+    function twoFramesApart(calls: CanvasCall[], working: boolean): [string, string] {
       const now = vi.spyOn(performance, 'now').mockReturnValue(0)
-      mountCamera(reactiveMission())
+      const mission = reactiveMission()
+      hoverOverMethane(mission)
+      if (working) {
+        mission.hold({
+          kind: 'extract',
+          depositId: depositInReach(mission).id,
+        })
+      }
+      mountCamera(mission)
       now.mockReturnValue(1000)
       drawFrame(calls)
       const first = JSON.stringify(calls)
-      now.mockReturnValue(2500)
+      now.mockReturnValue(1400)
       drawFrame(calls)
       return [
         first,
@@ -204,16 +214,28 @@ describe('MiningCamera', () => {
       ]
     }
 
-    it('should roll and flicker like a television tube', () => {
+    it('should blink the brackets on the deposit being worked as real time passes', () => {
       const calls = enableDrawing()
       reduceMotion(false)
 
       const [
         first,
         second,
-      ] = twoFramesApart(calls)
+      ] = twoFramesApart(calls, true)
 
       expect(second).not.toBe(first)
+    })
+
+    it('should hold a picture steady while nothing is being worked', () => {
+      const calls = enableDrawing()
+      reduceMotion(false)
+
+      const [
+        first,
+        second,
+      ] = twoFramesApart(calls, false)
+
+      expect(second).toBe(first)
     })
 
     it('should hold the picture still for a player who asked for less motion', () => {
@@ -223,7 +245,7 @@ describe('MiningCamera', () => {
       const [
         first,
         second,
-      ] = twoFramesApart(calls)
+      ] = twoFramesApart(calls, true)
 
       expect(second).toBe(first)
     })
