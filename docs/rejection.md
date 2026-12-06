@@ -202,7 +202,19 @@ Each entry: the idea, the date, why it was cut, and what was chosen instead. Gro
 
 - **Date:** 2026-12-06
 - **Why cut:** passed over in the room alternatives review (https://claude.ai/artifact/SG4zQaXeY9Vhu2uwvSZWCi).
-- **Instead:** a red-framed glass cabinet, a door and a drawing for each tool: a welder's hand shield with its electrode holder, and a copper extinguisher; a taken tool leaves its door open.
+- **Instead:** a red-framed glass cabinet, a door and a drawing for each tool: a welder's hand shield with its electrode holder, and a red CO2 extinguisher; a taken tool leaves its door open.
+
+### Other extinguishers in the tool cabinet: the copper soda-acid one (its first drawing), the red powder one with a gauge
+
+- **Date:** 2026-12-06
+- **Why cut:** the user picked the shadow board's red CO2 extinguisher from the room alternatives review (https://claude.ai/artifact/SG4zQaXeY9Vhu2uwvSZWCi).
+- **Instead:** the red CO2 extinguisher with its chrome valve and black horn.
+
+### Words in the tool cabinet: "CO2" and fine print on the extinguisher's label, a hanging inspection tag, a name plate under each door
+
+- **Date:** 2026-12-06
+- **Why cut:** the user wants the drawings to speak for themselves.
+- **Instead:** the extinguisher's label shows only a fire, it has no tag, and the cabinet has no plates.
 
 ## Rules
 

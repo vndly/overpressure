@@ -1,10 +1,10 @@
-<!-- Damage control's tool cabinet: a red-framed compartment behind a glass door for each tool, its name engraved under it.
+<!-- Damage control's tool cabinet: a red-framed compartment behind a glass door for each tool, with no word on it.
      Pressing a compartment takes its tool, or puts it back; a taken tool leaves its door open on an empty compartment -->
 <script setup lang="ts">
 import {useId} from 'vue'
 import ExtinguisherDrawing from '@/components/rooms/extinguisher_drawing.vue'
 import WelderDrawing from '@/components/rooms/welder_drawing.vue'
-import {TOOL_NAMES, TOOLS, type ToolId} from '@/game/catalog'
+import {TOOLS, type ToolId} from '@/game/catalog'
 
 /** How a compartment's door hangs, in the drawing's units */
 interface Door {
@@ -88,7 +88,7 @@ function press(tool: ToolId): void {
       :disabled="isOutOfReach(tool)"
       @click="press(tool)"
     >
-      <svg class="tool-cabinet-drawing" viewBox="0 0 120 200" aria-hidden="true">
+      <svg class="tool-cabinet-drawing" viewBox="0 0 120 185" aria-hidden="true">
         <defs>
           <linearGradient :id="`${cabinetId}-${tool}-frame`" x1="0" y1="0" x2="0" y2="1">
             <stop offset="0" style="stop-color: var(--color-cabinet-red-light)" />
@@ -115,7 +115,7 @@ function press(tool: ToolId): void {
           x="0"
           y="0"
           width="120"
-          height="200"
+          height="185"
           rx="1"
           :fill="`url(#${cabinetId}-${tool}-frame)`"
           class="tool-cabinet-frame"
@@ -131,7 +131,7 @@ function press(tool: ToolId): void {
         />
         <path d="M 7 8 H 113" class="tool-cabinet-inside-lip" />
 
-        <!-- What the tool hangs on: a hook for the welder's shield, a bracket for the extinguisher -->
+        <!-- What the tool hangs on: a hook for the welder's shield, a bracket behind the extinguisher's valve -->
         <g v-if="tool === 'welder'">
           <rect
             x="57"
@@ -144,9 +144,9 @@ function press(tool: ToolId): void {
           <circle cx="60" cy="23.5" r="1.4" class="tool-cabinet-brass-dark" />
         </g>
         <g v-else>
-          <path d="M 46 44 H 74 V 52 H 66 V 58 H 54 V 52 H 46 Z" class="tool-cabinet-brass" />
-          <circle cx="49.5" cy="48" r="1.3" class="tool-cabinet-brass-dark" />
-          <circle cx="70.5" cy="48" r="1.3" class="tool-cabinet-brass-dark" />
+          <path d="M 45.5 37.5 H 64.5 V 46 H 59.5 V 52 H 50.5 V 46 H 45.5 Z" class="tool-cabinet-brass" />
+          <circle cx="48.5" cy="40.5" r="1.2" class="tool-cabinet-brass-dark" />
+          <circle cx="61.5" cy="40.5" r="1.2" class="tool-cabinet-brass-dark" />
         </g>
 
         <g v-if="!isTaken(tool)" class="tool-cabinet-tool" transform="translate(9 12) scale(0.85)">
@@ -210,17 +210,6 @@ function press(tool: ToolId): void {
             class="tool-cabinet-knob"
           />
         </g>
-
-        <!-- The tool's name, engraved on a plate under its door -->
-        <rect
-          x="24"
-          y="182.5"
-          width="72"
-          height="13"
-          rx="0.8"
-          class="tool-cabinet-plate"
-        />
-        <text x="60" y="192.2" text-anchor="middle" class="tool-cabinet-plate-name">{{ TOOL_NAMES[tool] }}</text>
       </svg>
     </button>
   </div>
@@ -334,18 +323,5 @@ function press(tool: ToolId): void {
   fill: var(--color-dial);
   stroke: var(--color-brass-dark);
   stroke-width: 0.8;
-}
-
-.tool-cabinet-plate {
-  fill: var(--color-plate);
-  stroke: var(--color-panel-shadow);
-  stroke-width: 0.5;
-}
-
-.tool-cabinet-plate-name {
-  fill: var(--color-engraving);
-  font-family: var(--font-label);
-  font-size: 8.4px;
-  letter-spacing: 0.04em;
 }
 </style>

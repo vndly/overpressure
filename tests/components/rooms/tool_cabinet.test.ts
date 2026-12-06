@@ -34,15 +34,15 @@ function compartment(wrapper: ReturnType<typeof mountCabinet>, label: string) {
 }
 
 describe('ToolCabinet', () => {
-  it('should keep each tool behind its own shut door, named on a plate under it', () => {
+  it('should keep each tool behind its own shut door, with no word on the cabinet or the tools', () => {
     const wrapper = mountCabinet()
 
     const welder = compartment(wrapper, 'Take the welder')
     const extinguisher = compartment(wrapper, 'Take the extinguisher')
     expect(welder.findComponent(WelderDrawing).exists()).toBe(true)
     expect(extinguisher.findComponent(ExtinguisherDrawing).exists()).toBe(true)
-    expect(welder.get('.tool-cabinet-plate-name').text()).toBe('Welder')
-    expect(extinguisher.get('.tool-cabinet-plate-name').text()).toBe('Extinguisher')
+    expect(extinguisher.find('.extinguisher-flame').exists()).toBe(true)
+    expect(wrapper.findAll('text')).toHaveLength(0)
     expect(wrapper.find('.tool-cabinet-door.is-open').exists()).toBe(false)
   })
 
