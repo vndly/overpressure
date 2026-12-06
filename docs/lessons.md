@@ -66,6 +66,12 @@ Each entry: the rule, then one line on what broke and one on what now guards it,
 - **Guard:** `.room > * { min-width: 0; }` in `src/assets/styles.css`; no automated test (checked by eye at 360 px).
 - **Seen:** 2026-12-06
 
+#### When a control moves into a narrower container, measure its touch areas on a 360 px phone
+
+- **Bug:** a tripped breaker's wires, moved from a full-width breaker box into half-width panels, shrank to 18×13 px touch spots on phones in damage control and the engine room.
+- **Guard:** `tests/components/rooms/damage_control.test.ts` and `tests/components/rooms/engine_room.test.ts`, the tests that mark a row holding a tripped breaker so narrow screens stack it; checked by eye at 360 px (39×29 px spots).
+- **Seen:** 2026-12-06
+
 ## Working
 
 #### "No hints" means no how-to text anywhere, short notes under controls included

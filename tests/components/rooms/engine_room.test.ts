@@ -214,6 +214,39 @@ describe('EngineRoom', () => {
     expect(wrapper.get(`section[aria-label="${panel}"]`).findComponent(WirePuzzle).exists()).toBe(true)
   })
 
+  it.each([
+    [
+      'reactorGauges',
+      'has-tripped-top-pair',
+    ],
+    [
+      'steamGauges',
+      'has-tripped-top-pair',
+    ],
+    [
+      'batteryGauges',
+      'has-tripped-bottom-pair',
+    ],
+    [
+      'fuelGauges',
+      'has-tripped-bottom-pair',
+    ],
+  ] as const)('should mark the row holding the %s panel while its breaker is tripped, so phones stack that row only', async (system, rowClass) => {
+    const mission = reactiveMission()
+    const wrapper = mountRoom(mission)
+    expect(wrapper.classes()).not.toContain('has-tripped-top-pair')
+    expect(wrapper.classes()).not.toContain('has-tripped-bottom-pair')
+
+    mission.breakers.tripped.push({
+      system: system,
+      puzzleSeed: 1,
+    })
+    await wrapper.vm.$nextTick()
+
+    expect(wrapper.classes()).toContain(rowClass)
+    expect(wrapper.classes()).not.toContain(rowClass === 'has-tripped-top-pair' ? 'has-tripped-bottom-pair' : 'has-tripped-top-pair')
+  })
+
   it('should keep the hand valves and the burn button usable while their panel\'s breaker is tripped', async () => {
     const mission = reactiveMission()
     const wrapper = mountRoom(mission)

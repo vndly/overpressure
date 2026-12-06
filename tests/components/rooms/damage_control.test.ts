@@ -193,6 +193,33 @@ describe('DamageControl', () => {
     expect(mission.hull.flood).toBeGreaterThanOrEqual(50)
   })
 
+  it.each([
+    'welder',
+    'bilgePump',
+  ] as const)('should mark the tool rack and pump row as holding a tripped breaker while the %s is out, so phones stack it', async (system) => {
+    const mission = reactiveMission()
+    const wrapper = mountRoom(mission)
+    expect(wrapper.classes()).not.toContain('has-tripped-pair')
+
+    trip(mission, system)
+    await wrapper.vm.$nextTick()
+    expect(wrapper.classes()).toContain('has-tripped-pair')
+
+    mission.breakers.reset(system)
+    await wrapper.vm.$nextTick()
+    expect(wrapper.classes()).not.toContain('has-tripped-pair')
+  })
+
+  it('should not stack the tool rack and pump row for a tripped damage board breaker', async () => {
+    const mission = reactiveMission()
+    const wrapper = mountRoom(mission)
+
+    trip(mission, 'damageBoard')
+    await wrapper.vm.$nextTick()
+
+    expect(wrapper.classes()).not.toContain('has-tripped-pair')
+  })
+
   it('should keep the tool rack usable, with the welder\'s wires under it, while the welder breaker is tripped', async () => {
     const mission = reactiveMission()
     placePlayer(mission, 'damage')

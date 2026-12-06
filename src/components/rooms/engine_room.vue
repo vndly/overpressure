@@ -41,6 +41,12 @@ const reactorLamp = computed(() => {
     } as const
 })
 
+/** Whether a breaker of the reactor or steam panel is tripped, so phones give that row's wires the full width */
+const topPairTripped = computed(() => !props.mission.breakers.isOn('reactorGauges') || !props.mission.breakers.isOn('steamGauges'))
+
+/** Whether a breaker of the battery or fuel panel is tripped, so phones give that row's wires the full width */
+const bottomPairTripped = computed(() => !props.mission.breakers.isOn('batteryGauges') || !props.mission.breakers.isOn('fuelGauges'))
+
 /**
  * A gauge reading, or zero while its panel's gauges have no power.
  * @param system The breaker the gauge is wired to.
@@ -52,7 +58,13 @@ function reading(system: SystemId, value: number): number {
 </script>
 
 <template>
-  <div class="room engine-room">
+  <div
+    class="room engine-room"
+    :class="{
+      'has-tripped-top-pair': topPairTripped,
+      'has-tripped-bottom-pair': bottomPairTripped,
+    }"
+  >
     <RoomHazards :mission="mission" room="engine" class="room-hazards-area" />
     <SystemPanel
       :mission="mission"
@@ -216,6 +228,35 @@ function reading(system: SystemId, value: number): number {
   .engine-pair {
     grid-template-columns: minmax(0, 10rem);
     gap: 0.5rem;
+  }
+}
+
+/* Phones and small tablets: half the width leaves a tripped breaker's wires too small to touch, so a row
+   stacks while one of its two breakers is out */
+@media (max-width: 40rem) {
+  .engine-room.has-tripped-top-pair {
+    grid-template-areas:
+      'hazards hazards'
+      'reactor reactor'
+      'steam steam'
+      'battery fuel';
+  }
+
+  .engine-room.has-tripped-bottom-pair {
+    grid-template-areas:
+      'hazards hazards'
+      'reactor steam'
+      'battery battery'
+      'fuel fuel';
+  }
+
+  .engine-room.has-tripped-top-pair.has-tripped-bottom-pair {
+    grid-template-areas:
+      'hazards hazards'
+      'reactor reactor'
+      'steam steam'
+      'battery battery'
+      'fuel fuel';
   }
 }
 

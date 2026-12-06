@@ -34,6 +34,9 @@ const boardRooms = computed(() => {
 /** Whether the player's hands are full */
 const handsFull = computed(() => props.mission.crew.tools.length >= props.mission.toolSlots)
 
+/** Whether the tool rack's or the pump's breaker is tripped, so phones give that row's wires the full width */
+const pairTripped = computed(() => !props.mission.breakers.isOn('welder') || !props.mission.breakers.isOn('bilgePump'))
+
 /**
  * Takes a tool from the rack, or puts it back if it is in hand.
  * @param tool The tool.
@@ -48,7 +51,7 @@ function toggleTool(tool: ToolId): void {
 </script>
 
 <template>
-  <div class="room damage-control">
+  <div class="room damage-control" :class="{'has-tripped-pair': pairTripped}">
     <RoomHazards :mission="mission" room="damage" class="room-hazards-area" />
     <SystemPanel
       :mission="mission"
@@ -222,6 +225,18 @@ function toggleTool(tool: ToolId): void {
       'board board'
       'tools pump';
     grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+/* Phones and small tablets: half the width leaves a tripped breaker's wires too small to touch, so the
+   tools and the pump stack while either breaker is out */
+@media (max-width: 40rem) {
+  .damage-control.has-tripped-pair {
+    grid-template-areas:
+      'hazards hazards'
+      'board board'
+      'tools tools'
+      'pump pump';
   }
 }
 
