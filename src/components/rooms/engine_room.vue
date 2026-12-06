@@ -133,9 +133,6 @@ function reading(system: SystemId, value: number): number {
           />
         </div>
       </div>
-      <p class="room-note engine-hint">
-        {{ mission.cargo.units.methane }} methane ice in the hold<template v-if="mission.isHolding(BURN)">, feeding…</template>
-      </p>
     </SystemPanel>
     <SystemPanel
       :mission="mission"
@@ -205,11 +202,6 @@ function reading(system: SystemId, value: number): number {
 .engine-burn {
   width: 7rem;
   justify-self: center;
-}
-
-.engine-hint {
-  color: var(--color-engraving);
-  opacity: 0.8;
 }
 
 .engine-lamp {

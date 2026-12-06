@@ -5,7 +5,7 @@ import IndicatorLamp from '@/components/controls/indicator_lamp.vue'
 import RoomHazards from '@/components/rooms/room_hazards.vue'
 import SystemPanel from '@/components/rooms/system_panel.vue'
 import ToolCabinet from '@/components/rooms/tool_cabinet.vue'
-import {ROOM_NAMES, ROOM_SHORT_NAMES, ROOMS_BOW_TO_STERN, TOOL_NAMES} from '@/game/catalog'
+import {ROOM_NAMES, ROOM_SHORT_NAMES, ROOMS_BOW_TO_STERN} from '@/game/catalog'
 import type {Mission} from '@/game/mission'
 
 const props = defineProps<{
@@ -29,12 +29,6 @@ const boardRooms = computed(() => {
 
 /** Whether the player's hands are full */
 const handsFull = computed(() => props.mission.crew.tools.length >= props.mission.toolSlots)
-
-/** What the player carries, as the rack's note names it */
-const inHand = computed(() => {
-  const tool = props.mission.crew.tools[0]
-  return tool === undefined ? 'nothing' : TOOL_NAMES[tool].toLowerCase()
-})
 </script>
 
 <template>
@@ -92,7 +86,6 @@ const inHand = computed(() => {
         @take="mission.takeTool($event)"
         @put-back="mission.returnTool($event)"
       />
-      <p class="room-note damage-tools-note">In hand: {{ inHand }}</p>
     </SystemPanel>
   </div>
 </template>
@@ -172,15 +165,6 @@ const inHand = computed(() => {
   width: 100%;
   max-width: 28rem;
   margin: 0 auto;
-}
-
-.damage-control .room-note {
-  color: var(--color-engraving);
-  opacity: 0.8;
-}
-
-.damage-tools-note {
-  text-align: center;
 }
 
 /* Phones: the board in two rows of three compartments under short names, each glass a bar under its lamps */

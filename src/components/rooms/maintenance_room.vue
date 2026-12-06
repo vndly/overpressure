@@ -48,9 +48,6 @@ const HYDRAULICS: HeldAction = {
           />
         </div>
       </div>
-      <p class="room-note">
-        Draw {{ mission.oxygen.generatorDraw.toFixed(1) }} a second
-      </p>
     </SystemPanel>
     <SystemPanel
       :mission="mission"
@@ -105,11 +102,6 @@ const HYDRAULICS: HeldAction = {
   align-items: center;
   justify-content: center;
   gap: 1.5rem;
-}
-
-.maintenance-room .room-note {
-  color: var(--color-engraving);
-  opacity: 0.8;
 }
 
 /* Narrow screens: the generator over the pump */

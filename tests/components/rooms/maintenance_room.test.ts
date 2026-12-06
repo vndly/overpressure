@@ -151,15 +151,13 @@ describe('MaintenanceRoom', () => {
     expect(wrapper.get('section[aria-label="Hydraulic pump"]').text()).not.toContain('No power')
   })
 
-  it('should show the generator drawing more the emptier the supply', async () => {
+  it('should show no note under the oxygen generator, however empty the supply', async () => {
     const mission = reactiveMission()
     const wrapper = mountRoom(mission)
-    expect(wrapper.text()).toContain(`Draw ${mission.balance.oxygenDraw.toFixed(1)} a second`)
-
     mission.oxygen.level = 50
     await wrapper.vm.$nextTick()
 
-    expect(wrapper.text()).toContain(`Draw ${mission.oxygen.generatorDraw.toFixed(1)} a second`)
-    expect(mission.oxygen.generatorDraw).toBeGreaterThan(mission.balance.oxygenDraw)
+    expect(wrapper.text()).not.toContain('a second')
+    expect(wrapper.find('.room-note').exists()).toBe(false)
   })
 })

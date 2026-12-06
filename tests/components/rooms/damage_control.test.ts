@@ -98,12 +98,12 @@ describe('DamageControl', () => {
     const mission = reactiveMission()
     placePlayer(mission, 'damage')
     const wrapper = mountRoom(mission)
-    expect(wrapper.text()).toContain('In hand: nothing')
+    expect(wrapper.text()).not.toContain('In hand')
 
     await rackButton(wrapper, 'Take the welder').trigger('click')
 
     expect(mission.crew.tools).toEqual(['welder'])
-    expect(wrapper.text()).toContain('In hand: welder')
+    expect(wrapper.text()).not.toContain('In hand')
 
     await rackButton(wrapper, 'Put back the welder').trigger('click')
 
@@ -123,7 +123,7 @@ describe('DamageControl', () => {
 
     await rackButton(wrapper, 'Take the pump').trigger('click')
 
-    expect(wrapper.text()).toContain('In hand: pump')
+    expect(mission.crew.tools).toEqual(['pump'])
     expect(rackButton(wrapper, 'Take the welder').attributes('disabled')).toBeDefined()
     expect(rackButton(wrapper, 'Take the extinguisher').attributes('disabled')).toBeDefined()
     expect(rackButton(wrapper, 'Put back the pump').attributes('disabled')).toBeUndefined()

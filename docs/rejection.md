@@ -166,6 +166,12 @@ Each entry: the idea, the date, why it was cut, and what was chosen instead. Gro
 - **Why cut:** passed over in the room alternatives review (https://claude.ai/artifact/SG4zQaXeY9Vhu2uwvSZWCi).
 - **Instead:** a vector monitor in glowing strokes like the chart, with a teardrop submarine.
 
+### Always-on notes under panels: the oxygen generator's draw a second, the methane ice in the hold (", feeding…" while burning), the tool in hand
+
+- **Date:** 2026-12-06
+- **Why cut:** the user had them taken off.
+- **Instead:** the panels show no standing notes, only notes saying why a control can't work. The methane ice count is still in the mining room's cargo hold, and a taken tool still leaves its cabinet door open.
+
 ## Controls
 
 ### A helm that moves the boat only while held

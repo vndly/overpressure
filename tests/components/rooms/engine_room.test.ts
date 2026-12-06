@@ -133,7 +133,7 @@ describe('EngineRoom', () => {
     const wrapper = mountRoom(mission)
 
     expect(wrapper.getComponent(HoldButton).props('disabled')).toBe(true)
-    expect(wrapper.get('.engine-hint').text()).toBe('0 methane ice in the hold')
+    expect(wrapper.text()).not.toContain('in the hold')
   })
 
   it('should feed methane ice into the reactor while held, then let go once the hold is empty', async () => {
@@ -147,7 +147,8 @@ describe('EngineRoom', () => {
     await button.trigger('pointerdown', {
       pointerId: 1,
     })
-    expect(wrapper.get('.engine-hint').text()).toBe('1 methane ice in the hold, feeding…')
+    expect(wrapper.text()).not.toContain('in the hold')
+    expect(wrapper.text()).not.toContain('feeding')
     expect(wrapper.getComponent(HoldButton).props('lit')).toBe(true)
 
     run(mission, mission.balance.burnSecondsPerUnit + 0.1)
@@ -157,7 +158,6 @@ describe('EngineRoom', () => {
     expect(mission.reactor.fuel).toBeGreaterThan(50 + mission.balance.fuelPerMethane - 1)
     expect(mission.holding).toBeNull()
     expect(wrapper.getComponent(HoldButton).props('disabled')).toBe(true)
-    expect(wrapper.get('.engine-hint').text()).toBe('0 methane ice in the hold')
   })
 
   it('should show whether the reactor is running, shut down or stopped', async () => {
