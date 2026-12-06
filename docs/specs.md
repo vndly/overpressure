@@ -70,7 +70,7 @@ Each panel of a powered system has its breaker lamp beside its name. A tripped b
 ## Damage control
 
 - Damage board: shows the fires, leaks, tripped breakers and water level in every room; every lit lamp on it flashes red
-- Tool rack: the welder, the extinguisher and the pump are kept here, each behind its own glass door in a cabinet (every door hinged on the same side), and carried to where they're needed; a taken tool leaves its door open. A player carries one tool at a time, so changing tools means a walk back to the cabinet
+- Tool rack: the welder, the extinguisher and the pump are kept here, each behind its own glass door in a cabinet (every door hinged on the same side), and carried to where they're needed; a taken tool leaves its door open. A player carries one tool at a time, so changing tools means a walk back to the cabinet. The room strip shows the tool in hand at its right, before its buttons: the tool's cabinet drawing in a small dark window, or an empty brass hook
 - Flooding: each leak lets water into its own room. The water stays in that room (it doesn't spread to the rooms beside it) and stays after the leak is welded, until it is pumped out there. Each room shows its water level beside its fire and leak plates. Flood water counts as weight like cargo does, so leaks slow the sub too. The flooding alarm follows the water in all rooms together, and the sub floods when that total reaches full
 - Repair leaks by welding where the leak is. Uses energy only when used (hold to weld). Welding is never blocked, but it is slower the deeper the room's water (less so with one player)
 - Pump water out of the room it is in, with the pump carried there from the rack. Doesn't use energy (hold to pump)

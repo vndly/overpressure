@@ -170,7 +170,7 @@ Each entry: the idea, the date, why it was cut, and what was chosen instead. Gro
 
 - **Date:** 2026-12-06
 - **Why cut:** the user had them taken off.
-- **Instead:** the panels show no always-on notes; the notes left appear only while something is wrong. The methane ice in the hold still shows, by weight, in the mining room's cargo manifest, and a taken tool still leaves its cabinet door open.
+- **Instead:** the panels show no always-on notes; the notes left appear only while something is wrong. The methane ice in the hold still shows, by weight, in the mining room's cargo manifest, and a taken tool still leaves its cabinet door open. Since 2026-12-06 the room strip shows the tool in hand as a drawing, not a note.
 
 ### A blinking submarine on the chart
 
@@ -188,7 +188,7 @@ Each entry: the idea, the date, why it was cut, and what was chosen instead. Gro
 
 - **Date:** 2026-12-06
 - **Why cut:** passed over in the tool-in-hand review (https://claude.ai/artifact/8mfZ9eNoMacQUwMEu8G1Ff).
-- **Instead:** a slot beside the room strip's clock, showing the tool's cabinet drawing, or an empty brass hook with hands empty.
+- **Instead:** a slot at the right of the room strip, before its buttons (where the clock was), showing the tool's cabinet drawing, or an empty brass hook with hands empty.
 
 ### Other themes: a 1900s steam tunnelling machine, a 2140s probe submarine under a frozen moon's ice, a 1930s airship diving into a gas giant, a 1980s asteroid mining hauler
 

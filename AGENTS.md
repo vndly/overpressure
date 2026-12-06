@@ -22,7 +22,7 @@ src/
   components/
     screens/                      one component per route (home and game screens), and the name screen that stands in for them until the player gives a name
     settings/                     the name form (on the name screen and in settings) and the settings dialog the home screen opens
-    hud/                          the room strip across the top and the end-of-mission report
+    hud/                          the room strip across the top (with the tool in hand before its buttons) and the end-of-mission report
     rooms/                        one view per room, plus the parts they share: the panel, the panel of a powered system (its breaker lamp and the wires that reset it), the fire, leak and water plates and the riveted bulkhead behind every room; damage control's glass tool cabinet and its welder, extinguisher and pump drawings
     controls/                     analog console controls: dial, valve wheel and crank wheel (sharing their turning code), lever, hold button, ping button, wire puzzle (and its seeded layout), lamp
     displays/                     canvas displays: chart table (and its contour maths), sonar scope, arm camera, the arm camera's view maths, rock outlines, tag placement and deposit drawings, and the helpers they share

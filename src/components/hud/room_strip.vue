@@ -3,7 +3,10 @@
 import {computed} from 'vue'
 import IndicatorLamp from '@/components/controls/indicator_lamp.vue'
 import {prefersReducedMotion} from '@/components/displays/canvas_support'
-import {ROOM_NAMES, ROOM_SHORT_NAMES, ROOMS_BOW_TO_STERN, type RoomId} from '@/game/catalog'
+import ExtinguisherDrawing from '@/components/rooms/extinguisher_drawing.vue'
+import PumpDrawing from '@/components/rooms/pump_drawing.vue'
+import WelderDrawing from '@/components/rooms/welder_drawing.vue'
+import {ROOM_NAMES, ROOM_SHORT_NAMES, ROOMS_BOW_TO_STERN, TOOL_NAMES, type RoomId, type ToolId} from '@/game/catalog'
 import type {Mission} from '@/game/mission'
 
 const props = defineProps<{
@@ -71,6 +74,12 @@ const figurePose = computed<FigurePose>(() => {
 
 /** Whether the figure faces the bow (left): only while walking towards it */
 const facingBow = computed(() => ROOMS_BOW_TO_STERN.indexOf(props.mission.crew.destination) < props.mission.crew.position)
+
+/** The tool the player carries, or null with empty hands; a player carries one tool at a time */
+const toolInHand = computed<ToolId | null>(() => props.mission.crew.tools[0] ?? null)
+
+/** How assistive technology names the tool slot */
+const handLabel = computed(() => toolInHand.value === null ? 'Nothing in hand' : `In hand: ${TOOL_NAMES[toolInHand.value]}`)
 </script>
 
 <template>
@@ -115,6 +124,25 @@ const facingBow = computed(() => ROOMS_BOW_TO_STERN.indexOf(props.mission.crew.d
       </span>
     </nav>
     <div class="room-strip-tools">
+      <!-- The tool in hand: its cabinet drawing in a small dark window, or the empty hook it hangs from -->
+      <span class="room-strip-hand" role="img" :aria-label="handLabel">
+        <svg class="room-strip-hand-drawing" viewBox="0 0 120 180" aria-hidden="true">
+          <g v-if="toolInHand === null" class="room-strip-hand-hook">
+            <rect
+              x="51"
+              y="22"
+              width="18"
+              height="24"
+              rx="3"
+              class="room-strip-hand-hook-plate"
+            />
+            <circle cx="60" cy="32" r="4" class="room-strip-hand-hook-hole" />
+          </g>
+          <WelderDrawing v-else-if="toolInHand === 'welder'" />
+          <ExtinguisherDrawing v-else-if="toolInHand === 'extinguisher'" />
+          <PumpDrawing v-else />
+        </svg>
+      </span>
       <!-- A bug: the developer's tools -->
       <button
         v-if="devTools"
@@ -321,6 +349,36 @@ const facingBow = computed(() => ROOMS_BOW_TO_STERN.indexOf(props.mission.crew.d
   stroke-linecap: round;
 }
 
+/* The tool slot: a black bezel round a dark recess, as tall as the buttons beside it */
+.room-strip-hand {
+  display: block;
+  flex: none;
+  width: 1.875rem;
+  height: 2.5rem;
+  padding: 0.125rem;
+  border: 0.1875rem solid var(--color-plate);
+  border-radius: 0.3125rem;
+  background: linear-gradient(var(--color-plate), var(--color-panel-shadow) 30%, var(--color-plate));
+  box-shadow: inset 0 0.125rem 0.25rem var(--color-shadow), 0 1px 0 var(--color-panel-highlight);
+}
+
+.room-strip-hand-drawing {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+/* The brass hook a tool hangs from, left bare with empty hands */
+.room-strip-hand-hook-plate {
+  fill: var(--color-brass);
+  stroke: var(--color-brass-dark);
+  stroke-width: 1.5;
+}
+
+.room-strip-hand-hook-hole {
+  fill: var(--color-brass-dark);
+}
+
 /* The line down the bug's back, cut through to the bakelite */
 .room-strip-icon-seam {
   fill: none;
@@ -395,6 +453,14 @@ const facingBow = computed(() => ROOMS_BOW_TO_STERN.indexOf(props.mission.crew.d
   .room-strip-button.is-icon {
     padding: 0.1875rem;
     font-size: 0.875rem;
+  }
+
+  /* As tall as the smaller buttons */
+  .room-strip-hand {
+    width: 1.4375rem;
+    height: 1.9375rem;
+    padding: 0.0625rem;
+    border-width: 0.125rem;
   }
 
   .room-strip-short {
