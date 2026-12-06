@@ -133,7 +133,7 @@ describe('EngineRoom', () => {
     const wrapper = mountRoom(mission)
 
     expect(wrapper.getComponent(HoldButton).props('disabled')).toBe(true)
-    expect(wrapper.text()).not.toContain('in the hold')
+    expect(wrapper.text()).not.toMatch(/\d+ methane ice in the hold/)
   })
 
   it('should feed methane ice into the reactor while held, then let go once the hold is empty', async () => {
@@ -147,7 +147,7 @@ describe('EngineRoom', () => {
     await button.trigger('pointerdown', {
       pointerId: 1,
     })
-    expect(wrapper.text()).not.toContain('in the hold')
+    expect(wrapper.text()).not.toMatch(/\d+ methane ice in the hold/)
     expect(wrapper.text()).not.toContain('feeding')
     expect(wrapper.getComponent(HoldButton).props('lit')).toBe(true)
 

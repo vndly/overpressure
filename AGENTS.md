@@ -6,16 +6,18 @@ Overpressure (Vite + Vue 3, TypeScript, Composition API with `<script setup>`, v
 
 ```
 src/
-  main.ts, app.vue, router.ts     entry, root component, routes (/ home, /play the mission; ?crew=N tries a bigger crew's balance)
-  assets/styles.css               design tokens, the bundled fonts' faces, the reset and shared console and room styles (.label-plate, .room)
+  main.ts, app.vue, router.ts     entry, root component (the name screen until the player gives a name, then the routes), routes (/ home, /play the mission; ?crew=N tries a bigger crew's balance)
+  assets/styles.css               design tokens, the bundled fonts' faces, the reset and shared styles: console parts (.label-plate, .push-button, .screen-title), dialogs (.dialog, .dialog-card) and rooms (.room)
   assets/fonts/                   the bundled fonts (Saira Stencil One, Saira Semi Condensed, VT323), Latin-only woff2, each with its licence
   audio/sound_board.ts            every sound, synthesised with the Web Audio API
+  settings/player_name.ts         the player's name (at most 20 characters), kept in the browser's storage
   game/                           the simulation, free of Vue: Mission ties the systems together and steps at a fixed rate
     balance.ts                    every balancing value, scaled from one player (forgiving) to a full crew (demanding)
     catalog.ts                    rooms, systems, tools and resources
     kestrel_trench_layout.ts      the hand-drawn map of the first mission
   components/
-    screens/                      one component per route: home and game screens
+    screens/                      one component per route (home and game screens), and the name screen that stands in for them until the player gives a name
+    settings/                     the name form (on the name screen and in settings) and the settings dialog the home screen opens
     hud/                          the room strip across the top and the end-of-mission report
     rooms/                        one view per room, plus the parts they share: the panel, the panel of a powered system (its breaker lamp and the wires that reset it), the fire, leak and water plates and the riveted bulkhead behind every room; damage control's glass tool cabinet and its welder, extinguisher and pump drawings
     controls/                     analog console controls: dial, valve wheel and crank wheel (sharing their turning code), lever, hold button, ping button, wire puzzle (and its seeded layout), lamp

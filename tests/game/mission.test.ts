@@ -827,6 +827,12 @@ describe('Mission', () => {
       expect(testMission(MAX_CREW).stripShowsEmergencies).toBe(false)
     })
 
+    it('should give a breaker\'s reset puzzle four wires more than the crew size, at every crew size', () => {
+      for (let crewSize = 1; crewSize <= MAX_CREW; crewSize++) {
+        expect(testMission(crewSize).wiresPerBreaker).toBe(crewSize + 4)
+      }
+    })
+
     it('should let every player carry one tool at a time, whatever the crew size', () => {
       for (let crewSize = 1; crewSize <= MAX_CREW; crewSize++) {
         const mission = testMission(crewSize)

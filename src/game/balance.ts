@@ -138,10 +138,11 @@ const BALANCE_TABLE = {
   armReach: 45, // metres from the boat's centre the arm reaches
   steadySpeed: scaled(0.8, 0.4), // m/s: the arm works only below this speed
   cargoCapacity: 60, // tonnes the hold carries
+  cargoWarningShare: 0.1, // the last share of the hold's capacity that its gauges mark red
   extractTimeMultiplier: scaled(1, 1.5), // multiplies each resource's extraction time
 
   // ==== Breakers ====
-  wiresPerBreaker: scaled(3, 5), // wires to match to reset a breaker (rounded)
+  wiresPerBreaker: scaled(5, 8), // wires to match to reset a breaker: the crew size plus four (rounded)
 } as const satisfies Record<string, number | Scaled>
 
 /** The balance values for one crew size, every one a plain number */

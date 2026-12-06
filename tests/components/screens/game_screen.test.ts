@@ -10,6 +10,7 @@ import GameScreen from '@/components/screens/game_screen.vue'
 import HomeScreen from '@/components/screens/home_screen.vue'
 import type {Mission} from '@/game/mission'
 import router from '@/router'
+import {loadPlayerName, savePlayerName} from '@/settings/player_name'
 
 let mounted: VueWrapper | null = null // the app under test, unmounted after each test
 
@@ -84,14 +85,14 @@ function pausedDialog(wrapper: VueWrapper) {
 }
 
 /**
- * Finds a button by its text.
+ * Finds a button by its text or, failing that, its accessible label.
  * @param wrapper The mounted app.
- * @param text What the button says.
+ * @param name What the button says or is labelled.
  */
-function button(wrapper: VueWrapper, text: string) {
-  const found = wrapper.findAll('button').find((candidate) => candidate.text() === text)
+function button(wrapper: VueWrapper, name: string) {
+  const found = wrapper.findAll('button').find((candidate) => candidate.text() === name || candidate.attributes('aria-label') === name)
   if (found === undefined) {
-    throw new Error(`No button saying ${text}`)
+    throw new Error(`No button named ${name}`)
   }
   return found
 }
@@ -115,6 +116,7 @@ async function loseTheBoat(wrapper: VueWrapper): Promise<void> {
 
 describe('GameScreen', () => {
   beforeEach(() => {
+    savePlayerName('Ada')
     vi.useFakeTimers({
       toFake: [
         'requestAnimationFrame',
@@ -130,6 +132,8 @@ describe('GameScreen', () => {
     vi.useRealTimers()
     vi.restoreAllMocks()
     vi.unstubAllEnvs()
+    window.localStorage.clear()
+    loadPlayerName()
   })
 
   it('should start in the control room with the clock at zero', async () => {
@@ -295,6 +299,22 @@ describe('GameScreen', () => {
 
     expect(pausedDialog(wrapper).exists()).toBe(false)
     expect(missionOf(wrapper).time).toBeGreaterThan(time)
+  })
+
+  it('should not pause a bigger crew\'s mission, from the strip, by key or when the tab goes into the background', async () => {
+    vi.stubEnv('DEV', false)
+    const wrapper = await openMission('?crew=2')
+    const mission = missionOf(wrapper)
+    expect(wrapper.find('button[aria-label="Pause"]').exists()).toBe(false)
+
+    await press('p')
+    await press('Escape')
+    await hideTab()
+    const time = mission.time
+    await wait(1000)
+
+    expect(pausedDialog(wrapper).exists()).toBe(false)
+    expect(mission.time).toBeGreaterThan(time)
   })
 
   it('should turn the sound off and on with M', async () => {

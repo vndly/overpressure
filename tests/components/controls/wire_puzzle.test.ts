@@ -180,10 +180,10 @@ describe('WirePuzzle', () => {
     ].map(layoutFor)).size).toBeGreaterThan(1)
   })
 
-  it('should keep the wire count between two and six', () => {
+  it('should keep the wire count between two and eight', () => {
     expect(wireEnds(mountPuzzle({
       wireCount: 9,
-    }))).toHaveLength(6)
+    }))).toHaveLength(8)
     expect(wireEnds(mountPuzzle({
       wireCount: 1,
     }))).toHaveLength(2)

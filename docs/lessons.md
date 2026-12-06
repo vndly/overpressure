@@ -36,14 +36,14 @@ Each entry: the rule, then one line on what broke and one on what now guards it,
 
 #### Disable a control whenever its action would do nothing, and show why next to it
 
-- **Bug:** Ping stayed clickable with less charge than one ping, and clicking it did nothing.
+- **Bug:** Ping stayed clickable with less charge than one ping, and clicking it did nothing. Again when the engine room's "N methane ice in the hold" note was cut: it was the only thing saying why Burn methane ice was disabled with an empty hold; caught by review. Before cutting a note, check whether it is a disabled control's only reason.
 - **Guard:** `tests/components/rooms/control_room.test.ts`, "should not offer a ping the battery cannot pay for, and say why".
-- **Seen:** 2026-12-05
+- **Seen:** 2026-12-05, 2026-12-06
 
-#### While a dialog is open, make everything behind it unreachable and move focus into it; show one dialog at a time
+#### While a dialog is open, make everything behind it unreachable and move focus into it; show one dialog at a time; close it on Escape wherever focus is
 
-- **Bug:** Tab reached the room buttons behind the Paused dialog, and Enter started a walk while paused. Again when a mission ended from the dev drawer while paused: the Paused dialog stayed open under the report, its Resume button dead but still reachable by Tab.
-- **Guard:** `tests/components/screens/game_screen.test.ts`, "should put the strip and the room out of reach while the Paused dialog is open", "… once the report shows" and "should close the Paused dialog when the mission ends while paused, leaving the report alone".
+- **Bug:** Tab reached the room buttons behind the Paused dialog, and Enter started a walk while paused. Again when a mission ended from the dev drawer while paused: the Paused dialog stayed open under the report, its Resume button dead but still reachable by Tab. Again when the settings dialog listened for Escape on itself only: a click on its background moved focus to the page, and Escape then did nothing; caught by review. A dialog listens for Escape on the window.
+- **Guard:** `tests/components/screens/game_screen.test.ts`, "should put the strip and the room out of reach while the Paused dialog is open", "… once the report shows" and "should close the Paused dialog when the mission ends while paused, leaving the report alone"; `tests/components/settings/settings_dialog.test.ts`, "should close on Escape after a click on its background took the keyboard out of the field".
 - **Seen:** 2026-12-05, 2026-12-06
 
 #### Unlock audio on a tap's release as well as on a press, and resume a suspended context on every gesture
@@ -51,6 +51,12 @@ Each entry: the rule, then one line on what broke and one on what now guards it,
 - **Bug:** phones don't count the start of a touch as a gesture, so a sound context made on it stayed suspended for the whole game.
 - **Guard:** `tests/audio/sound_board.test.ts`, "should resume a context the browser started suspended, on a later gesture".
 - **Seen:** 2026-12-05
+
+#### Focus a field before selecting its text: selecting alone doesn't move the keyboard
+
+- **Bug:** the settings dialog selected the current name with `select()` only, so the keyboard stayed behind the dialog; caught by a test before it shipped.
+- **Guard:** `tests/components/settings/name_form.test.ts`, "should start from a given name, selected so typing replaces it".
+- **Seen:** 2026-12-06
 
 #### Let a decoration laid over a control ignore the pointer
 
@@ -110,6 +116,12 @@ Each entry: the rule, then one line on what broke and one on what now guards it,
 - **Guard:** `tests/components/displays/seabed_outline.test.ts`, "should meet the drawn line at a deposit's place in the middle of a cell, whichever way its outline points were nudged".
 - **Seen:** 2026-12-06
 
+#### Skip a canvas frame while the canvas has no size: one error ends a display's frames for good
+
+- **Bug:** the sonar scope drew a circle of radius −2 when its canvas was 0 px wide; the browser threw, and as each frame asks for the next only after drawing, the scope froze until the room was left. Seen when a browser check swapped out the page; fixed when the user chose to.
+- **Guard:** `tests/components/displays/sonar_scope.test.ts`, "should draw nothing while it has no size, and draw again once it has one".
+- **Seen:** 2026-12-06
+
 ### Tests
 
 #### Check a rule across every seed on the pure function, not by mounting a component per case
@@ -131,6 +143,12 @@ Each entry: the rule, then one line on what broke and one on what now guards it,
 - **Slip:** added lines such as "Clockwise for more power, more fuel and more steam" after the user chose no learning or teaching; removed the same night. Again on the new bilge pump button ("Each press pumps for a second"), caught before it shipped: a new control gets no how-to line either; only its blocker shows. Again on the maintenance buttons' plates, "Hold to make oxygen" and "Hold to pump", caught by the user: the plates came off, and a button's name says what it does, never how to work it.
 - **Guard:** `docs/rejection.md`, "Hints on each station"; `tests/components/rooms/maintenance_room.test.ts`, "should show no name plate on either button, only name them for assistive technology".
 - **Seen:** 2026-12-05, 2026-12-06
+
+#### Check every fact a doc or log line states against the code before writing it
+
+- **Slip:** the rejection log's entry for the cut panel notes said the methane ice count still shows in the mining room's cargo hold; the manifest shows weight, not a count. Caught by review.
+- **Guard:** this rule; no automated test.
+- **Seen:** 2026-12-06
 
 #### No `!` assertions, tests included: handle the miss instead
 

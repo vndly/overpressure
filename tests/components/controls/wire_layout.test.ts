@@ -3,7 +3,7 @@ import {wireLayout} from '@/components/controls/wire_layout'
 
 describe('wireLayout', () => {
   it('should never put the terminals in the same order as the wires', () => {
-    for (let wireCount = 2; wireCount <= 6; wireCount++) {
+    for (let wireCount = 2; wireCount <= 8; wireCount++) {
       for (let seed = 0; seed < 1000; seed++) {
         const layout = wireLayout(wireCount, seed)
 
@@ -21,10 +21,11 @@ describe('wireLayout', () => {
     }
   })
 
-  it('should round the wire count and keep it between 2 and 6', () => {
+  it('should round the wire count and keep it between 2 and 8', () => {
     expect(wireLayout(1, 3).wires).toHaveLength(2)
     expect(wireLayout(3.6, 3).wires).toHaveLength(4)
-    expect(wireLayout(9, 3).wires).toHaveLength(6)
+    expect(wireLayout(8, 3).wires).toHaveLength(8)
+    expect(wireLayout(9, 3).wires).toHaveLength(8)
   })
 
   it('should lay out the same puzzle for the same seed, and vary it with the seed', () => {

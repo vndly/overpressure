@@ -179,6 +179,16 @@ function sealAllLeaks(): void {
 }
 
 /**
+ * Pumps every room dry.
+ */
+function pumpOutAllWater(): void {
+  const water = props.mission.hull.water
+  for (const room of ROOMS_BOW_TO_STERN) {
+    water[room] = 0
+  }
+}
+
+/**
  * Ends the mission docked, paid for the cargo aboard.
  */
 function dockNow(): void {
@@ -257,6 +267,9 @@ function loseNow(): void {
           </button>
           <button type="button" class="dev-panel-button" :disabled="mission.hull.leaks.length === 0" @click="sealAllLeaks">
             Seal all leaks
+          </button>
+          <button type="button" class="dev-panel-button" :disabled="mission.hull.flood === 0" @click="pumpOutAllWater">
+            Pump out all water
           </button>
         </div>
       </section>

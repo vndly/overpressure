@@ -9,6 +9,7 @@ import type {Mission} from '@/game/mission'
 const props = defineProps<{
   mission: Mission // the mission aboard
   muted: boolean // whether sound is off
+  pausable: boolean // whether the mission can be paused: only a solo player's can, as a crew can't stop for one of them
 }>()
 
 const emit = defineEmits<{
@@ -122,10 +123,35 @@ const clock = computed(() => {
     <div class="room-strip-tools">
       <span class="label-plate room-strip-clock" aria-label="Mission time">{{ clock }}</span>
       <button v-if="devTools" type="button" class="room-strip-button" aria-keyshortcuts="`" @click="emit('toggle-dev')">Dev</button>
-      <button type="button" class="room-strip-button" aria-keyshortcuts="m" @click="emit('toggle-mute')">
-        {{ muted ? 'Sound on' : 'Mute' }}
+      <!-- The speaker shows whether sound plays; the name says what a press does -->
+      <button
+        type="button"
+        class="room-strip-button is-icon"
+        :aria-label="muted ? 'Sound on' : 'Mute'"
+        :title="muted ? 'Sound on' : 'Mute'"
+        aria-keyshortcuts="m"
+        @click="emit('toggle-mute')"
+      >
+        <svg class="room-strip-icon" viewBox="0 0 24 24" aria-hidden="true">
+          <path class="room-strip-icon-fill" d="M 3.5 9 L 7.5 9 L 12.5 4.5 L 12.5 19.5 L 7.5 15 L 3.5 15 Z" />
+          <path v-if="muted" class="room-strip-icon-line" d="M 16 9 L 21.5 14.5 M 21.5 9 L 16 14.5" />
+          <path v-else class="room-strip-icon-line" d="M 15.5 9.5 A 3.6 3.6 0 0 1 15.5 14.5 M 18 6.5 A 7.6 7.6 0 0 1 18 17.5" />
+        </svg>
       </button>
-      <button type="button" class="room-strip-button" aria-keyshortcuts="p" @click="emit('pause')">Pause</button>
+      <button
+        v-if="pausable"
+        type="button"
+        class="room-strip-button is-icon"
+        aria-label="Pause"
+        title="Pause"
+        aria-keyshortcuts="p"
+        @click="emit('pause')"
+      >
+        <svg class="room-strip-icon" viewBox="0 0 24 24" aria-hidden="true">
+          <rect class="room-strip-icon-fill" x="6" y="5" width="4" height="14" rx="1" />
+          <rect class="room-strip-icon-fill" x="14" y="5" width="4" height="14" rx="1" />
+        </svg>
+      </button>
     </div>
   </header>
 </template>
@@ -265,6 +291,30 @@ const clock = computed(() => {
   cursor: pointer;
 }
 
+/* An icon button is square, as tall as the buttons with words: its drawing is one line of their text high */
+.room-strip-button.is-icon {
+  display: grid;
+  place-items: center;
+  padding: 0.375rem;
+}
+
+.room-strip-icon {
+  display: block;
+  width: 1.5em;
+  height: 1.5em;
+}
+
+.room-strip-icon-fill {
+  fill: var(--color-engraving);
+}
+
+.room-strip-icon-line {
+  fill: none;
+  stroke: var(--color-engraving);
+  stroke-width: 2;
+  stroke-linecap: round;
+}
+
 .room-strip-short {
   display: none;
 }
@@ -332,6 +382,10 @@ const clock = computed(() => {
   .room-strip-clock {
     padding: 0.1875rem 0.625rem;
     font-size: 0.875rem;
+  }
+
+  .room-strip-button.is-icon {
+    padding: 0.1875rem;
   }
 
   .room-strip-short {

@@ -20,6 +20,7 @@ import {Mission} from '@/game/mission'
 const route = useRoute()
 const router = useRouter()
 const crewSize = crewSizeFromQuery(route.query.crew)
+const pausable = crewSize === 1 // only a solo player can pause: a crew can't stop the boat for one of them
 
 /** The screen of each room */
 const ROOM_SCREENS: Record<RoomId, Component> = {
@@ -149,10 +150,10 @@ function shake(): void {
 }
 
 /**
- * Pauses or resumes the mission.
+ * Pauses or resumes the mission; does nothing for a crew bigger than one.
  */
 function togglePause(): void {
-  if (mission.value.outcome === null) {
+  if (pausable && mission.value.outcome === null) {
     mission.value.release()
     paused.value = !paused.value
   }
@@ -196,8 +197,8 @@ function leave(): void {
 }
 
 /**
- * Keyboard shortcuts: 1–6 walk to a room, P or Escape pauses, M mutes, and on the dev server ` (backtick)
- * opens or shuts the dev drawer.
+ * Keyboard shortcuts: 1–6 walk to a room, P or Escape pauses (a solo player only), M mutes, and on the dev
+ * server ` (backtick) opens or shuts the dev drawer.
  * @param event The key press.
  */
 function onKeydown(event: KeyboardEvent): void {
@@ -226,11 +227,12 @@ function onPointerGesture(): void {
 }
 
 /**
- * Pauses when the tab goes into the background, except on the dev server, which opens no Paused dialog: the
- * browser stops the frames while the tab is hidden, so the mission waits there and goes on when the tab is back.
+ * Pauses when the tab goes into the background, except for a crew bigger than one, which can't pause, and on the
+ * dev server. Neither opens the Paused dialog: the browser stops the frames while the tab is hidden, so the
+ * mission waits there and goes on when the tab is back.
  */
 function onVisibilityChange(): void {
-  if (document.hidden && mission.value.outcome === null && !import.meta.env.DEV) {
+  if (pausable && document.hidden && mission.value.outcome === null && !import.meta.env.DEV) {
     mission.value.release()
     paused.value = true
   }
@@ -261,6 +263,7 @@ onBeforeUnmount(() => {
     <RoomStrip
       :mission="mission"
       :muted="muted"
+      :pausable="pausable"
       :inert="covered"
       @pause="togglePause"
       @toggle-mute="toggleMute"
@@ -275,12 +278,12 @@ onBeforeUnmount(() => {
         </div>
       </div>
     </main>
-    <div v-if="paused" class="game-overlay" role="dialog" aria-modal="true" aria-labelledby="game-paused-title">
-      <div class="game-overlay-card">
-        <h2 id="game-paused-title" class="game-overlay-title">Paused</h2>
-        <div class="game-overlay-actions">
-          <button ref="resumeButton" type="button" class="game-overlay-button" @click="togglePause">Resume</button>
-          <button type="button" class="game-overlay-button is-quiet" @click="leave">Leave the mission</button>
+    <div v-if="paused" class="dialog" role="dialog" aria-modal="true" aria-labelledby="game-paused-title">
+      <div class="dialog-card">
+        <h2 id="game-paused-title" class="dialog-title">Paused</h2>
+        <div class="dialog-actions">
+          <button ref="resumeButton" type="button" class="push-button" @click="togglePause">Resume</button>
+          <button type="button" class="push-button is-quiet" @click="leave">Leave the mission</button>
         </div>
       </div>
     </div>
@@ -367,53 +370,5 @@ onBeforeUnmount(() => {
 
 .game-corridor-plate {
   font-size: 1.125rem;
-}
-
-.game-overlay {
-  position: fixed;
-  inset: 0;
-  display: grid;
-  place-items: center;
-  padding: 1rem;
-  background: var(--color-scrim);
-}
-
-.game-overlay-card {
-  display: grid;
-  gap: 1.25rem;
-  padding: 1.75rem 2rem;
-  border-radius: 0.5rem;
-  background: var(--color-dial);
-  color: var(--color-ink);
-}
-
-.game-overlay-title {
-  font-family: var(--font-display);
-  font-size: 2.25rem;
-  font-weight: 400; /* the stencil face has one weight; a bold would be faked */
-  line-height: 1.1;
-}
-
-.game-overlay-actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.75rem;
-}
-
-.game-overlay-button {
-  padding: 0.625rem 1.25rem;
-  border: 0.1875rem solid var(--color-brass);
-  border-radius: 0.375rem;
-  background: var(--color-bakelite);
-  color: var(--color-engraving);
-  font-family: var(--font-label);
-  font-size: 1rem;
-  cursor: pointer;
-}
-
-.game-overlay-button.is-quiet {
-  border-color: var(--color-ink);
-  background: transparent;
-  color: var(--color-ink);
 }
 </style>

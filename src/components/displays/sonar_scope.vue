@@ -57,6 +57,11 @@ function draw(): void {
   } = surface
   const mission = props.mission
   const radius = Math.min(width, height) / 2 - 2
+  // A scope with no room to draw in (not laid out yet, or taken off the page) skips the frame: the browser
+  // throws on a negative radius, and an error here would stop the frames for good
+  if (radius <= 0) {
+    return
+  }
   const scale = radius / mission.balance.sonarRange
   const phosphor = tokenColor('--color-phosphor')
   const flash = tokenColor('--color-phosphor-flash')

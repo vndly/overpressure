@@ -81,7 +81,7 @@ const armBlocker = computed(() => {
           :max="mission.balance.cargoCapacity"
           label="Load"
           unit="t"
-          :danger-above="mission.balance.cargoCapacity * 0.9"
+          :danger-above="mission.balance.cargoCapacity * (1 - mission.balance.cargoWarningShare)"
           :divisions="6"
         />
         <table class="mining-manifest">

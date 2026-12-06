@@ -300,20 +300,23 @@ describe('ChartTable', () => {
       return Number(channels[3])
     }
 
-    it('should blink between bright and dim as real time passes', () => {
+    it('should hold steady and bright as real time passes, never blinking', () => {
       const calls = enableDrawing()
       motionIsReduced(false)
       const now = vi.spyOn(performance, 'now').mockReturnValue(0)
       const mission = reactiveMission()
       mountChart(mission)
 
-      drawFrame(calls)
-      expect(cursorOpacity(calls, mission)).toBe(1)
-
-      now.mockReturnValue(400)
-      drawFrame(calls)
-      expect(cursorOpacity(calls, mission)).toBeLessThan(1)
-      expect(cursorOpacity(calls, mission)).toBeGreaterThan(0)
+      for (const time of [
+        0,
+        400,
+        700,
+        1000,
+      ]) {
+        now.mockReturnValue(time)
+        drawFrame(calls)
+        expect(cursorOpacity(calls, mission)).toBe(1)
+      }
     })
 
     it('should hold steady and bright when the player asked for reduced motion', () => {

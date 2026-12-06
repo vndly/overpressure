@@ -4,7 +4,7 @@
  */
 
 /** The insulation colour of a wire, each with its --color-wire-* token */
-export type WireColor = 'red' | 'yellow' | 'blue' | 'white' | 'green' | 'orange'
+export type WireColor = 'red' | 'yellow' | 'blue' | 'white' | 'green' | 'orange' | 'violet' | 'grey'
 
 /** A puzzle's colours down each side of the box */
 export interface WireLayout {
@@ -20,6 +20,8 @@ const ALL_COLORS: readonly WireColor[] = [
   'white',
   'green',
   'orange',
+  'violet',
+  'grey',
 ]
 
 /**
@@ -57,7 +59,7 @@ function shuffled<T>(items: readonly T[], random: () => number): T[] {
 
 /**
  * Lays out a puzzle: picks its colours and orders the wires and the terminals, never in the same order.
- * @param wireCount How many wires, rounded and kept between 2 and 6.
+ * @param wireCount How many wires, rounded and kept between 2 and 8.
  * @param seed Picks the colours and both orders.
  */
 export function wireLayout(wireCount: number, seed: number): WireLayout {

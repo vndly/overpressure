@@ -1,6 +1,7 @@
 import {describe, it, expect, afterEach} from 'vitest'
 import {reactive} from 'vue'
 import {enableAutoUnmount, mount} from '@vue/test-utils'
+import AnalogDial from '@/components/controls/analog_dial.vue'
 import WirePuzzle from '@/components/controls/wire_puzzle.vue'
 import ChartTable from '@/components/displays/chart_table.vue'
 import SonarScope from '@/components/displays/sonar_scope.vue'
@@ -218,6 +219,19 @@ describe('ControlRoom', () => {
     expect(dialReading(wrapper, 'Battery')).toBe(64)
     expect(dialReading(wrapper, 'Hull')).toBe(72)
     expect(dialReading(wrapper, 'Oxygen')).toBe(100)
+  })
+
+  it('should mark the last tenth of the cargo gauge red, as the cargo hold\'s gauge does', () => {
+    const mission = reactiveMission()
+    const wrapper = mountRoom(mission)
+
+    const cargo = wrapper.findAllComponents(AnalogDial).find((dial) => dial.props('label') === 'Cargo')
+    if (cargo === undefined) {
+      throw new Error('No cargo gauge')
+    }
+    expect(cargo.props('max')).toBe(mission.balance.cargoCapacity)
+    expect(cargo.props('dangerAbove')).toBeCloseTo(mission.balance.cargoCapacity * 0.9)
+    expect(cargo.props('dangerBelow')).toBeUndefined()
   })
 
   it('should show every alarm lamp green while nothing is wrong', () => {

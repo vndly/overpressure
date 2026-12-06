@@ -102,6 +102,20 @@ describe('DevPanel', () => {
     expect(wrapper.get('label[for="dev-level-water"]').text()).toBe('Water here')
   })
 
+  it('should pump every room dry, and offer it only while there is water aboard', async () => {
+    const mission = reactiveMission()
+    const wrapper = mountPanel(mission)
+    expect(button(wrapper, 'Pump out all water').attributes('disabled')).toBeDefined()
+
+    mission.hull.water.engine = 20
+    mission.hull.water.damage = 15
+    await wrapper.vm.$nextTick()
+    await button(wrapper, 'Pump out all water').trigger('click')
+
+    expect(mission.hull.flood).toBe(0)
+    expect(button(wrapper, 'Pump out all water').attributes('disabled')).toBeDefined()
+  })
+
   it('should load a unit of cargo', async () => {
     const mission = reactiveMission()
     const wrapper = mountPanel(mission)

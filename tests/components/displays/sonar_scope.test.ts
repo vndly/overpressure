@@ -108,6 +108,36 @@ describe('SonarScope', () => {
     expect(canvas.attributes('aria-label')).toBe('Sonar scope')
   })
 
+  it('should draw nothing while it has no size, and draw again once it has one', () => {
+    const calls: CanvasCall[] = []
+    const recording = recordingContext(calls)
+    // A browser refuses an arc with a negative radius, as a real context does
+    const strict = new Proxy(recording, {
+      get: (target, property, receiver) => property === 'arc'
+        ? (x: number, y: number, radius: number, startAngle: number, endAngle: number) => {
+          if (radius < 0) {
+            throw new DOMException('The radius provided is negative.', 'IndexSizeError')
+          }
+          target.arc(x, y, radius, startAngle, endAngle)
+        }
+        : Reflect.get(target, property, receiver),
+    })
+    vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(strict)
+    const width = vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(0)
+    const height = vi.spyOn(HTMLElement.prototype, 'clientHeight', 'get').mockReturnValue(0)
+    mountScope(reactiveMission())
+
+    expect(() => {
+      drawFrame(calls)
+    }).not.toThrow()
+    expect(calls.some((call) => call.method === 'arc')).toBe(false)
+
+    width.mockReturnValue(240)
+    height.mockReturnValue(240)
+    drawFrame(calls)
+    expect(calls.some((call) => call.method === 'arc')).toBe(true)
+  })
+
   it('should keep running its frames where canvases cannot draw', () => {
     const mission = reactiveMission()
     mountScope(mission)

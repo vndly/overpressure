@@ -169,6 +169,7 @@ const gauges = computed(() => {
       label: 'Cargo',
       value: mission.cargo.mass,
       max: balance.cargoCapacity,
+      dangerAbove: balance.cargoCapacity * (1 - balance.cargoWarningShare),
       unit: 't',
     },
   ]

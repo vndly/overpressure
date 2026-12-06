@@ -1,11 +1,14 @@
-<!-- The first screen: the game's name and the button that starts the mission -->
+<!-- The first screen: the game's name, the button that starts the mission and the settings -->
 <script setup lang="ts">
-import {computed} from 'vue'
+import {computed, nextTick, ref, useTemplateRef} from 'vue'
 import {useRoute} from 'vue-router'
+import SettingsDialog from '@/components/settings/settings_dialog.vue'
 import {KESTREL_TRENCH} from '@/game/kestrel_trench_layout'
 import {crewSizeFromQuery} from '@/game/crew_query'
 
 const route = useRoute()
+const settingsOpen = ref(false) // whether the settings dialog is open
+const settingsButton = useTemplateRef<HTMLButtonElement>('settingsButton')
 
 /** The crew size to start with, carried over from ?crew= */
 const crewSize = computed(() => crewSizeFromQuery(route.query.crew))
@@ -19,36 +22,43 @@ const playTarget = computed(() => ({
     }
     : {},
 }))
+
+/**
+ * Closes the settings, handing the keyboard back to the button that opened them.
+ */
+async function closeSettings(): Promise<void> {
+  settingsOpen.value = false
+  await nextTick()
+  settingsButton.value?.focus()
+}
 </script>
 
 <template>
-  <main class="home-screen">
-    <h1 class="home-title">Overpressure</h1>
-    <p class="label-plate home-mission">
-      {{ KESTREL_TRENCH.name }}<template v-if="crewSize > 1">, balanced for a crew of {{ crewSize }}</template>
-    </p>
-    <RouterLink class="home-start" :to="playTarget">Start mission</RouterLink>
-  </main>
+  <div class="home-screen">
+    <main class="home-main" :inert="settingsOpen">
+      <h1 class="screen-title">Overpressure</h1>
+      <p class="label-plate home-mission">
+        {{ KESTREL_TRENCH.name }}<template v-if="crewSize > 1">, balanced for a crew of {{ crewSize }}</template>
+      </p>
+      <RouterLink class="home-start" :to="playTarget">Start mission</RouterLink>
+      <button ref="settingsButton" type="button" class="home-settings" @click="settingsOpen = true">Settings</button>
+    </main>
+    <SettingsDialog v-if="settingsOpen" @close="closeSettings" />
+  </div>
 </template>
 
 <style scoped>
 .home-screen {
+  height: 100%;
+}
+
+.home-main {
   display: grid;
   place-content: center;
   justify-items: center;
   gap: 1.5rem;
   height: 100%;
   padding: 1rem;
-}
-
-/* Sized to the viewport so the name stays on one line down to a 320px phone */
-.home-title {
-  font-family: var(--font-display);
-  font-size: clamp(2rem, 11vw, 5.5rem);
-  font-weight: 400; /* the stencil face has one weight; a bold would be faked */
-  line-height: 1;
-  letter-spacing: -0.02em;
-  text-align: center;
 }
 
 .home-mission {
@@ -76,5 +86,23 @@ const playTarget = computed(() => ({
 .home-start:active {
   transform: translateY(0.125rem);
   box-shadow: 0 0.125rem 0 var(--color-brass-dark);
+}
+
+/* Set apart from the start button and quieter: no bakelite, a steel rim */
+.home-settings {
+  margin-top: 0.5rem;
+  padding: 0.375rem 1rem;
+  border: 0.125rem solid var(--color-panel);
+  border-radius: 0.375rem;
+  background: transparent;
+  color: var(--color-engraving);
+  font-family: var(--font-label);
+  font-size: 1rem;
+  letter-spacing: 0.04em;
+  cursor: pointer;
+}
+
+.home-settings:hover {
+  border-color: var(--color-brass);
 }
 </style>

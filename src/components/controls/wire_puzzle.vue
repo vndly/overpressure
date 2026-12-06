@@ -21,7 +21,7 @@ interface WireDrag {
 }
 
 const props = withDefaults(defineProps<{
-  wireCount: number // how many wires to connect, from 2 to 6
+  wireCount: number // how many wires to connect, from 2 to 8
   seed: number // picks the colours and both orders; a new seed, or a new wireCount, starts a fresh puzzle
   disabled?: boolean // a dead box: no wire can be moved
 }>(), {
@@ -40,6 +40,8 @@ const colorNames: Record<WireColor, string> = {
   white: 'White',
   green: 'Green',
   orange: 'Orange',
+  violet: 'Violet',
+  grey: 'Grey',
 }
 
 // The drawing is boxWidth wide and grows by rowSpacing for each wire

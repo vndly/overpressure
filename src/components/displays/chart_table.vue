@@ -3,7 +3,7 @@
      the dock, and the boat's plotted track and cursor -->
 <script setup lang="ts">
 import {onMounted, ref} from 'vue'
-import {colorWithAlpha, prefersReducedMotion, prepareCanvas, tokenColor, useAnimationFrame} from '@/components/displays/canvas_support'
+import {colorWithAlpha, prepareCanvas, tokenColor, useAnimationFrame} from '@/components/displays/canvas_support'
 import {COASTLINE_LEVEL, contourLines, type ContourLine} from '@/components/displays/chart_contours'
 import type {Mission} from '@/game/mission'
 import type {MissionMap, Point} from '@/game/mission_map'
@@ -35,7 +35,6 @@ let lastMarkAt = -Infinity // mission time of the last track mark
 
 const DESKTOP_LETTERING = 16 // pixel size of the lettering on desktop screens
 const SMALLEST_LETTERING = 9 // the smallest it shrinks to on narrow screens
-const BLINKS_PER_SECOND = 1.5 // how often the boat's cursor goes dim and bright again
 const ROCK_FILL = 0.1 // opacity of the glow that fills the charted rock
 
 // The contour lines inside the rock: cells from open water and how bright each is; a phone shows only the first
@@ -325,8 +324,8 @@ function trackDots(screen: Screen, spacing: number): Point[] {
 
 /**
  * Draws the plotted track as a dotted line, fading with age like phosphor persistence, and the boat's cursor:
- * a small submarine facing the way it moves, with a tick ahead of it that grows with its speed. The cursor blinks
- * bright and dim (never out, so the boat is always findable) or holds bright when the player asked for less motion.
+ * a small submarine facing the way it moves, with a tick ahead of it that grows with its speed. The cursor holds
+ * steady and bright, never blinking.
  * @param screen The screen.
  * @param boat Where the boat is, in metres.
  * @param velocity How the boat is moving.
@@ -344,13 +343,12 @@ function drawPlotter(screen: Screen, boat: Point, velocity: Velocity): void {
   })
 
   const flash = tokenColor('--color-phosphor-flash')
-  const bright = prefersReducedMotion() || Math.floor((performance.now() / 1000) * BLINKS_PER_SECOND * 2) % 2 === 0
   const x = boat.x * scale
   const y = boat.y * scale
   const size = screen.phone ? 0.7 : 1.25 // the cursor's scale: its hull is 22 units long
   const facing = velocity.velocityX < -0.05 ? -1 : 1
-  glowing(screen, bright ? glow * 1.5 : 0, flash)
-  ctx.strokeStyle = colorWithAlpha(flash, bright ? 1 : 0.45)
+  glowing(screen, glow * 1.5, flash)
+  ctx.strokeStyle = flash
   ctx.lineWidth = 1.4
   ctx.lineJoin = 'round'
   ctx.save()

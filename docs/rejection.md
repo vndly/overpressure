@@ -36,7 +36,7 @@ Each entry: the idea, the date, why it was cut, and what was chosen instead. Gro
 
 - **Date:** 2026-12-05
 - **Why cut:** no learning or teaching in the prototype "for the moment".
-- **Instead:** the home screen has only the title, the mission name and "Start mission".
+- **Instead:** the home screen has only the title, the mission name and "Start mission" (a Settings button joined them on 2026-12-06, for the player's name).
 
 ## Screens and look
 
@@ -170,7 +170,19 @@ Each entry: the idea, the date, why it was cut, and what was chosen instead. Gro
 
 - **Date:** 2026-12-06
 - **Why cut:** the user had them taken off.
-- **Instead:** the panels show no standing notes, only notes saying why a control can't work. The methane ice count is still in the mining room's cargo hold, and a taken tool still leaves its cabinet door open.
+- **Instead:** the panels show no always-on notes; the notes left appear only while something is wrong. The methane ice in the hold still shows, by weight, in the mining room's cargo manifest, and a taken tool still leaves its cabinet door open.
+
+### A blinking submarine on the chart
+
+- **Date:** 2026-12-06
+- **Why cut:** the user wanted the submarine on the chart not to blink.
+- **Instead:** the submarine holds steady and bright.
+
+### Words on the room strip's Mute and Pause buttons
+
+- **Date:** 2026-12-06
+- **Why cut:** the user wanted icons on them.
+- **Instead:** a speaker (crossed out while muted) and a pause sign; screen readers and the tooltip still name each button.
 
 ## Controls
 
@@ -319,6 +331,12 @@ Each entry: the idea, the date, why it was cut, and what was chosen instead. Gro
 - **Date:** 2026-12-06
 - **Why cut:** the user wanted the future upgrade kept and fitted to water in each room.
 - **Instead:** a future upgrade fits a small pump in every room that slowly drains its water on its own.
+
+### Pausing with a crew bigger than one
+
+- **Date:** 2026-12-06
+- **Why cut:** the user wants pausing for a solo player only: a crew can't stop the boat for one of them.
+- **Instead:** a crew of 2 or more gets no Pause button, P and Escape do nothing, and hiding the tab doesn't pause; the browser's back button leaves the mission.
 
 ## Map
 

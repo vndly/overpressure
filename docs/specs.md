@@ -19,6 +19,7 @@
 - The submarine is divided into rooms/sections
 - Players can move between rooms/sections of the submarine so they can perform different tasks. But moving from room to room takes time.
 - Clear ways to lose: oxygen reaches 0, hull reaches 0, the sub floods (the water in all rooms together reaches full), or both fuel and energy run out with no methane ice left to burn.
+- Before anything else the game asks the player's name (at most 20 characters) and won't go on without one. The browser keeps it, and the home screen's settings change it
 
 # Balance
 
@@ -27,6 +28,8 @@
 - The prototype is single player: one player carries every task alone. Adding `?crew=2` to `?crew=4` to the address tries the harder balance of a bigger crew
 - With one player, the room strip lights a lamp on every room that has an emergency. Bigger crews don't get the lamps
 - Every player carries one tool at a time, whatever the size of the crew
+- A breaker's wire puzzle has four wires more than the crew size: 5 for one player, 8 for a full crew
+- Only a solo player can pause (the Pause button, P or Escape, and sending the tab into the background): a crew can't stop the boat for one of them
 
 # Rooms
 
@@ -36,7 +39,7 @@ Each panel of a powered system has its breaker lamp beside its name. A tripped b
 
 ## Control room
 
-- Navigator: sees the full map, the destination but not live obstacles. The chart shows charted rock, the resource zones, the depth limit and the dock; the submarine's plotted position and track need the chart's power
+- Navigator: sees the full map, the destination but not live obstacles. The chart shows charted rock, the resource zones, the depth limit and the dock; the submarine's plotted position and track need the chart's power. The submarine's mark holds steady, never blinking
 - Sonar: sends a ping that shows obstacles, resources and mines. The ping button carries no word: the ring of 12 lamps round it glows green while a ping is ready, goes dark after a ping and relights one by one through the wait. Each ping costs about 5% of the battery, reaches a set distance around the submarine and can't be used again for 4 seconds. Results fade after about 4 seconds, so the navigator has to read them and call them out to the pilot fast
 - Status panel: sees indicators for all systems at once. Sees all the current emergencies that need to be handled. Uses constant energy
 - Alarm panel: a panel of its own, on its own breaker, to the right of the status panel. Each alarm has a lamp: green when all is well, amber for a gauge in its warning zone, flashing red when something is broken (fire, leak, tripped breaker, reactor shut down, below the depth limit, flat battery). Uses constant energy
