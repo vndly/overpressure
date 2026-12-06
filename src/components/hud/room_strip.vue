@@ -13,10 +13,13 @@ const props = defineProps<{
 const emit = defineEmits<{
   pause: [] // the player wants to pause
   'toggle-mute': [] // the player wants sound off or on again
+  'toggle-dev': [] // the developer wants the dev drawer open or shut; dev server only
 }>()
 
-/** Rooms as the strip shows them: stern on the left, bow on the right, numbered for the keyboard */
-const rooms = computed(() => [...ROOMS_BOW_TO_STERN].reverse().map((room, index) => ({
+const devTools = import.meta.env.DEV // whether the strip offers the dev drawer: only on the dev server
+
+/** Rooms as the strip shows them: bow on the left, stern on the right, numbered for the keyboard */
+const rooms = computed(() => ROOMS_BOW_TO_STERN.map((room, index) => ({
   room: room,
   key: index + 1,
 })))
@@ -26,8 +29,7 @@ const alerted = computed<Set<RoomId>>(() => props.mission.stripShowsEmergencies 
 
 /** Where the crew member stands along the strip, as a share of its width from the left */
 const crewLeft = computed(() => {
-  const count = ROOMS_BOW_TO_STERN.length
-  return `${((count - 1 - props.mission.crew.position + 0.5) / count) * 100}%`
+  return `${((props.mission.crew.position + 0.5) / ROOMS_BOW_TO_STERN.length) * 100}%`
 })
 
 /** The mission clock, minutes and seconds */
@@ -69,6 +71,7 @@ const clock = computed(() => {
     </nav>
     <div class="room-strip-tools">
       <span class="label-plate room-strip-clock" aria-label="Mission time">{{ clock }}</span>
+      <button v-if="devTools" type="button" class="room-strip-button" aria-keyshortcuts="`" @click="emit('toggle-dev')">Dev</button>
       <button type="button" class="room-strip-button" aria-keyshortcuts="m" @click="emit('toggle-mute')">
         {{ muted ? 'Sound on' : 'Mute' }}
       </button>
@@ -87,12 +90,12 @@ const clock = computed(() => {
   box-shadow: 0 0.125rem 0 var(--color-plate);
 }
 
-/* The pressure hull in profile: blunt stern on the left, rounded bow on the right */
+/* The pressure hull in profile: rounded bow on the left, blunt stern on the right */
 .room-strip-hull {
   position: relative;
   flex: 1;
-  padding: 0.375rem 2.5rem 0.375rem 1rem;
-  border-radius: 1.5rem 4rem 4rem 1.5rem;
+  padding: 0.375rem 1rem 0.375rem 2.5rem;
+  border-radius: 4rem 1.5rem 1.5rem 4rem;
   background: var(--color-panel);
   box-shadow: inset 0 1px 0 var(--color-panel-highlight), inset 0 -2px 0 var(--color-plate);
 }
@@ -224,7 +227,7 @@ const clock = computed(() => {
 /* Phones: names stacked over their lamps, no key numbers */
 @media (max-width: 40rem) {
   .room-strip-hull {
-    padding: 0.25rem 1.25rem 0.375rem 0.375rem;
+    padding: 0.25rem 0.375rem 0.375rem 1.25rem;
   }
 
   .room-strip-rooms {

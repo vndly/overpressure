@@ -1,12 +1,11 @@
-<!-- The pilot station in the bow: the helm's levers and the speed, heading and depth gauges. No view of the chart. -->
+<!-- The pilot station: the helm's levers and the speed, heading and depth gauges. No view of the chart. -->
 <script setup lang="ts">
 import {computed} from 'vue'
 import AnalogDial from '@/components/controls/analog_dial.vue'
 import ControlLever from '@/components/controls/control_lever.vue'
 import IndicatorLamp from '@/components/controls/indicator_lamp.vue'
-import BreakerPanel from '@/components/rooms/breaker_panel.vue'
 import RoomHazards from '@/components/rooms/room_hazards.vue'
-import StationPanel from '@/components/rooms/station_panel.vue'
+import SystemPanel from '@/components/rooms/system_panel.vue'
 import type {Mission} from '@/game/mission'
 
 const props = defineProps<{
@@ -64,7 +63,14 @@ const DIVE_MARKS = [
 <template>
   <div class="room pilot-station">
     <RoomHazards :mission="mission" room="pilot" class="room-hazards-area" />
-    <StationPanel title="Helm" class="pilot-helm" :dark="!mission.isPowered('helm')">
+    <SystemPanel
+      :mission="mission"
+      system="helm"
+      title="Helm"
+      class="pilot-helm"
+      :dark="!mission.isPowered('helm')"
+      hand-controls
+    >
       <div class="pilot-levers">
         <div class="pilot-lever">
           <ControlLever
@@ -88,8 +94,14 @@ const DIVE_MARKS = [
       <p v-if="mission.hydraulics.leverRate < 1" class="room-note">
         {{ mission.hydraulics.leverRate === 0 ? 'No hydraulic pressure: the levers are stuck' : 'Low hydraulic pressure: the levers are slow' }}
       </p>
-    </StationPanel>
-    <StationPanel title="Pilot gauges" class="pilot-gauges-panel" :dark="!gaugesLive">
+    </SystemPanel>
+    <SystemPanel
+      :mission="mission"
+      system="pilotPanel"
+      title="Pilot gauges"
+      class="pilot-gauges-panel"
+      :dark="!gaugesLive"
+    >
       <div class="pilot-gauges">
         <AnalogDial
           :value="gaugesLive ? mission.body.speed : 0"
@@ -118,17 +130,16 @@ const DIVE_MARKS = [
         />
       </div>
       <IndicatorLamp class="pilot-depth-lamp" :state="gaugesLive ? depthLamp : 'off'" color="red" label="Depth limit" />
-    </StationPanel>
-    <BreakerPanel :mission="mission" room="pilot" class="room-breakers-area" />
+    </SystemPanel>
   </div>
 </template>
 
 <style scoped>
 .pilot-station {
   grid-template-areas:
-    'hazards hazards hazards'
-    'helm gauges breakers';
-  grid-template-columns: minmax(16rem, 1fr) minmax(26rem, 2fr) minmax(12rem, 16rem);
+    'hazards hazards'
+    'helm gauges';
+  grid-template-columns: minmax(16rem, 1fr) minmax(26rem, 2fr);
 }
 
 .pilot-helm {
@@ -160,14 +171,13 @@ const DIVE_MARKS = [
   align-self: center;
 }
 
-/* Narrow screens: helm over gauges over breakers */
+/* Narrow screens: helm over gauges */
 @media (max-width: 64rem) {
   .pilot-station {
     grid-template-areas:
       'hazards'
       'helm'
-      'gauges'
-      'breakers';
+      'gauges';
     grid-template-columns: minmax(0, 1fr);
   }
 

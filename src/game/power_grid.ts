@@ -75,7 +75,7 @@ export class PowerGrid {
   }
 
   /**
-   * Pays for a burst of energy at once, such as a sonar ping or a pump stroke.
+   * Pays for a burst of energy at once, such as a sonar ping.
    * Returns false, paying nothing, when the battery is blacked out or holds too little.
    * @param energy The energy the burst needs.
    */

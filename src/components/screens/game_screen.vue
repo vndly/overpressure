@@ -1,6 +1,6 @@
 <!-- The mission: the room strip on top, the room the player stands in below, and the pause and end overlays -->
 <script setup lang="ts">
-import {computed, markRaw, nextTick, onBeforeUnmount, onMounted, reactive, ref, shallowRef, watch, type Component} from 'vue'
+import {computed, defineAsyncComponent, markRaw, nextTick, onBeforeUnmount, onMounted, reactive, ref, shallowRef, watch, type Component} from 'vue'
 import {useRoute, useRouter} from 'vue-router'
 import {SoundBoard} from '@/audio/sound_board'
 import MissionReport from '@/components/hud/mission_report.vue'
@@ -30,11 +30,11 @@ const ROOM_SCREENS: Record<RoomId, Component> = {
   engine: EngineRoom,
 }
 
-/** Rooms in the order the strip numbers them: stern first */
-const STRIP_ORDER = [...ROOMS_BOW_TO_STERN].reverse()
-
 const ALARM_GAP_MS = 1500 // the alarm bell rings at most this often
 const SHAKE_MS = 450 // how long the room shakes after a hit
+
+/** The dev drawer, loaded only on the dev server so the production build leaves it out */
+const DevPanel = import.meta.env.DEV ? defineAsyncComponent(() => import('@/components/dev/dev_panel.vue')) : null
 
 /**
  * A new mission with a fresh seed, made reactive so the rooms follow it.
@@ -53,6 +53,7 @@ const mission = shallowRef(newMission())
 const missionNumber = ref(1) // counts restarts, so a new mission remounts the room and clears its plotted track
 const paused = ref(false)
 const muted = ref(false)
+const devOpen = ref(false) // whether the dev drawer is open; only the dev server has one
 const shaking = ref(false)
 const sound = new SoundBoard()
 let frame = 0 // the pending animation frame
@@ -66,6 +67,13 @@ const resumeButton = ref<HTMLButtonElement | null>(null)
 
 /** Whether a dialog covers the game, so nothing behind it can be reached */
 const covered = computed(() => paused.value || mission.value.outcome !== null)
+
+// A mission that ends while paused (the dev drawer can end it) closes the Paused dialog, so the report is the only one
+watch(() => mission.value.outcome, (outcome) => {
+  if (outcome !== null) {
+    paused.value = false
+  }
+})
 
 // Opening the Paused dialog moves the keyboard to its Resume button
 watch(paused, async (isPaused) => {
@@ -158,6 +166,15 @@ function toggleMute(): void {
 }
 
 /**
+ * Opens or shuts the dev drawer; does nothing outside the dev server.
+ */
+function toggleDev(): void {
+  if (DevPanel !== null) {
+    devOpen.value = !devOpen.value
+  }
+}
+
+/**
  * Starts the mission over.
  */
 function playAgain(): void {
@@ -178,7 +195,8 @@ function leave(): void {
 }
 
 /**
- * Keyboard shortcuts: 1–6 walk to a room, P or Escape pauses, M mutes.
+ * Keyboard shortcuts: 1–6 walk to a room, P or Escape pauses, M mutes, and on the dev server ` (backtick)
+ * opens or shuts the dev drawer.
  * @param event The key press.
  */
 function onKeydown(event: KeyboardEvent): void {
@@ -186,13 +204,15 @@ function onKeydown(event: KeyboardEvent): void {
   if (event.repeat || event.ctrlKey || event.metaKey || event.altKey) {
     return
   }
-  const room = STRIP_ORDER[Number(event.key) - 1]
+  const room = ROOMS_BOW_TO_STERN[Number(event.key) - 1]
   if (/^[1-6]$/.test(event.key) && room !== undefined && !paused.value) {
     mission.value.walkTo(room)
   } else if (event.key === 'p' || event.key === 'P' || event.key === 'Escape') {
     togglePause()
   } else if (event.key === 'm' || event.key === 'M') {
     toggleMute()
+  } else if (event.key === '`') {
+    toggleDev()
   }
 }
 
@@ -242,11 +262,11 @@ onBeforeUnmount(() => {
       :inert="covered"
       @pause="togglePause"
       @toggle-mute="toggleMute"
+      @toggle-dev="toggleDev"
     />
     <main class="game-room" :class="{'is-shaking': shaking}" :inert="covered">
       <component :is="roomScreen" v-if="roomScreen !== null" :key="`${missionNumber}-${mission.here}`" :mission="mission" />
       <div v-else class="game-corridor">
-        <div class="game-corridor-hatch" aria-hidden="true"></div>
         <p class="label-plate game-corridor-plate">Walking to {{ ROOM_IN_SENTENCE[mission.crew.destination] }}</p>
       </div>
     </main>
@@ -266,6 +286,7 @@ onBeforeUnmount(() => {
       @play-again="playAgain"
       @leave="leave"
     />
+    <component :is="DevPanel" v-if="DevPanel !== null && devOpen" :mission="mission" @close="devOpen = false" />
   </div>
 </template>
 
@@ -322,26 +343,11 @@ onBeforeUnmount(() => {
   }
 }
 
-/* Between rooms: the passageway and its watertight hatch, nothing to work */
+/* Between rooms: the passageway, nothing to work */
 .game-corridor {
   display: grid;
   place-content: center;
-  justify-items: center;
-  gap: 1.5rem;
   height: 100%;
-}
-
-/* A round hatch in the bulkhead, its locking wheel in the middle */
-.game-corridor-hatch {
-  width: min(14rem, 60vw);
-  aspect-ratio: 1;
-  border: 1.25rem solid var(--color-panel);
-  border-radius: 50%;
-  background:
-    radial-gradient(circle, var(--color-brass) 0 1.25rem, transparent 1.3rem),
-    radial-gradient(circle, transparent 0 3.25rem, var(--color-brass) 3.3rem 3.75rem, transparent 3.8rem),
-    var(--color-panel-shadow);
-  box-shadow: inset 0 0 0 0.25rem var(--color-plate), 0 0 0 0.25rem var(--color-plate);
 }
 
 .game-corridor-plate {

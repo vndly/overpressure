@@ -1,6 +1,7 @@
 import {describe, it, expect, afterEach} from 'vitest'
 import {reactive} from 'vue'
 import {enableAutoUnmount, mount} from '@vue/test-utils'
+import WirePuzzle from '@/components/controls/wire_puzzle.vue'
 import ChartTable from '@/components/displays/chart_table.vue'
 import SonarScope from '@/components/displays/sonar_scope.vue'
 import ControlRoom from '@/components/rooms/control_room.vue'
@@ -55,11 +56,19 @@ function mountRoom(mission: Mission) {
 }
 
 /**
- * The annunciator windows now lit, by their labels.
+ * What every alarm lamp on the status panel reads out, in panel order.
  * @param wrapper The mounted room.
  */
-function litWindows(wrapper: ReturnType<typeof mountRoom>): string[] {
-  return wrapper.findAll('.control-annunciator-window.is-lit').map((window) => window.text())
+function alarmLamps(wrapper: ReturnType<typeof mountRoom>): string[] {
+  return wrapper.findAll('.control-alarms [role="img"]').map((lamp) => lamp.attributes('aria-label') ?? '')
+}
+
+/**
+ * The alarm lamps showing a warning or an alarm, as they read out.
+ * @param wrapper The mounted room.
+ */
+function soundingAlarms(wrapper: ReturnType<typeof mountRoom>): string[] {
+  return alarmLamps(wrapper).filter((name) => !name.endsWith(', clear'))
 }
 
 /**
@@ -96,25 +105,36 @@ describe('ControlRoom', () => {
     const wrapper = mountRoom(mission)
     const pingButton = wrapper.get('button.control-ping')
     expect(pingButton.attributes('disabled')).toBeUndefined()
-    expect(wrapper.find('[aria-label="Ready, on"]').exists()).toBe(true)
+    expect(pingButton.classes()).toContain('is-ready')
 
     await pingButton.trigger('click')
 
     expect(mission.sonar.lastPing).not.toBeNull()
     expect(mission.grid.battery).toBeCloseTo(battery - mission.balance.sonarPingEnergy)
     expect(pingButton.attributes('disabled')).toBeDefined()
-    expect(wrapper.find('[aria-label="Ready, off"]').exists()).toBe(true)
+    expect(pingButton.classes()).not.toContain('is-ready')
   })
 
-  it('should not ping and should go dark while the sonar breaker is tripped', async () => {
+  it('should show a breaker lamp on each of its panels', () => {
+    const wrapper = mountRoom(reactiveMission())
+
+    expect(wrapper.find('section[aria-label="Chart table"] [aria-label="Chart table breaker, on"]').exists()).toBe(true)
+    expect(wrapper.find('section[aria-label="Sonar"] [aria-label="Sonar breaker, on"]').exists()).toBe(true)
+    expect(wrapper.find('section[aria-label="Status panel"] [aria-label="Status panel breaker, on"]').exists()).toBe(true)
+  })
+
+  it('should not ping and should go dark, offering the wires on the sonar, while its breaker is tripped', async () => {
     const mission = reactiveMission()
     const wrapper = mountRoom(mission)
 
     trip(mission, 'sonar')
     await wrapper.vm.$nextTick()
 
+    const sonar = wrapper.get('section[aria-label="Sonar"]')
     expect(wrapper.get('button.control-ping').attributes('disabled')).toBeDefined()
-    expect(wrapper.get('section[aria-label="Sonar"]').text()).toContain('No power')
+    expect(sonar.text()).toContain('No power')
+    expect(sonar.find('[aria-label="Sonar breaker, tripped"]').exists()).toBe(true)
+    expect(sonar.findComponent(WirePuzzle).exists()).toBe(true)
   })
 
   it('should read the status gauges from the mission', () => {
@@ -128,14 +148,26 @@ describe('ControlRoom', () => {
     expect(dialReading(wrapper, 'Oxygen')).toBe(100)
   })
 
-  it('should keep every alarm dark while nothing is wrong', () => {
+  it('should show every alarm lamp green while nothing is wrong', () => {
     const wrapper = mountRoom(reactiveMission())
 
-    expect(litWindows(wrapper)).toEqual([])
+    expect(alarmLamps(wrapper)).toEqual([
+      'Fire, clear',
+      'Leak, clear',
+      'Flooding, clear',
+      'Depth, clear',
+      'Steam, clear',
+      'Reactor, clear',
+      'Oxygen, clear',
+      'Hydraulics, clear',
+      'Breaker, clear',
+      'Battery, clear',
+      'Fuel, clear',
+    ])
     expect(messages(wrapper)).toEqual([])
   })
 
-  it('should light the window of each kind of emergency and list what is wrong', async () => {
+  it('should flash red for something broken, show amber for a warning, and list what is wrong', async () => {
     const mission = reactiveMission()
     const wrapper = mountRoom(mission)
 
@@ -143,28 +175,30 @@ describe('ControlRoom', () => {
     mission.oxygen.level = mission.balance.oxygenWarning - 1
     await wrapper.vm.$nextTick()
 
-    expect(litWindows(wrapper)).toEqual([
-      'Fire',
-      'Oxygen',
+    expect(soundingAlarms(wrapper)).toEqual([
+      'Fire, alarm',
+      'Oxygen, warning',
     ])
+    expect(wrapper.get('.control-alarms [aria-label="Fire, alarm"]').classes()).toContain('is-blink')
+    expect(wrapper.get('.control-alarms [aria-label="Oxygen, warning"]').classes()).toContain('is-on')
     expect(messages(wrapper)).toEqual([
       'Fire in the engine room',
       'Oxygen low',
     ])
   })
 
-  it('should light the breaker window for a breaker tripped in any room', async () => {
+  it('should flash the breaker alarm for a breaker tripped in any room', async () => {
     const mission = reactiveMission()
     const wrapper = mountRoom(mission)
 
     trip(mission, 'bilgePump')
     await wrapper.vm.$nextTick()
 
-    expect(litWindows(wrapper)).toEqual(['Breaker'])
+    expect(soundingAlarms(wrapper)).toEqual(['Breaker, alarm'])
     expect(messages(wrapper)).toEqual(['Bilge pump breaker tripped'])
   })
 
-  it('should show no alarms and zero gauges while the status panel has no power', async () => {
+  it('should turn every alarm lamp off and zero the gauges while the status panel has no power', async () => {
     const mission = reactiveMission()
     mission.fireWatch.ignite('engine')
     const wrapper = mountRoom(mission)
@@ -172,7 +206,7 @@ describe('ControlRoom', () => {
     trip(mission, 'controlPanel')
     await wrapper.vm.$nextTick()
 
-    expect(litWindows(wrapper)).toEqual([])
+    expect(alarmLamps(wrapper).every((name) => name.endsWith(', off'))).toBe(true)
     expect(messages(wrapper)).toEqual([])
     expect(dialReading(wrapper, 'Battery')).toBe(0)
     expect(wrapper.get('section[aria-label="Status panel"]').text()).toContain('No power')

@@ -16,10 +16,13 @@ src/
   components/
     screens/                      one component per route: home and game screens
     hud/                          the room strip across the top and the end-of-mission report
-    rooms/                        one view per room, plus the panel, breaker box and fire/leak parts they share
-    controls/                     analog console controls: dial, valve wheel, lever, hold button, pump handle, wire puzzle, lamp
+    rooms/                        one view per room, plus the parts they share: the panel, the panel of a powered system (its breaker lamp and the wires that reset it) and the fire/leak plates
+    controls/                     analog console controls: dial, valve wheel, lever, hold button, wire puzzle, lamp
     displays/                     canvas displays: chart table, sonar scope, arm camera
+    dev/                          dev server only: the dev drawer (backtick or the strip's Dev button) that sets off events and sets levels at once; left out of the production build
 docs/specs.md                     the game design and the decisions taken on it
+docs/rejection.md                 design ideas the user cut or passed over, so they aren't proposed again
+docs/lessons.md                   a rule for every bug fixed and every slip, so the same mistake isn't made twice
 art/favicon.svg                   source of the favicon: a light submarine outlined in the app's steel grey, on a transparent background
 public/favicon.png                the favicon, exported from art/favicon.svg
 tests/                            Vitest tests, mirroring src/ (`app.test.ts` covers the app as a whole)
@@ -34,6 +37,8 @@ scripts/deploy.sh                 checks, builds and deploys to Firebase Hosting
 - **Assets**: Import assets from `src/assets/` so Vite fingerprints them; nothing goes in `public/` but files that must be served at a fixed address, such as the favicon. After editing `art/favicon.svg`, re-export it with `inkscape art/favicon.svg --export-type=png --export-filename=public/favicon.png -w 64 -h 64`.
 - **TypeScript projects**: `tsconfig.json` only references `tsconfig.app.json` (browser, `src/`, extends `@vue/tsconfig/tsconfig.dom.json`), `tsconfig.node.json` (`vite.config.ts` and `vitest.config.ts`, extends `@tsconfig/node24`) and `tsconfig.vitest.json` (`tests/` with the `src/` files they import, extends `tsconfig.app.json`). An option the bases don't already cover must be set in the app and node configs (the vitest config inherits the app's).
 - **Deploy**: `npm run deploy` runs `npm run verify` (which builds into `dist/`, git-ignored), stopping if any check fails, then `firebase deploy --only hosting` (project `atomic-prototype`, served at https://atomic-prototype.web.app; a deploy replaces whatever prototype is live there); `npm run deploy -- -f` skips the checks and runs only `npm run build` before deploying. `firebase.json` rewrites every path to `/index.html` for history-mode routing.
+- **Rejected ideas**: Before proposing a design idea or option, read `docs/rejection.md`. Don't propose a logged idea again unless something new defeats the reason it was cut; then name the entry and the new fact. When the user turns down or passes over a design idea (a design option they didn't pick counts; workflow choices such as commits or deploys don't), log it there in the same turn: the idea, the date, why it was cut and what was chosen instead. Postponed ideas go in the "Future" section of `docs/specs.md` instead.
+- **Lessons**: Before writing or reviewing code, read `docs/lessons.md` and follow its rules. After fixing any bug, whoever found it (the user, a test, or a review once its finding is confirmed), or catching a slip against a decision or a project rule, add a general rule there in the same change, with one line on what broke and one on what now guards it. If an existing rule already covers it, sharpen that rule and add the date instead. Say so in the report.
 - **Doc maintenance**: After changes, check whether `AGENTS.md` needs updating. Fix every line your change makes untrue, mentions of a file it renames or removes included, in the same change and without asking.
 
 ## TypeScript

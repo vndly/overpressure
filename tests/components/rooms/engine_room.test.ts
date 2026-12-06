@@ -3,6 +3,7 @@ import {reactive} from 'vue'
 import {mount} from '@vue/test-utils'
 import HoldButton from '@/components/controls/hold_button.vue'
 import ValveWheel from '@/components/controls/valve_wheel.vue'
+import WirePuzzle from '@/components/controls/wire_puzzle.vue'
 import EngineRoom from '@/components/rooms/engine_room.vue'
 import {ROOMS_BOW_TO_STERN, type RoomId} from '@/game/catalog'
 import {KESTREL_TRENCH} from '@/game/kestrel_trench_layout'
@@ -162,25 +163,81 @@ describe('EngineRoom', () => {
     expect(wrapper.find('[aria-label="Stopped, off"]').exists()).toBe(true)
   })
 
-  it('should read zero on every gauge while the engine gauges have no power', async () => {
+  it.each([
+    [
+      'reactorGauges',
+      'Reactor',
+      ['Power'],
+    ],
+    [
+      'steamGauges',
+      'Steam',
+      ['Steam pressure'],
+    ],
+    [
+      'fuelGauges',
+      'Fuel',
+      ['Fuel'],
+    ],
+    [
+      'batteryGauges',
+      'Battery',
+      [
+        'Charge',
+        'Load',
+      ],
+    ],
+  ] as const)('should read zero only on the %s panel\'s gauges while its breaker is tripped', async (system, panel, labels) => {
     const mission = reactiveMission()
     const wrapper = mountRoom(mission)
-    expect(dialReading(wrapper, 'Fuel')).toBe(mission.balance.fuelStart)
-
-    mission.breakers.tripped.push({
-      system: 'engineGauges',
-      puzzleSeed: 1,
-    })
-    await wrapper.vm.$nextTick()
-
-    for (const label of [
+    const allLabels = [
       'Power',
       'Steam pressure',
       'Fuel',
       'Charge',
       'Load',
+    ]
+    const before = new Map(allLabels.map((label) => [
+      label,
+      dialReading(wrapper, label),
+    ]))
+
+    mission.breakers.tripped.push({
+      system: system,
+      puzzleSeed: 1,
+    })
+    await wrapper.vm.$nextTick()
+
+    for (const label of allLabels) {
+      expect(dialReading(wrapper, label)).toBe((labels as readonly string[]).includes(label) ? 0 : before.get(label))
+    }
+    expect(wrapper.get(`section[aria-label="${panel}"]`).findComponent(WirePuzzle).exists()).toBe(true)
+  })
+
+  it('should keep the hand valves and the burn button usable while their panel\'s breaker is tripped', async () => {
+    const mission = reactiveMission()
+    const wrapper = mountRoom(mission)
+
+    for (const system of [
+      'reactorGauges',
+      'steamGauges',
+      'fuelGauges',
+    ] as const) {
+      mission.breakers.tripped.push({
+        system: system,
+        puzzleSeed: 1,
+      })
+    }
+    await wrapper.vm.$nextTick()
+
+    for (const panel of [
+      'Reactor',
+      'Steam',
+      'Fuel',
     ]) {
-      expect(dialReading(wrapper, label)).toBe(0)
+      const section = wrapper.get(`section[aria-label="${panel}"]`)
+      expect(section.get('.station-panel-body').attributes('inert')).toBeUndefined()
+      expect(section.find('.station-panel-foot').findComponent(WirePuzzle).exists()).toBe(true)
     }
   })
 })

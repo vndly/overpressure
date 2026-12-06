@@ -126,17 +126,9 @@ describe('MiningRoom', () => {
     run(mission, mission.extractTime('methane') + 0.1)
     await wrapper.vm.$nextTick()
 
-    const worth = RESOURCE_BALANCE.methane.value
     expect(mission.cargo.units.methane).toBe(1)
     expect(wrapper.findAllComponents(HoldButton)).toHaveLength(1)
-    expect(manifestRow(wrapper, 'Methane ice')).toEqual([
-      '1',
-      `$${worth}`,
-    ])
-    expect(manifestRow(wrapper, 'Total')).toEqual([
-      '',
-      `$${worth}`,
-    ])
+    expect(manifestRow(wrapper, 'Methane ice')).toEqual([`${RESOURCE_BALANCE.methane.mass} t`])
   })
 
   it('should block the arm and say why while the boat is moving too fast', async () => {
@@ -198,24 +190,21 @@ describe('MiningRoom', () => {
     expect(armNotes(wrapper)[0]).toBe('No power: the battery is flat')
   })
 
-  it('should list every resource in the hold with what it is worth', () => {
+  it('should list every resource in the hold with its weight in tonnes, and no money or total', () => {
     const mission = reactiveMission()
     mission.cargo.units.gold = 2
     mission.cargo.units.cobalt = 1
     const wrapper = mountRoom(mission)
 
-    expect(manifestRow(wrapper, 'Methane ice')).toEqual([
-      '0',
-      '$0',
+    expect(wrapper.findAll('.mining-manifest thead th').map((cell) => cell.text())).toEqual([
+      'Resource',
+      'Weight',
     ])
-    expect(manifestRow(wrapper, 'Gold')).toEqual([
-      '2',
-      `$${2 * RESOURCE_BALANCE.gold.value}`,
-    ])
-    expect(manifestRow(wrapper, 'Total')).toEqual([
-      '',
-      `$${2 * RESOURCE_BALANCE.gold.value + RESOURCE_BALANCE.cobalt.value}`,
-    ])
+    expect(manifestRow(wrapper, 'Methane ice')).toEqual(['0 t'])
+    expect(manifestRow(wrapper, 'Gold')).toEqual([`${2 * RESOURCE_BALANCE.gold.mass} t`])
+    expect(manifestRow(wrapper, 'Cobalt')).toEqual([`${RESOURCE_BALANCE.cobalt.mass} t`])
+    expect(wrapper.find('.mining-manifest tfoot').exists()).toBe(false)
+    expect(wrapper.get('.mining-manifest').text()).not.toContain('$')
     expect(Number(wrapper.get('[role="meter"][aria-label="Load"]').attributes('aria-valuenow'))).toBe(mission.cargo.mass)
   })
 })

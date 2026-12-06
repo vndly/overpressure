@@ -1,7 +1,8 @@
 import {describe, it, expect} from 'vitest'
 import {reactive} from 'vue'
 import {mount} from '@vue/test-utils'
-import PumpHandle from '@/components/controls/pump_handle.vue'
+import HoldButton from '@/components/controls/hold_button.vue'
+import WirePuzzle from '@/components/controls/wire_puzzle.vue'
 import DamageControl from '@/components/rooms/damage_control.vue'
 import {ROOMS_BOW_TO_STERN, type RoomId, type SystemId} from '@/game/catalog'
 import {KESTREL_TRENCH} from '@/game/kestrel_trench_layout'
@@ -51,6 +52,25 @@ function mountRoom(mission: Mission) {
       mission: mission,
     },
   })
+}
+
+/**
+ * Runs a mission for a while.
+ * @param mission The mission.
+ * @param seconds How long.
+ */
+function run(mission: Mission, seconds: number): void {
+  for (let time = 0; time < seconds; time += Mission.STEP_SECONDS) {
+    mission.step(Mission.STEP_SECONDS)
+  }
+}
+
+/**
+ * The bilge pump's push button.
+ * @param wrapper The mounted room.
+ */
+function pumpButton(wrapper: ReturnType<typeof mountRoom>) {
+  return wrapper.get('section[aria-label="Bilge pump"]').getComponent(HoldButton)
 }
 
 /**
@@ -129,33 +149,63 @@ describe('DamageControl', () => {
     expect(rackButton(wrapper, 'Take the welder').exists()).toBe(true)
   })
 
-  it('should pump water out of the bilge with each stroke of the handle', async () => {
+  it('should pump the bilge for one press of the button, then go dark until it is let go and pressed again', async () => {
     const mission = reactiveMission()
     placePlayer(mission, 'damage')
     mission.hull.flood = 50
     const wrapper = mountRoom(mission)
 
-    wrapper.getComponent(PumpHandle).vm.$emit('stroke', 1)
+    pumpButton(wrapper).vm.$emit('hold-start')
+    await wrapper.vm.$nextTick()
+    expect(pumpButton(wrapper).props('lit')).toBe(true)
+
+    run(mission, mission.balance.bilgePressSeconds + 0.5)
     await wrapper.vm.$nextTick()
 
-    expect(mission.hull.flood).toBeCloseTo(50 - mission.balance.pumpPerStroke)
+    expect(mission.hull.flood).toBeCloseTo(50 - mission.balance.pumpPerPress, 0)
+    expect(pumpButton(wrapper).props('lit')).toBe(false)
     expect(Number(wrapper.get('[role="meter"][aria-label="Flooding"]').attributes('aria-valuenow'))).toBeCloseTo(mission.hull.flood)
+
+    pumpButton(wrapper).vm.$emit('hold-end')
+    pumpButton(wrapper).vm.$emit('hold-start')
+    await wrapper.vm.$nextTick()
+    expect(pumpButton(wrapper).props('lit')).toBe(true)
   })
 
-  it('should jam the pump and darken it while its breaker is tripped', async () => {
+  it('should jam the pump, darken it and offer the wires over it while its breaker is tripped', async () => {
     const mission = reactiveMission()
     placePlayer(mission, 'damage')
     mission.hull.flood = 50
     const wrapper = mountRoom(mission)
-    expect(wrapper.getComponent(PumpHandle).props('disabled')).toBe(false)
+    expect(pumpButton(wrapper).props('disabled')).toBe(false)
 
     trip(mission, 'bilgePump')
     await wrapper.vm.$nextTick()
-    wrapper.getComponent(PumpHandle).vm.$emit('stroke', 1)
+    pumpButton(wrapper).vm.$emit('hold-start')
+    run(mission, 0.5)
+    await wrapper.vm.$nextTick()
 
-    expect(wrapper.getComponent(PumpHandle).props('disabled')).toBe(true)
-    expect(wrapper.get('section[aria-label="Bilge pump"]').text()).toContain('No power')
-    expect(mission.hull.flood).toBe(50)
+    const panel = wrapper.get('section[aria-label="Bilge pump"]')
+    expect(pumpButton(wrapper).props('disabled')).toBe(true)
+    expect(panel.text()).toContain('No power')
+    expect(panel.get('.station-panel-body').attributes('inert')).toBeDefined()
+    expect(panel.find('.station-panel-cover').findComponent(WirePuzzle).exists()).toBe(true)
+    expect(mission.hull.flood).toBeGreaterThanOrEqual(50)
+  })
+
+  it('should keep the tool rack usable, with the welder\'s wires under it, while the welder breaker is tripped', async () => {
+    const mission = reactiveMission()
+    placePlayer(mission, 'damage')
+    const wrapper = mountRoom(mission)
+
+    trip(mission, 'welder')
+    await wrapper.vm.$nextTick()
+
+    const rack = wrapper.get('section[aria-label="Tool rack"]')
+    expect(rack.find('[aria-label="Welder breaker, tripped"]').exists()).toBe(true)
+    expect(rack.find('.station-panel-foot').findComponent(WirePuzzle).exists()).toBe(true)
+    await rackButton(wrapper, 'Take the extinguisher').trigger('click')
+    expect(mission.crew.tools).toEqual(['extinguisher'])
   })
 
   it('should light each room\'s fire, leak and breaker lamps on the board', async () => {
@@ -189,24 +239,24 @@ describe('DamageControl', () => {
     ])
   })
 
-  it('should list the rooms stern first, as the board draws the boat', () => {
+  it('should list the rooms bow first, as the board and the room strip draw the boat', () => {
     const wrapper = mountRoom(reactiveMission())
 
     expect(wrapper.findAll('.damage-board-room > .damage-board-name').map((plate) => plate.text())).toEqual([
-      'Engine room',
-      'Maintenance',
-      'Damage control',
-      'Mining room',
       'Control room',
       'Pilot station',
+      'Engine room',
+      'Maintenance',
+      'Mining room',
+      'Damage control',
     ])
     expect(wrapper.findAll('.damage-board-room > .damage-board-short').map((plate) => plate.text())).toEqual([
-      'Engine',
-      'Maint.',
-      'Damage',
-      'Mining',
       'Control',
       'Pilot',
+      'Engine',
+      'Maint.',
+      'Mining',
+      'Damage',
     ])
   })
 

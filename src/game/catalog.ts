@@ -1,6 +1,6 @@
 /**
- * The submarine's fixed vocabulary: its rooms from bow to stern, the systems wired to each room's
- * breaker box, the tools on the damage control rack and the resources found on the seabed.
+ * The submarine's fixed vocabulary: its rooms from bow to stern, the systems behind a breaker and the
+ * room each is reset in, the tools on the damage control rack and the resources found on the seabed.
  */
 
 /** A compartment of the submarine */
@@ -8,12 +8,12 @@ export type RoomId = 'pilot' | 'control' | 'mining' | 'damage' | 'maintenance' |
 
 /** Rooms from bow to stern; walking time grows with the distance between two rooms in this list */
 export const ROOMS_BOW_TO_STERN: readonly RoomId[] = [
-  'pilot',
   'control',
+  'pilot',
+  'engine',
+  'maintenance',
   'mining',
   'damage',
-  'maintenance',
-  'engine',
 ]
 
 /** What each room is called on screen */
@@ -59,9 +59,12 @@ export type SystemId =
   | 'bilgePump'
   | 'oxygenGenerator'
   | 'hydraulicPump'
-  | 'engineGauges'
+  | 'reactorGauges'
+  | 'steamGauges'
+  | 'fuelGauges'
+  | 'batteryGauges'
 
-/** Every system, in the order breaker boxes list them */
+/** Every system, in the order the dev drawer lists them */
 export const SYSTEMS: readonly SystemId[] = [
   'chart',
   'sonar',
@@ -74,10 +77,13 @@ export const SYSTEMS: readonly SystemId[] = [
   'bilgePump',
   'oxygenGenerator',
   'hydraulicPump',
-  'engineGauges',
+  'reactorGauges',
+  'steamGauges',
+  'fuelGauges',
+  'batteryGauges',
 ]
 
-/** The room whose breaker box holds each system's breaker */
+/** The room where each system's breaker is reset, on that system's panel */
 export const SYSTEM_ROOMS: Record<SystemId, RoomId> = {
   chart: 'control',
   sonar: 'control',
@@ -90,7 +96,10 @@ export const SYSTEM_ROOMS: Record<SystemId, RoomId> = {
   bilgePump: 'damage',
   oxygenGenerator: 'maintenance',
   hydraulicPump: 'maintenance',
-  engineGauges: 'engine',
+  reactorGauges: 'engine',
+  steamGauges: 'engine',
+  fuelGauges: 'engine',
+  batteryGauges: 'engine',
 }
 
 /** What each system is called on breaker labels and alarms */
@@ -106,7 +115,10 @@ export const SYSTEM_NAMES: Record<SystemId, string> = {
   bilgePump: 'Bilge pump',
   oxygenGenerator: 'Oxygen generator',
   hydraulicPump: 'Hydraulic pump',
-  engineGauges: 'Engine gauges',
+  reactorGauges: 'Reactor gauge',
+  steamGauges: 'Steam gauge',
+  fuelGauges: 'Fuel gauge',
+  batteryGauges: 'Battery gauges',
 }
 
 /** A hand tool kept on the damage control rack */

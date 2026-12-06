@@ -143,41 +143,42 @@ describe('GameScreen', () => {
   it.each([
     [
       '1',
-      'the engine room',
-    ],
-    [
-      '2',
-      'maintenance',
+      'the control room',
     ],
     [
       '3',
-      'damage control',
+      'the engine room',
     ],
     [
       '4',
-      'the mining room',
+      'maintenance',
     ],
     [
       '5',
-      'the control room',
+      'the mining room',
     ],
-  ])('should start walking when %s is pressed, saying it walks to %s', async (key, room) => {
+    [
+      '6',
+      'damage control',
+    ],
+  ])('should start walking when %s is pressed, saying only that it walks to %s', async (key, room) => {
     const wrapper = await openMission()
 
     await press(key)
 
     expect(wrapper.findComponent(PilotStation).exists()).toBe(false)
     expect(wrapper.get('.game-corridor-plate').text()).toBe(`Walking to ${room}`)
+    expect(wrapper.get('.game-corridor').findAll('*')).toHaveLength(1)
   })
 
-  it('should show the room once the walk there is over, and walk back to the helm with 6', async () => {
+  it('should show the room once the walk there is over, and walk back to the helm with 2', async () => {
     const wrapper = await openMission()
 
-    await press('2')
+    await press('4')
     await wait(3500)
     expect(wrapper.findComponent(MaintenanceRoom).exists()).toBe(true)
 
-    await press('6')
+    await press('2')
     expect(wrapper.get('.game-corridor-plate').text()).toBe('Walking to the pilot station')
     await wait(3500)
     expect(wrapper.findComponent(PilotStation).exists()).toBe(true)
@@ -294,6 +295,22 @@ describe('GameScreen', () => {
     expect(button(wrapper, 'Sound on').exists()).toBe(true)
   })
 
+  it('should open the dev drawer with ` or the strip on the dev server, and close it again', async () => {
+    const wrapper = await openMission()
+
+    // The drawer's code loads on first use, which takes real time
+    await press('`')
+    await vi.waitFor(() => {
+      expect(wrapper.find('.dev-panel').exists()).toBe(true)
+    })
+
+    await button(wrapper, 'Close').trigger('click')
+    expect(wrapper.find('.dev-panel').exists()).toBe(false)
+
+    await button(wrapper, 'Dev').trigger('click')
+    expect(wrapper.find('.dev-panel').exists()).toBe(true)
+  })
+
   it('should show the report once the boat is lost, and no longer pause', async () => {
     const wrapper = await openMission()
 
@@ -383,5 +400,20 @@ describe('GameScreen', () => {
     expect(wrapper.findComponent(MissionReport).exists()).toBe(true)
     expect(wrapper.get('header.room-strip').attributes('inert')).toBeDefined()
     expect(wrapper.get('main.game-room').attributes('inert')).toBeDefined()
+  })
+
+  it('should close the Paused dialog when the mission ends while paused, leaving the report alone', async () => {
+    const wrapper = await openMission()
+
+    await press('p')
+    missionOf(wrapper).end({
+      kind: 'lost',
+      cause: 'hull',
+    })
+    await flushPromises()
+
+    expect(wrapper.findComponent(MissionReport).exists()).toBe(true)
+    expect(wrapper.find('#game-paused-title').exists()).toBe(false)
+    expect(wrapper.findAll('[role="dialog"]')).toHaveLength(1)
   })
 })

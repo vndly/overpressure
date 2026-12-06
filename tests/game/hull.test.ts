@@ -56,12 +56,12 @@ describe('Hull', () => {
   })
 
   describe('pump', () => {
-    it('should lower the flood level by stroke, never below 0', () => {
+    it('should lower the flood level by press, never below 0', () => {
       const hull = new Hull(balance)
       hull.flood = 20
 
       hull.pump(1)
-      expect(hull.flood).toBe(20 - balance.pumpPerStroke)
+      expect(hull.flood).toBe(20 - balance.pumpPerPress)
 
       hull.pump(100)
       expect(hull.flood).toBe(0)

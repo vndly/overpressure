@@ -2,9 +2,8 @@
 <script setup lang="ts">
 import AnalogDial from '@/components/controls/analog_dial.vue'
 import HoldButton from '@/components/controls/hold_button.vue'
-import BreakerPanel from '@/components/rooms/breaker_panel.vue'
 import RoomHazards from '@/components/rooms/room_hazards.vue'
-import StationPanel from '@/components/rooms/station_panel.vue'
+import SystemPanel from '@/components/rooms/system_panel.vue'
 import type {HeldAction, Mission} from '@/game/mission'
 
 defineProps<{
@@ -22,7 +21,13 @@ const HYDRAULICS: HeldAction = {
 <template>
   <div class="room maintenance-room">
     <RoomHazards :mission="mission" room="maintenance" class="room-hazards-area" />
-    <StationPanel title="Oxygen generator" class="maintenance-oxygen" :dark="!mission.isPowered('oxygenGenerator')">
+    <SystemPanel
+      :mission="mission"
+      system="oxygenGenerator"
+      title="Oxygen generator"
+      class="maintenance-oxygen"
+      :dark="!mission.isPowered('oxygenGenerator')"
+    >
       <div class="maintenance-pair">
         <AnalogDial
           :value="mission.oxygen.level"
@@ -45,8 +50,14 @@ const HYDRAULICS: HeldAction = {
       <p class="room-note">
         Draw {{ mission.oxygen.generatorDraw.toFixed(1) }} a second
       </p>
-    </StationPanel>
-    <StationPanel title="Hydraulic pump" class="maintenance-hydraulics" :dark="!mission.isPowered('hydraulicPump')">
+    </SystemPanel>
+    <SystemPanel
+      :mission="mission"
+      system="hydraulicPump"
+      title="Hydraulic pump"
+      class="maintenance-hydraulics"
+      :dark="!mission.isPowered('hydraulicPump')"
+    >
       <div class="maintenance-pair">
         <AnalogDial
           :value="mission.hydraulics.pressure"
@@ -66,17 +77,16 @@ const HYDRAULICS: HeldAction = {
           />
         </div>
       </div>
-    </StationPanel>
-    <BreakerPanel :mission="mission" room="maintenance" class="room-breakers-area" />
+    </SystemPanel>
   </div>
 </template>
 
 <style scoped>
 .maintenance-room {
   grid-template-areas:
-    'hazards hazards hazards'
-    'oxygen hydraulics breakers';
-  grid-template-columns: repeat(2, minmax(20rem, 1fr)) minmax(12rem, 15rem);
+    'hazards hazards'
+    'oxygen hydraulics';
+  grid-template-columns: repeat(2, minmax(20rem, 1fr));
 }
 
 .maintenance-oxygen {
@@ -106,8 +116,7 @@ const HYDRAULICS: HeldAction = {
     grid-template-areas:
       'hazards'
       'oxygen'
-      'hydraulics'
-      'breakers';
+      'hydraulics';
     grid-template-columns: minmax(0, 1fr);
   }
 }

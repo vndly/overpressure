@@ -31,6 +31,7 @@ export type HeldAction =
   | {kind: 'oxygen'}
   | {kind: 'hydraulics'}
   | {kind: 'burn'}
+  | {kind: 'pump'}
   | {kind: 'weld',
     leakId: number}
   | {kind: 'extinguish',
@@ -84,9 +85,13 @@ export type EmergencyKind =
   | 'fuel'
   | 'battery'
 
+/** How bad an emergency is: a gauge in its warning zone, or something broken right now */
+export type EmergencySeverity = 'warning' | 'critical'
+
 /** A problem waiting for the crew */
 export interface Emergency {
   kind: EmergencyKind // what kind of trouble
+  severity: EmergencySeverity // how bad it is
   room: RoomId // where it is dealt with
   message: string // what the status panel says
 }
@@ -107,8 +112,6 @@ export interface MissionOptions {
   crewSize: number // sets the balance; 1 is the most forgiving
   seed: number // drives every random event, so a mission can be replayed
 }
-
-const PUMP_LOAD_SECONDS = 0.4 // how long a pump stroke counts towards the load
 
 /**
  * Runs one mission. The screens call its actions when the player works a control and `step` on every
@@ -137,7 +140,7 @@ export class Mission {
   holding: HeldAction | null = null // what the player is holding down, if anything
   extractSeconds = 0 // work done on the deposit the arm is on
   extractDepositId: number | null = null // the deposit the arm is on
-  pumpLoadSeconds = 0 // time left in which the last pump stroke counts towards the load
+  pressSeconds = 0 // how long the current press of the bilge pump has run
   outcome: MissionOutcome | null = null // set once the mission is over
   private events: MissionEvent[] = [] // what happened since the screens last asked
   private readonly random: Random // every random roll
@@ -222,6 +225,7 @@ export class Mission {
     for (const fire of this.fireWatch.fires) {
       list.push({
         kind: 'fire',
+        severity: 'critical',
         room: fire.room,
         message: `Fire in ${ROOM_IN_SENTENCE[fire.room]}`,
       })
@@ -229,42 +233,44 @@ export class Mission {
     for (const leak of this.hull.leaks) {
       list.push({
         kind: 'leak',
+        severity: 'critical',
         room: leak.room,
         message: `Leak in ${ROOM_IN_SENTENCE[leak.room]}`,
       })
     }
     if (this.depthState === 'below') {
-      list.push(this.emergency('depth', 'pilot', 'Below the depth limit'))
+      list.push(this.emergency('depth', 'critical', 'pilot', 'Below the depth limit'))
     }
     if (this.reactor.shutdownSeconds > 0) {
-      list.push(this.emergency('shutdown', 'engine', 'Reactor shut down'))
+      list.push(this.emergency('shutdown', 'critical', 'engine', 'Reactor shut down'))
     }
     if (this.reactor.pressure >= this.balance.pressureWarning) {
-      list.push(this.emergency('pressure', 'engine', 'Steam pressure high'))
+      list.push(this.emergency('pressure', 'warning', 'engine', 'Steam pressure high'))
     }
     if (this.oxygen.level < this.balance.oxygenWarning) {
-      list.push(this.emergency('oxygen', 'maintenance', 'Oxygen low'))
+      list.push(this.emergency('oxygen', 'warning', 'maintenance', 'Oxygen low'))
     }
     if (this.hull.flood >= this.balance.floodWarning) {
-      list.push(this.emergency('flooding', 'damage', 'Flooding'))
+      list.push(this.emergency('flooding', 'warning', 'damage', 'Flooding'))
     }
     if (this.grid.blackout) {
-      list.push(this.emergency('battery', 'engine', 'Battery flat: every system is off'))
+      list.push(this.emergency('battery', 'critical', 'engine', 'Battery flat: every system is off'))
     } else if (this.grid.battery < this.balance.batteryWarning) {
-      list.push(this.emergency('battery', 'engine', 'Battery low'))
+      list.push(this.emergency('battery', 'warning', 'engine', 'Battery low'))
     }
     if (this.reactor.fuel < this.balance.fuelWarning) {
-      list.push(this.emergency('fuel', 'engine', 'Fuel low'))
+      list.push(this.emergency('fuel', 'warning', 'engine', 'Fuel low'))
     }
     if (this.hydraulics.pressure < this.balance.hydraulicsSlowBelow) {
-      list.push(this.emergency('hydraulics', 'maintenance', 'Hydraulic pressure low'))
+      list.push(this.emergency('hydraulics', 'warning', 'maintenance', 'Hydraulic pressure low'))
     }
     if (this.depthState === 'near') {
-      list.push(this.emergency('depth', 'pilot', 'Near the depth limit'))
+      list.push(this.emergency('depth', 'warning', 'pilot', 'Near the depth limit'))
     }
     for (const breaker of this.breakers.tripped) {
       list.push({
         kind: 'breaker',
+        severity: 'critical',
         room: SYSTEM_ROOMS[breaker.system],
         message: `${SYSTEM_NAMES[breaker.system]} breaker tripped`,
       })
@@ -300,6 +306,9 @@ export class Mission {
       case 'hydraulics':
         return this.roomBlocker('maintenance') ?? this.powerBlocker('hydraulicPump')
           ?? (this.hydraulics.pressure >= 100 ? 'The pressure is full' : null)
+      case 'pump':
+        return this.roomBlocker('damage') ?? this.powerBlocker('bilgePump')
+          ?? (this.hull.flood <= 0 ? 'The bilge is dry' : null)
       case 'burn':
         if (this.cargo.units.methane <= 0) {
           return 'No methane ice in the hold'
@@ -378,11 +387,13 @@ export class Mission {
 
   /**
    * Starts holding a control down; it works on every step until released, whenever nothing blocks it.
+   * A press of the bilge pump stops on its own after a while and must be let go and pressed again.
    * @param action What the control does.
    */
   hold(action: HeldAction): void {
     if (this.outcome === null) {
       this.holding = action
+      this.pressSeconds = 0
     }
   }
 
@@ -452,25 +463,6 @@ export class Mission {
     )
     this.events.push({
       kind: 'ping',
-    })
-    return true
-  }
-
-  /**
-   * Works the bilge pump in damage control. Returns false when it isn't working.
-   * @param strokes How far the handle moved, where 1 is one full stroke.
-   */
-  pumpBilge(strokes: number): boolean {
-    if (!this.canActIn('damage') || !this.isPowered('bilgePump') || strokes <= 0) {
-      return false
-    }
-    if (!this.grid.spend(strokes * this.balance.bilgeStrokeEnergy)) {
-      return false
-    }
-    this.hull.pump(strokes)
-    this.pumpLoadSeconds = PUMP_LOAD_SECONDS
-    this.events.push({
-      kind: 'pumped',
     })
     return true
   }
@@ -547,10 +539,6 @@ export class Mission {
       burst += this.balance.sonarPingEnergy / this.balance.sonarPingSeconds
       busy.push('sonar')
     }
-    if (this.pumpLoadSeconds > 0) {
-      burst += this.balance.bilgeStrokeEnergy
-      busy.push('bilgePump')
-    }
 
     if (this.reactor.step(seconds)) {
       this.events.push({
@@ -592,7 +580,6 @@ export class Mission {
     this.oxygen.step(seconds, this.fireWatch.totalSize)
     this.hydraulics.step(seconds, steering)
     this.sonar.step(seconds, this.time)
-    this.pumpLoadSeconds = Math.max(0, this.pumpLoadSeconds - seconds)
     this.checkOutcome()
   }
 
@@ -616,8 +603,20 @@ export class Mission {
         this.balance.damageBoardDraw,
       ],
       [
-        'engineGauges',
-        this.balance.engineGaugesDraw,
+        'reactorGauges',
+        this.balance.engineGaugeDraw,
+      ],
+      [
+        'steamGauges',
+        this.balance.engineGaugeDraw,
+      ],
+      [
+        'fuelGauges',
+        this.balance.engineGaugeDraw,
+      ],
+      [
+        'batteryGauges',
+        this.balance.engineGaugeDraw,
       ],
     ]
   }
@@ -632,6 +631,8 @@ export class Mission {
         return this.oxygen.generatorDraw
       case 'hydraulics':
         return this.balance.hydraulicPumpDraw
+      case 'pump':
+        return this.balance.bilgePressEnergy / this.balance.bilgePressSeconds
       case 'weld':
         return this.balance.welderDraw
       case 'extract':
@@ -652,6 +653,8 @@ export class Mission {
         return 'oxygenGenerator'
       case 'hydraulics':
         return 'hydraulicPump'
+      case 'pump':
+        return 'bilgePump'
       case 'weld':
         return 'welder'
       case 'extract':
@@ -674,6 +677,9 @@ export class Mission {
         return
       case 'hydraulics':
         this.hydraulics.pump(seconds)
+        return
+      case 'pump':
+        this.pump(seconds)
         return
       case 'burn':
         if (this.reactor.feed(seconds)) {
@@ -701,6 +707,25 @@ export class Mission {
         return
       case 'extract':
         this.extract(action.depositId, seconds)
+    }
+  }
+
+  /**
+   * Runs the current press of the bilge pump for one step, letting go once the press has run its course.
+   * @param seconds The length of the step.
+   */
+  private pump(seconds: number): void {
+    const pressLength = this.balance.bilgePressSeconds
+    if (this.pressSeconds === 0) {
+      this.events.push({
+        kind: 'pumped',
+      })
+    }
+    const run = Math.min(seconds, pressLength - this.pressSeconds)
+    this.hull.pump(run / pressLength)
+    this.pressSeconds += run
+    if (this.pressSeconds >= pressLength) {
+      this.holding = null
     }
   }
 
@@ -779,22 +804,29 @@ export class Mission {
         continue
       }
       mine.detonated = true
-      const room = Mission.roomAt(Math.max(-SubmarineBody.HALF_LENGTH, Math.min(SubmarineBody.HALF_LENGTH, dx)))
-      this.hull.damage(this.balance.mineHullDamage)
-      this.events.push({
-        kind: 'mine',
-        room: room,
-      })
-      for (let i = 0; i < Math.round(this.balance.mineLeaks); i++) {
-        this.openLeak(room)
-      }
-      this.startFire(room)
-      this.tripBreakersIn(room, Math.round(this.balance.mineBreakers))
+      this.mineBlast(Mission.roomAt(Math.max(-SubmarineBody.HALF_LENGTH, Math.min(SubmarineBody.HALF_LENGTH, dx))))
       // The blast shoves the boat away from the mine
       const distance = Math.hypot(dx, dy) || 1
       this.body.velocityX -= (dx / distance) * 1.5
       this.body.velocityY -= (dy / distance) * 1.5
     }
+  }
+
+  /**
+   * Applies a mine's blast against one room: hull damage, leaks, a fire and tripped breakers there.
+   * @param room The room nearest the mine.
+   */
+  mineBlast(room: RoomId): void {
+    this.hull.damage(this.balance.mineHullDamage)
+    this.events.push({
+      kind: 'mine',
+      room: room,
+    })
+    for (let i = 0; i < Math.round(this.balance.mineLeaks); i++) {
+      this.openLeak(room)
+    }
+    this.startFire(room)
+    this.tripBreakersIn(room, Math.round(this.balance.mineBreakers))
   }
 
   /**
@@ -816,7 +848,17 @@ export class Mission {
         money: this.cargo.value,
       }
     }
-    if (outcome === null) {
+    if (outcome !== null) {
+      this.end(outcome)
+    }
+  }
+
+  /**
+   * Ends the mission with an outcome and reports it; a mission already over keeps its outcome.
+   * @param outcome How it ended.
+   */
+  end(outcome: MissionOutcome): void {
+    if (this.outcome !== null) {
       return
     }
     this.outcome = outcome
@@ -831,7 +873,7 @@ export class Mission {
    * Trips a breaker and reports it.
    * @param system The system cut off.
    */
-  private tripBreaker(system: SystemId): void {
+  tripBreaker(system: SystemId): void {
     if (this.breakers.trip(system, this.random)) {
       this.events.push({
         kind: 'breaker',
@@ -859,7 +901,7 @@ export class Mission {
    * Opens a leak and reports it.
    * @param room Where the water comes in.
    */
-  private openLeak(room: RoomId): void {
+  openLeak(room: RoomId): void {
     this.hull.openLeak(room)
     this.events.push({
       kind: 'leak',
@@ -871,7 +913,7 @@ export class Mission {
    * Starts or feeds a fire and reports it.
    * @param room Where it burns.
    */
-  private startFire(room: RoomId): void {
+  startFire(room: RoomId): void {
     this.fireWatch.ignite(room)
     this.events.push({
       kind: 'fire',
@@ -917,12 +959,14 @@ export class Mission {
   /**
    * An emergency that isn't tied to one leak, fire or breaker.
    * @param kind The kind of trouble.
+   * @param severity How bad it is.
    * @param room Where it is dealt with.
    * @param message What the status panel says.
    */
-  private emergency(kind: EmergencyKind, room: RoomId, message: string): Emergency {
+  private emergency(kind: EmergencyKind, severity: EmergencySeverity, room: RoomId, message: string): Emergency {
     return {
       kind: kind,
+      severity: severity,
       room: room,
       message: message,
     }

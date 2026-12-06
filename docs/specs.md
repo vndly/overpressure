@@ -29,13 +29,15 @@
 
 # Rooms
 
-From bow to stern: pilot station, control room, mining room, damage control, maintenance, engine room. Walking takes time for each room crossed.
+From bow to stern: control room, pilot station, engine room, maintenance, mining room, damage control. Walking takes time for each room crossed.
+
+Each panel of a powered system has its breaker lamp beside its name. A tripped breaker is reset by matching its wires on that panel: over its dead controls, or under controls that still work by hand without power (the helm's levers, the engine room's valves and burn button, the tool rack).
 
 ## Control room
 
 - Navigator: sees the full map, the destination but not live obstacles. The chart shows charted rock, the resource zones, the depth limit and the dock; the submarine's plotted position and track need the chart's power
-- Sonar: sends a ping that shows obstacles, resources and mines. Each ping costs about 5% of the battery, reaches a set distance around the submarine and can't be used again for 4 seconds. Results fade after about 4 seconds, so the navigator has to read them and call them out to the pilot fast
-- Panel: sees indicators for all systems at once. Sees all the current emergencies that need to be handled. Uses constant energy
+- Sonar: sends a ping that shows obstacles, resources and mines. The ping button's rim lights green while a ping is ready. Each ping costs about 5% of the battery, reaches a set distance around the submarine and can't be used again for 4 seconds. Results fade after about 4 seconds, so the navigator has to read them and call them out to the pilot fast
+- Panel: sees indicators for all systems at once. Sees all the current emergencies that need to be handled. Each alarm has a lamp: green when all is well, amber for a gauge in its warning zone, flashing red when something is broken (fire, leak, tripped breaker, reactor shut down, below the depth limit, flat battery). Uses constant energy
 
 ## Pilot station
 
@@ -48,6 +50,7 @@ From bow to stern: pilot station, control room, mining room, damage control, mai
 - Steam: high power builds steam pressure (heat and steam are one gauge). Releasing pressure is done by hand by turning the vent valve (doesn't use energy). If nobody vents it, a pipe bursts: the reactor shuts down for a few seconds, and the engine room catches fire and starts leaking
 - Fuel: feed methane ice from the hold into the reactor
 - Battery: the charge and the load, with the load's red zone where breakers trip
+- The gauges of each of the four panels (reactor, steam, fuel, battery) have their own breaker
 
 ## Maintenance room
 
@@ -63,9 +66,9 @@ From bow to stern: pilot station, control room, mining room, damage control, mai
 - Damage board: shows the fires, leaks and tripped breakers in every room
 - Tool rack: the welder and the extinguisher are kept here and carried to where they're needed
 - Repair leaks by welding where the leak is. Uses energy only when used (hold to weld)
-- Pump water out. Flood water counts as weight like cargo does, so leaks slow the sub too. Uses energy only when used (drag up and down to pump)
+- Pump water out. Flood water counts as weight like cargo does, so leaks slow the sub too. Uses energy only when used (each press of the pump button pumps for about a second, then it must be let go and pressed again)
 - Put out fires where they burn. Active fires consume more oxygen (hold to put out fire)
-- Reset breakers (wire matching) at the breaker box of the breaker's room
+- Reset breakers (wire matching) on the panel of the system that tripped, in its room
 
 ## Depth
 

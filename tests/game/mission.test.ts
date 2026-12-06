@@ -342,16 +342,76 @@ describe('Mission', () => {
     })
   })
 
-  describe('pumpBilge', () => {
-    it('should pump water out for energy, from damage control only', () => {
+  describe('bilge pump', () => {
+    const PUMP = {
+      kind: 'pump',
+    } as const
+
+    it('should pump only from damage control, with power, while there is water', () => {
       const mission = testMission()
       mission.hull.flood = 30
 
-      expect(mission.pumpBilge(1)).toBe(false)
-
+      expect(mission.blocker(PUMP)).toBe('Only from damage control')
       walk(mission, 'damage')
-      expect(mission.pumpBilge(1)).toBe(true)
-      expect(mission.hull.flood).toBe(30 - mission.balance.pumpPerStroke)
+      expect(mission.blocker(PUMP)).toBeNull()
+      mission.hull.flood = 0
+      expect(mission.blocker(PUMP)).toBe('The bilge is dry')
+      mission.hull.flood = 30
+      mission.tripBreaker('bilgePump')
+      expect(mission.blocker(PUMP)).toBe('Bilge pump breaker tripped')
+    })
+
+    it('should pump one press worth for a press, then stop until pressed again', () => {
+      const mission = testMission()
+      walk(mission, 'damage')
+      mission.takeEvents()
+      mission.hull.flood = 30
+
+      mission.hold(PUMP)
+      run(mission, mission.balance.bilgePressSeconds * 2)
+
+      expect(mission.hull.flood).toBeCloseTo(30 - mission.balance.pumpPerPress)
+      expect(mission.isHolding(PUMP)).toBe(false)
+      expect(mission.takeEvents().filter((event) => event.kind === 'pumped')).toHaveLength(1)
+
+      mission.hold(PUMP)
+      run(mission, mission.balance.bilgePressSeconds * 2)
+
+      expect(mission.hull.flood).toBeCloseTo(30 - mission.balance.pumpPerPress * 2)
+    })
+
+    it('should stop the press when let go early', () => {
+      const mission = testMission()
+      walk(mission, 'damage')
+      mission.hull.flood = 30
+
+      mission.hold(PUMP)
+      run(mission, mission.balance.bilgePressSeconds / 2)
+      mission.release()
+      run(mission, mission.balance.bilgePressSeconds)
+
+      expect(mission.hull.flood).toBeCloseTo(30 - mission.balance.pumpPerPress / 2, 0)
+      expect(mission.hull.flood).toBeGreaterThan(30 - mission.balance.pumpPerPress)
+    })
+
+    it('should draw energy from the battery while it pumps', () => {
+      const idle = testMission()
+      const pumping = testMission()
+      walk(idle, 'damage')
+      walk(pumping, 'damage')
+      for (const mission of [
+        idle,
+        pumping,
+      ]) {
+        mission.hull.flood = 30
+        mission.grid.battery = 50
+      }
+
+      pumping.hold(PUMP)
+      run(idle, pumping.balance.bilgePressSeconds * 2)
+      run(pumping, pumping.balance.bilgePressSeconds * 2)
+
+      expect(idle.grid.battery - pumping.grid.battery).toBeCloseTo(pumping.balance.bilgePressEnergy, 0)
     })
   })
 
@@ -378,8 +438,8 @@ describe('Mission', () => {
 
       expect(mine.detonated).toBe(true)
       expect(mission.hull.strength).toBe(100 - mission.balance.mineHullDamage)
-      expect(mission.hull.leaks[0]?.room).toBe('pilot')
-      expect(mission.fireWatch.fires[0]?.room).toBe('pilot')
+      expect(mission.hull.leaks[0]?.room).toBe('control')
+      expect(mission.fireWatch.fires[0]?.room).toBe('control')
       expect(mission.takeEvents().some((event) => event.kind === 'mine')).toBe(true)
     })
 
@@ -468,6 +528,119 @@ describe('Mission', () => {
     })
   })
 
+  describe('end', () => {
+    it('should end the mission with the given outcome and report it', () => {
+      const mission = testMission()
+      mission.hold({
+        kind: 'oxygen',
+      })
+
+      mission.end({
+        kind: 'lost',
+        cause: 'flooded',
+      })
+
+      expect(mission.outcome).toEqual({
+        kind: 'lost',
+        cause: 'flooded',
+      })
+      expect(mission.holding).toBeNull()
+      expect(mission.takeEvents()).toEqual([
+        {
+          kind: 'ended',
+          outcome: {
+            kind: 'lost',
+            cause: 'flooded',
+          },
+        },
+      ])
+    })
+
+    it('should keep the first outcome once the mission is over', () => {
+      const mission = testMission()
+      mission.end({
+        kind: 'docked',
+        money: 10,
+      })
+      mission.takeEvents()
+
+      mission.end({
+        kind: 'lost',
+        cause: 'hull',
+      })
+
+      expect(mission.outcome).toEqual({
+        kind: 'docked',
+        money: 10,
+      })
+      expect(mission.takeEvents()).toEqual([])
+    })
+  })
+
+  describe('mineBlast', () => {
+    it('should damage the hull, open leaks, start a fire and trip a breaker in the room, leaving the boat where it is', () => {
+      const mission = testMission()
+
+      mission.mineBlast('control')
+
+      expect(mission.hull.strength).toBe(100 - mission.balance.mineHullDamage)
+      expect(mission.hull.leaks.map((leak) => leak.room)).toEqual(['control'])
+      expect(mission.fireWatch.fires.map((fire) => fire.room)).toEqual(['control'])
+      expect(mission.breakers.trippedIn('control').length).toBe(1)
+      expect(mission.body.speed).toBe(0)
+      expect(mission.takeEvents().some((event) => event.kind === 'mine' && event.room === 'control')).toBe(true)
+    })
+  })
+
+  describe('tripBreaker', () => {
+    it('should cut a system off and report the trip only once', () => {
+      const mission = testMission()
+
+      mission.tripBreaker('sonar')
+      mission.tripBreaker('sonar')
+
+      expect(mission.isPowered('sonar')).toBe(false)
+      expect(mission.takeEvents()).toEqual([
+        {
+          kind: 'breaker',
+          system: 'sonar',
+        },
+      ])
+    })
+  })
+
+  describe('openLeak', () => {
+    it('should open a leak in the room and report it', () => {
+      const mission = testMission()
+
+      mission.openLeak('mining')
+
+      expect(mission.hull.leaks.map((leak) => leak.room)).toEqual(['mining'])
+      expect(mission.takeEvents()).toEqual([
+        {
+          kind: 'leak',
+          room: 'mining',
+        },
+      ])
+    })
+  })
+
+  describe('startFire', () => {
+    it('should start a fire in the room and report it', () => {
+      const mission = testMission()
+
+      mission.startFire('engine')
+
+      expect(mission.fireWatch.fires.map((fire) => fire.room)).toEqual(['engine'])
+      expect(mission.takeEvents()).toEqual([
+        {
+          kind: 'fire',
+          room: 'engine',
+        },
+      ])
+    })
+  })
+
   describe('emergencies', () => {
     it('should list fires, leaks and tripped breakers in the rooms where they are dealt with', () => {
       const mission = testMission()
@@ -488,6 +661,36 @@ describe('Mission', () => {
         'mining',
         'control',
       ]))
+    })
+
+    it('should rate broken things critical and gauges in their warning zone a warning', () => {
+      const mission = testMission()
+      mission.fireWatch.ignite('engine')
+      mission.oxygen.level = mission.balance.oxygenWarning - 1
+      mission.grid.battery = mission.balance.batteryWarning - 1
+      mission.body.y += mission.balance.depthLimit * 2
+
+      const severities = mission.emergencies.map((emergency) => [
+        emergency.kind,
+        emergency.severity,
+      ])
+
+      expect(severities).toContainEqual([
+        'fire',
+        'critical',
+      ])
+      expect(severities).toContainEqual([
+        'depth',
+        'critical',
+      ])
+      expect(severities).toContainEqual([
+        'oxygen',
+        'warning',
+      ])
+      expect(severities).toContainEqual([
+        'battery',
+        'warning',
+      ])
     })
 
     it('should light the room strip for a solo crew only', () => {

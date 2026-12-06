@@ -5,9 +5,9 @@ import AnalogDial from '@/components/controls/analog_dial.vue'
 import HoldButton from '@/components/controls/hold_button.vue'
 import IndicatorLamp from '@/components/controls/indicator_lamp.vue'
 import MiningCamera from '@/components/displays/mining_camera.vue'
-import BreakerPanel from '@/components/rooms/breaker_panel.vue'
 import RoomHazards from '@/components/rooms/room_hazards.vue'
 import StationPanel from '@/components/rooms/station_panel.vue'
+import SystemPanel from '@/components/rooms/system_panel.vue'
 import {RESOURCE_BALANCE} from '@/game/balance'
 import {RESOURCE_NAMES, RESOURCES} from '@/game/catalog'
 import type {Deposit, HeldAction, Mission} from '@/game/mission'
@@ -47,7 +47,13 @@ const armBlocker = computed(() => {
 <template>
   <div class="room mining-room">
     <RoomHazards :mission="mission" room="mining" class="room-hazards-area" />
-    <StationPanel title="Robotic arm" class="mining-arm" :dark="!mission.isPowered('miningArm')">
+    <SystemPanel
+      :mission="mission"
+      system="miningArm"
+      title="Robotic arm"
+      class="mining-arm"
+      :dark="!mission.isPowered('miningArm')"
+    >
       <MiningCamera :mission="mission" />
       <div class="mining-status">
         <IndicatorLamp :state="mission.steady ? 'on' : 'off'" color="green" label="Steady" />
@@ -65,7 +71,7 @@ const armBlocker = computed(() => {
           <p v-if="mission.blocker(target.action) !== null" class="room-note">{{ mission.blocker(target.action) }}</p>
         </li>
       </ul>
-    </StationPanel>
+    </SystemPanel>
     <StationPanel title="Cargo hold" class="mining-cargo">
       <div class="mining-cargo-layout">
         <AnalogDial
@@ -82,37 +88,28 @@ const armBlocker = computed(() => {
           <thead>
             <tr>
               <th scope="col">Resource</th>
-              <th scope="col">Units</th>
-              <th scope="col">Worth</th>
+              <th scope="col">Weight</th>
             </tr>
           </thead>
           <tbody>
             <tr v-for="resource in RESOURCES" :key="resource">
               <th scope="row">{{ RESOURCE_NAMES[resource] }}</th>
-              <td>{{ mission.cargo.units[resource] }}</td>
-              <td>${{ mission.cargo.units[resource] * RESOURCE_BALANCE[resource].value }}</td>
+              <td>{{ mission.cargo.units[resource] * RESOURCE_BALANCE[resource].mass }} t</td>
             </tr>
           </tbody>
-          <tfoot>
-            <tr>
-              <th scope="row">Total</th>
-              <td></td>
-              <td>${{ mission.cargo.value }}</td>
-            </tr>
-          </tfoot>
         </table>
       </div>
     </StationPanel>
-    <BreakerPanel :mission="mission" room="mining" class="room-breakers-area" />
   </div>
 </template>
 
 <style scoped>
 .mining-room {
   grid-template-areas:
-    'hazards hazards hazards'
-    'arm cargo breakers';
-  grid-template-columns: minmax(28rem, 52rem) minmax(14rem, 18rem) minmax(12rem, 15rem);
+    'hazards hazards'
+    'arm cargo';
+  grid-template-columns: minmax(28rem, 52rem) minmax(14rem, 18rem);
+  justify-content: center;
 }
 
 .mining-arm {
@@ -176,12 +173,6 @@ const armBlocker = computed(() => {
   text-align: right;
 }
 
-.mining-manifest tfoot th,
-.mining-manifest tfoot td {
-  border-top: 1px solid var(--color-ink);
-  font-weight: 700;
-}
-
 .mining-cargo-layout {
   display: grid;
   gap: 0.75rem;
@@ -193,8 +184,7 @@ const armBlocker = computed(() => {
     grid-template-areas:
       'hazards'
       'arm'
-      'cargo'
-      'breakers';
+      'cargo';
     grid-template-columns: minmax(0, 1fr);
   }
 

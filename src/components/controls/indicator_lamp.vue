@@ -12,8 +12,12 @@ const props = withDefaults(defineProps<{
   state: LampState // dark, lit, or flashing; with reduced motion a flashing lamp shows steadily lit
   color: LampColor // the glass's colour when lit
   label?: string // engraved on a plate beside the lamp and read out to assistive technology
+  bare?: boolean // true leaves out the plate, so the label is only read out
+  reading?: string // read out in place of the lamp's state, for a lamp whose colour carries the meaning
 }>(), {
   label: '',
+  bare: false,
+  reading: '',
 })
 
 // The design token for each glass colour
@@ -39,8 +43,8 @@ const stateNames: Record<LampState, string> = {
   blink: 'flashing',
 }
 
-/** What assistive technology reads: the lamp's name, then its state */
-const accessibleName = computed(() => `${props.label || `${colorNames[props.color]} lamp`}, ${stateNames[props.state]}`)
+/** What assistive technology reads: the lamp's name, then its state or reading */
+const accessibleName = computed(() => `${props.label || `${colorNames[props.color]} lamp`}, ${props.reading || stateNames[props.state]}`)
 
 /** Hands the glass colour to the drawing */
 const lightStyle = computed(() => ({
@@ -65,7 +69,7 @@ const lightStyle = computed(() => ({
       </g>
       <ellipse class="indicator-lamp-glint" cx="15" cy="14" rx="4.5" ry="2.75" transform="rotate(-40 15 14)" />
     </svg>
-    <span v-if="label" class="label-plate" aria-hidden="true">{{ label }}</span>
+    <span v-if="label && !bare" class="label-plate" aria-hidden="true">{{ label }}</span>
   </div>
 </template>
 

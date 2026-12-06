@@ -1,14 +1,13 @@
-<!-- The control room: the navigator's chart, the sonar scope and the status panel with every gauge and alarm -->
+<!-- The control room: the navigator's chart, the sonar scope and the status panel with every gauge and alarm lamp -->
 <script setup lang="ts">
 import {computed} from 'vue'
 import AnalogDial from '@/components/controls/analog_dial.vue'
 import IndicatorLamp from '@/components/controls/indicator_lamp.vue'
 import ChartTable from '@/components/displays/chart_table.vue'
 import SonarScope from '@/components/displays/sonar_scope.vue'
-import BreakerPanel from '@/components/rooms/breaker_panel.vue'
 import RoomHazards from '@/components/rooms/room_hazards.vue'
-import StationPanel from '@/components/rooms/station_panel.vue'
-import type {EmergencyKind, Mission} from '@/game/mission'
+import SystemPanel from '@/components/rooms/system_panel.vue'
+import type {EmergencyKind, EmergencySeverity, Mission} from '@/game/mission'
 
 const props = defineProps<{
   mission: Mission // the mission aboard
@@ -17,8 +16,8 @@ const props = defineProps<{
 /** Whether the status panel has power */
 const panelLive = computed(() => props.mission.isPowered('controlPanel'))
 
-/** The annunciator's windows, in the order they sit on the panel */
-const ANNUNCIATOR: {kind: EmergencyKind,
+/** The alarm lamps, in the order they sit on the panel */
+const ALARMS: {kind: EmergencyKind,
   label: string}[] = [
   {
     kind: 'fire',
@@ -69,8 +68,51 @@ const ANNUNCIATOR: {kind: EmergencyKind,
 /** Every current emergency, while the panel has power */
 const emergencies = computed(() => panelLive.value ? props.mission.emergencies : [])
 
-/** The kinds of emergency now lit */
-const litKinds = computed(() => new Set(emergencies.value.map((emergency) => emergency.kind)))
+/** The worst severity now sounding for each kind of emergency */
+const worstByKind = computed(() => {
+  const worst = new Map<EmergencyKind, EmergencySeverity>()
+  for (const emergency of emergencies.value) {
+    if (worst.get(emergency.kind) !== 'critical') {
+      worst.set(emergency.kind, emergency.severity)
+    }
+  }
+  return worst
+})
+
+/**
+ * How an alarm lamp shows: dark without power, green when all is well, steady amber for a warning
+ * and flashing red when something is broken.
+ * @param kind The kind of emergency the lamp watches.
+ */
+function alarmLamp(kind: EmergencyKind) {
+  if (!panelLive.value) {
+    return {
+      state: 'off',
+      color: 'green',
+      reading: 'off',
+    } as const
+  }
+  switch (worstByKind.value.get(kind)) {
+    case 'critical':
+      return {
+        state: 'blink',
+        color: 'red',
+        reading: 'alarm',
+      } as const
+    case 'warning':
+      return {
+        state: 'on',
+        color: 'amber',
+        reading: 'warning',
+      } as const
+    default:
+      return {
+        state: 'on',
+        color: 'green',
+        reading: 'clear',
+      } as const
+  }
+}
 
 /** The status gauges: what they read and where their red zone starts */
 const gauges = computed(() => {
@@ -145,29 +187,44 @@ function ping(): void {
 <template>
   <div class="room control-room">
     <RoomHazards :mission="mission" room="control" class="room-hazards-area" />
-    <StationPanel title="Chart table" class="control-chart">
+    <SystemPanel
+      :mission="mission"
+      system="chart"
+      title="Chart table"
+      class="control-chart"
+    >
       <ChartTable :mission="mission" />
-    </StationPanel>
-    <StationPanel title="Sonar" class="control-sonar" :dark="!mission.isPowered('sonar')">
+    </SystemPanel>
+    <SystemPanel
+      :mission="mission"
+      system="sonar"
+      title="Sonar"
+      class="control-sonar"
+      :dark="!mission.isPowered('sonar')"
+    >
       <div class="control-sonar-layout">
         <div class="control-scope">
           <SonarScope :mission="mission" />
         </div>
-        <div class="control-sonar-row">
-          <button
-            type="button"
-            class="control-ping"
-            :disabled="!canPing"
-            @click="ping"
-          >
-            Ping
-          </button>
-          <IndicatorLamp :state="canPing ? 'on' : 'off'" color="green" label="Ready" />
-        </div>
+        <button
+          type="button"
+          class="control-ping"
+          :class="{'is-ready': canPing}"
+          :disabled="!canPing"
+          @click="ping"
+        >
+          Ping
+        </button>
       </div>
       <p v-if="mission.isPowered('sonar') && lowCharge" class="room-note">Not enough charge to ping</p>
-    </StationPanel>
-    <StationPanel title="Status panel" class="control-status" :dark="!panelLive">
+    </SystemPanel>
+    <SystemPanel
+      :mission="mission"
+      system="controlPanel"
+      title="Status panel"
+      class="control-status"
+      :dark="!panelLive"
+    >
       <div class="control-gauges">
         <AnalogDial
           v-for="gauge in gauges"
@@ -182,21 +239,15 @@ function ping(): void {
           :divisions="4"
         />
       </div>
-      <ul class="control-annunciator" aria-label="Alarms">
-        <li
-          v-for="window in ANNUNCIATOR"
-          :key="window.kind"
-          class="control-annunciator-window"
-          :class="{'is-lit': litKinds.has(window.kind)}"
-        >
-          {{ window.label }}
+      <ul class="control-alarms" aria-label="Alarms">
+        <li v-for="alarm in ALARMS" :key="alarm.kind">
+          <IndicatorLamp v-bind="alarmLamp(alarm.kind)" :label="alarm.label" />
         </li>
       </ul>
       <ul class="control-emergencies" aria-live="polite">
         <li v-for="emergency in emergencies" :key="emergency.message">{{ emergency.message }}</li>
       </ul>
-    </StationPanel>
-    <BreakerPanel :mission="mission" room="control" class="room-breakers-area" />
+    </SystemPanel>
   </div>
 </template>
 
@@ -205,7 +256,7 @@ function ping(): void {
   grid-template-areas:
     'hazards hazards'
     'chart sonar'
-    'status breakers';
+    'status status';
   grid-template-columns: minmax(36rem, 1fr) minmax(14rem, 17rem);
 }
 
@@ -228,33 +279,44 @@ function ping(): void {
   box-shadow: inset 0 0.125rem 0.375rem var(--color-shadow), 0 1px 0 var(--color-panel-highlight);
 }
 
-.control-sonar-row {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  --lamp-size: 1.25rem;
+/* A bakelite push button in a ring of lamp glass: the ring glows green while a ping is ready */
+.control-ping {
+  justify-self: center;
+  width: 100%;
+  max-width: 12rem;
+  padding: 0.625rem 1rem;
+  border: 0.25rem solid var(--color-lamp-off);
+  border-radius: 0.5rem;
+  background: var(--color-bakelite);
+  box-shadow:
+    0 0 0 0.125rem var(--color-plate),
+    0 0.25rem 0 var(--color-plate);
+  color: var(--color-panel-highlight);
+  font-family: var(--font-label);
+  font-size: 1.25rem;
+  letter-spacing: 0.04em;
+  transition: border-color 0.15s, box-shadow 0.15s, color 0.15s;
 }
 
-/* A square bakelite push button */
-.control-ping {
-  padding: 0.5rem 1.5rem;
-  border: 0.1875rem solid var(--color-brass);
-  border-radius: 0.375rem;
-  background: var(--color-bakelite);
+.control-ping.is-ready {
+  border-color: var(--color-ok);
+  box-shadow:
+    0 0 0 0.125rem var(--color-plate),
+    0 0.25rem 0 var(--color-plate),
+    0 0 0.875rem var(--color-ok),
+    inset 0 0 0.5rem var(--color-ok);
   color: var(--color-engraving);
-  font-family: var(--font-label);
-  font-size: 1.125rem;
   cursor: pointer;
 }
 
-.control-ping:active:not(:disabled) {
-  transform: translateY(0.125rem);
-}
-
-.control-ping:disabled {
-  border-color: var(--color-panel-shadow);
-  color: var(--color-panel-highlight);
-  cursor: default;
+/* Pressed: the button sinks into its ring */
+.control-ping.is-ready:active {
+  transform: translateY(0.1875rem);
+  box-shadow:
+    0 0 0 0.125rem var(--color-plate),
+    0 0.0625rem 0 var(--color-plate),
+    0 0 0.875rem var(--color-ok),
+    inset 0 0 0.5rem var(--color-ok);
 }
 
 .control-gauges {
@@ -263,30 +325,12 @@ function ping(): void {
   gap: 0.5rem 0.75rem;
 }
 
-/* Annunciator: frosted windows with their alarm's name, lit amber when it sounds */
-.control-annunciator {
+/* The alarm lamps, each with its name plate, in rows across the panel */
+.control-alarms {
   display: grid;
-  grid-template-columns: repeat(6, minmax(0, 1fr));
-  gap: 0.25rem;
-  padding: 0.25rem;
-  border-radius: 0.25rem;
-  background: var(--color-plate);
-}
-
-.control-annunciator-window {
-  padding: 0.25rem 0.125rem;
-  border-radius: 0.125rem;
-  background: var(--color-lamp-off);
-  color: var(--color-panel-highlight);
-  font-family: var(--font-label);
-  font-size: 0.75rem;
-  text-align: center;
-}
-
-.control-annunciator-window.is-lit {
-  background: var(--color-lamp);
-  box-shadow: 0 0 0.5rem var(--color-lamp);
-  color: var(--color-ink);
+  grid-template-columns: repeat(auto-fill, minmax(8rem, 1fr));
+  gap: 0.5rem 0.75rem;
+  --lamp-size: 1.25rem;
 }
 
 .control-emergencies {
@@ -310,8 +354,7 @@ function ping(): void {
       'hazards'
       'chart'
       'sonar'
-      'status'
-      'breakers';
+      'status';
     grid-template-columns: minmax(0, 1fr);
   }
 
@@ -322,17 +365,12 @@ function ping(): void {
     gap: 1.25rem;
   }
 
-  .control-sonar-row {
-    flex-direction: column;
-    gap: 1rem;
-  }
-
   .control-gauges {
     grid-template-columns: repeat(4, minmax(0, 1fr));
   }
 
-  .control-annunciator {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
+  .control-alarms {
+    grid-template-columns: repeat(auto-fill, minmax(7rem, 1fr));
   }
 }
 

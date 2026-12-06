@@ -86,6 +86,33 @@ describe('IndicatorLamp', () => {
     expect(wrapper.find('.label-plate').exists()).toBe(false)
   })
 
+  it('should leave out the plate when bare, keeping the label as its name', () => {
+    const wrapper = mount(IndicatorLamp, {
+      props: {
+        state: 'on',
+        color: 'green',
+        label: 'Sonar breaker',
+        bare: true,
+      },
+    })
+
+    expect(wrapper.find('.label-plate').exists()).toBe(false)
+    expect(wrapper.get('[role="img"]').attributes('aria-label')).toBe('Sonar breaker, on')
+  })
+
+  it('should read out its reading in place of its state when given one', () => {
+    const wrapper = mount(IndicatorLamp, {
+      props: {
+        state: 'on',
+        color: 'amber',
+        label: 'Oxygen',
+        reading: 'warning',
+      },
+    })
+
+    expect(wrapper.get('[role="img"]').attributes('aria-label')).toBe('Oxygen, warning')
+  })
+
   it('should follow a change of state', async () => {
     const wrapper = mount(IndicatorLamp, {
       props: {

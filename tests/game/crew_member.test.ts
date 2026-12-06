@@ -4,27 +4,27 @@ import {CrewMember} from '@/game/crew_member'
 describe('CrewMember', () => {
   describe('step', () => {
     it('should take the walking time for each room crossed', () => {
-      const crew = new CrewMember('pilot')
+      const crew = new CrewMember('control')
 
-      crew.walkTo('mining')
+      crew.walkTo('engine')
       crew.step(1, 0.6)
       expect(crew.walking).toBe(true)
       expect(crew.room).toBeNull()
 
       crew.step(0.2, 0.6)
       expect(crew.walking).toBe(false)
-      expect(crew.room).toBe('mining')
+      expect(crew.room).toBe('engine')
     })
 
     it('should turn round halfway when sent back', () => {
-      const crew = new CrewMember('pilot')
-      crew.walkTo('engine')
+      const crew = new CrewMember('control')
+      crew.walkTo('damage')
       crew.step(0.9, 0.6)
 
-      crew.walkTo('pilot')
+      crew.walkTo('control')
       crew.step(0.9, 0.6)
 
-      expect(crew.room).toBe('pilot')
+      expect(crew.room).toBe('control')
     })
   })
 

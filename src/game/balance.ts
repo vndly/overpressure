@@ -73,14 +73,14 @@ const BALANCE_TABLE = {
   controlPanelDraw: 0.08, // energy per second, always
   pilotPanelDraw: 0.06, // energy per second, always
   damageBoardDraw: 0.04, // energy per second, always
-  engineGaugesDraw: 0.04, // energy per second, always
+  engineGaugeDraw: 0.01, // energy per second each of the engine room's four gauge panels draws, always
   thrustDraw: 1.6, // energy per second at full thrust
   diveDraw: 0.6, // energy per second at full dive or rise
   sonarPingEnergy: 5, // energy for one ping
   sonarPingSeconds: 0.5, // the ping's energy is drawn over this time, which counts towards the load
   armDraw: 1.2, // energy per second while the arm extracts
   welderDraw: 1.5, // energy per second while welding
-  bilgeStrokeEnergy: 1.2, // energy for one full stroke of the bilge pump
+  bilgePressEnergy: 2.4, // energy one press of the bilge pump draws, spread over the press
   oxygenDraw: 0.8, // energy per second while the oxygen generator runs with a full supply
   oxygenLateCostPerPercent: 0.02, // the generator's draw grows by this share for each percent of oxygen missing
   hydraulicPumpDraw: 1, // energy per second while the hydraulic pump runs
@@ -117,7 +117,8 @@ const BALANCE_TABLE = {
   // ==== Flooding ====
   floodPerLeakPerSecond: scaled(0.5, 0.9), // flood level each open leak adds each second
   weldSeconds: scaled(3, 5), // seconds of welding to seal one leak
-  pumpPerStroke: scaled(4, 2.5), // flood level one full stroke of the bilge pump removes
+  pumpPerPress: scaled(8, 5), // flood level one full press of the bilge pump removes
+  bilgePressSeconds: 1, // how long one press of the bilge pump runs before it must be let go and pressed again
   waterMassAtFull: 60, // tonnes of water aboard at a flood level of 100
   floodWarning: 40, // flood level at which the flooding alarm lights
 

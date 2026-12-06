@@ -1,0 +1,136 @@
+import {describe, it, expect} from 'vitest'
+import {reactive} from 'vue'
+import {mount} from '@vue/test-utils'
+import DevPanel from '@/components/dev/dev_panel.vue'
+import {RESOURCE_BALANCE} from '@/game/balance'
+import {KESTREL_TRENCH} from '@/game/kestrel_trench_layout'
+import {Mission} from '@/game/mission'
+
+/**
+ * A reactive solo mission on the Kestrel trench, as the game screen makes it, so the drawer follows its changes.
+ */
+function reactiveMission(): Mission {
+  return reactive(new Mission({
+    layout: KESTREL_TRENCH,
+    crewSize: 1,
+    seed: 1,
+  })) as Mission
+}
+
+/**
+ * Mounts the drawer.
+ * @param mission The mission it works on.
+ */
+function mountPanel(mission: Mission) {
+  return mount(DevPanel, {
+    props: {
+      mission: mission,
+    },
+  })
+}
+
+/**
+ * Finds a button by its text or, failing that, its accessible label.
+ * @param wrapper The mounted drawer.
+ * @param name What the button says or is labelled.
+ */
+function button(wrapper: ReturnType<typeof mountPanel>, name: string) {
+  const found = wrapper.findAll('button').find((candidate) => candidate.text() === name || candidate.attributes('aria-label') === name)
+  if (found === undefined) {
+    throw new Error(`No button named ${name}`)
+  }
+  return found
+}
+
+describe('DevPanel', () => {
+  it('should trip a breaker, then reset every breaker', async () => {
+    const mission = reactiveMission()
+    const wrapper = mountPanel(mission)
+
+    await button(wrapper, 'Trip the Sonar breaker').trigger('click')
+    expect(mission.breakers.isOn('sonar')).toBe(false)
+    expect(button(wrapper, 'Trip the Sonar breaker').attributes('disabled')).toBeDefined()
+
+    await button(wrapper, 'Reset all breakers').trigger('click')
+    expect(mission.breakers.tripped).toEqual([])
+  })
+
+  it('should start a fire and open a leak in a room, then put them out and seal them', async () => {
+    const mission = reactiveMission()
+    const wrapper = mountPanel(mission)
+
+    await button(wrapper, 'Start a fire in the engine room').trigger('click')
+    await button(wrapper, 'Open a leak in the engine room').trigger('click')
+    expect(mission.fireWatch.fires.map((fire) => fire.room)).toEqual(['engine'])
+    expect(mission.hull.leaks.map((leak) => leak.room)).toEqual(['engine'])
+
+    await button(wrapper, 'Put out all fires').trigger('click')
+    await button(wrapper, 'Seal all leaks').trigger('click')
+    expect(mission.fireWatch.fires).toEqual([])
+    expect(mission.hull.leaks).toEqual([])
+  })
+
+  it('should set off a mine against a room', async () => {
+    const mission = reactiveMission()
+    const wrapper = mountPanel(mission)
+
+    await button(wrapper, 'Set off a mine against the control room').trigger('click')
+
+    expect(mission.hull.strength).toBe(100 - mission.balance.mineHullDamage)
+    expect(mission.takeEvents().some((event) => event.kind === 'mine' && event.room === 'control')).toBe(true)
+  })
+
+  it('should set the depth from its slider and show the new value', async () => {
+    const mission = reactiveMission()
+    const wrapper = mountPanel(mission)
+
+    await wrapper.get('#dev-level-depth').setValue('300')
+
+    expect(mission.body.depth).toBe(300)
+    expect(wrapper.get('output[for="dev-level-depth"]').text()).toBe('300 m')
+  })
+
+  it('should load a unit of cargo', async () => {
+    const mission = reactiveMission()
+    const wrapper = mountPanel(mission)
+
+    await button(wrapper, 'Load one unit of Gold').trigger('click')
+
+    expect(mission.cargo.units.gold).toBe(1)
+  })
+
+  it('should dock at once, paid for the cargo, and then offer no way to end the mission again', async () => {
+    const mission = reactiveMission()
+    mission.cargo.add('cobalt')
+    const wrapper = mountPanel(mission)
+
+    await button(wrapper, 'Dock now').trigger('click')
+
+    expect(mission.outcome).toEqual({
+      kind: 'docked',
+      money: RESOURCE_BALANCE.cobalt.value,
+    })
+    expect(button(wrapper, 'Lose now').attributes('disabled')).toBeDefined()
+  })
+
+  it('should lose at once for the chosen cause', async () => {
+    const mission = reactiveMission()
+    const wrapper = mountPanel(mission)
+
+    await wrapper.get('select').setValue('oxygen')
+    await button(wrapper, 'Lose now').trigger('click')
+
+    expect(mission.outcome).toEqual({
+      kind: 'lost',
+      cause: 'oxygen',
+    })
+  })
+
+  it('should ask to close', async () => {
+    const wrapper = mountPanel(reactiveMission())
+
+    await button(wrapper, 'Close').trigger('click')
+
+    expect(wrapper.emitted('close')).toHaveLength(1)
+  })
+})

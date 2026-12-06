@@ -2,6 +2,7 @@ import {describe, it, expect} from 'vitest'
 import {reactive} from 'vue'
 import {mount} from '@vue/test-utils'
 import ControlLever from '@/components/controls/control_lever.vue'
+import WirePuzzle from '@/components/controls/wire_puzzle.vue'
 import PilotStation from '@/components/rooms/pilot_station.vue'
 import {ROOMS_BOW_TO_STERN, type RoomId, type SystemId} from '@/game/catalog'
 import {KESTREL_TRENCH} from '@/game/kestrel_trench_layout'
@@ -164,5 +165,34 @@ describe('PilotStation', () => {
     await wrapper.vm.$nextTick()
 
     expect(wrapper.get('section[aria-label="Helm"]').text()).toContain('No power')
+  })
+
+  it('should keep the levers usable, with the wires under them, while the helm breaker is tripped', async () => {
+    const mission = reactiveMission()
+    placePlayer(mission, 'pilot')
+    const wrapper = mountStation(mission)
+
+    trip(mission, 'helm')
+    await wrapper.vm.$nextTick()
+    lever(wrapper, 'Thrust').vm.$emit('update:modelValue', 0)
+    await wrapper.vm.$nextTick()
+
+    const helm = wrapper.get('section[aria-label="Helm"]')
+    expect(helm.get('.station-panel-body').attributes('inert')).toBeUndefined()
+    expect(helm.find('.station-panel-foot').findComponent(WirePuzzle).exists()).toBe(true)
+    expect(mission.helm.thrust).toBe(0)
+  })
+
+  it('should lay the wires over the dead gauges while the pilot gauges breaker is tripped', async () => {
+    const mission = reactiveMission()
+    const wrapper = mountStation(mission)
+
+    trip(mission, 'pilotPanel')
+    await wrapper.vm.$nextTick()
+
+    const gauges = wrapper.get('section[aria-label="Pilot gauges"]')
+    expect(gauges.find('[aria-label="Pilot gauges breaker, tripped"]').exists()).toBe(true)
+    expect(gauges.get('.station-panel-body').attributes('inert')).toBeDefined()
+    expect(gauges.find('.station-panel-cover').findComponent(WirePuzzle).exists()).toBe(true)
   })
 })

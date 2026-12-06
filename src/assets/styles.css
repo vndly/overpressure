@@ -36,7 +36,7 @@
   --color-phosphor: rgba(178, 214, 96, 1);
   --color-phosphor-flash: rgba(220, 236, 255, 1);
 
-  /* Insulation colours of the wires in a breaker box */
+  /* Insulation colours of a tripped breaker's wires */
   --color-wire-red: rgba(196, 48, 38, 1);
   --color-wire-yellow: rgba(232, 196, 52, 1);
   --color-wire-blue: rgba(52, 104, 196, 1);
@@ -171,10 +171,10 @@ a {
    Rooms
    ============================================ */
 
-/* A room's bulkhead, its console panels laid out in a grid of named areas */
+/* A room's bulkhead, its console panels laid out in a grid of named areas; panels in a row match heights */
 .room {
   display: grid;
-  align-items: start;
+  align-items: stretch;
   gap: 1rem;
   max-width: 100rem;
   margin: 0 auto;
@@ -194,11 +194,6 @@ a {
 /* The fires and leaks, always across the top */
 .room-hazards-area {
   grid-area: hazards;
-}
-
-/* The breaker box, always down the right */
-.room-breakers-area {
-  grid-area: breakers;
 }
 
 /* Narrow screens (tablets and phones held upright): one centred column of panels */

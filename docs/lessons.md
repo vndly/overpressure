@@ -1,0 +1,87 @@
+# Lessons
+
+Every bug fixed in this project, whoever found it, and every slip against a decision or a project rule, turned into a rule that stops the same kind of mistake. A review finding counts once it is confirmed. A new case of an existing rule sharpens that rule and adds its date instead of adding an entry.
+
+Each entry: the rule, then one line on what broke and one on what now guards it, then the dates it happened. Grouped by area, newest last.
+
+## Code
+
+### Simulation
+
+#### Gate on power only what actually draws power
+
+- **Bug:** holding "Burn methane ice" during a blackout with empty tanks did nothing, so a boat with methane aboard could never recover. Again when a tripped helm breaker laid its wires over the helm levers, which the mission lets the player set without power: a panel's breaker wires go over its controls only when every control on it needs that power.
+- **Guard:** `tests/game/mission.test.ts`, "jobs done by hand"; `tests/components/rooms/pilot_station.test.ts`, "should keep the levers usable, with the wires under them, while the helm breaker is tripped".
+- **Seen:** 2026-12-05, 2026-12-06
+
+#### Test a value that changes with crew size at every crew size, and choose rounding near a threshold on purpose
+
+- **Bug:** a crew of two got the solo-only room-strip lamps and both tools, because 1.67 rounded up to 2 and 0.67 passed a 0.5 threshold.
+- **Guard:** `tests/game/mission.test.ts`, "should light the room strip for a solo crew only" and "should let only a solo player carry both tools".
+- **Seen:** 2026-12-05
+
+#### Compute anything shown on a bounded dial within the dial's range, in every direction of travel
+
+- **Bug:** the heading dial read "90° down" while the boat went astern level, because the angle of travel was about ±180°.
+- **Guard:** `tests/game/submarine_body.test.ts`, the two heading tests for moving astern.
+- **Seen:** 2026-12-05
+
+### Interface
+
+#### Disable a control whenever its action would do nothing, and show why next to it
+
+- **Bug:** Ping stayed clickable with less charge than one ping, and clicking it did nothing.
+- **Guard:** `tests/components/rooms/control_room.test.ts`, "should not offer a ping the battery cannot pay for, and say why".
+- **Seen:** 2026-12-05
+
+#### While a dialog is open, make everything behind it unreachable and move focus into it; show one dialog at a time
+
+- **Bug:** Tab reached the room buttons behind the Paused dialog, and Enter started a walk while paused. Again when a mission ended from the dev drawer while paused: the Paused dialog stayed open under the report, its Resume button dead but still reachable by Tab.
+- **Guard:** `tests/components/screens/game_screen.test.ts`, "should put the strip and the room out of reach while the Paused dialog is open", "… once the report shows" and "should close the Paused dialog when the mission ends while paused, leaving the report alone".
+- **Seen:** 2026-12-05, 2026-12-06
+
+#### Unlock audio on a tap's release as well as on a press, and resume a suspended context on every gesture
+
+- **Bug:** phones don't count the start of a touch as a gesture, so a sound context made on it stayed suspended for the whole game.
+- **Guard:** `tests/audio/sound_board.test.ts`, "should resume a context the browser started suspended, on a later gesture".
+- **Seen:** 2026-12-05
+
+### Layout
+
+#### Gate any narrow-screen adjustment on the same breakpoint as the layout (64rem), so desktop never changes
+
+- **Bug:** the chart's labels shrank on desktop windows 1025–1240 px wide, because the font scaled with the canvas width.
+- **Guard:** `tests/components/displays/chart_table.test.ts`, "lettering".
+- **Seen:** 2026-12-06
+
+#### Layer things inside a room by page order, never with a z-index
+
+- **Bug:** a tripped panel's wire puzzle, lifted with `z-index: 1` over its dimmed controls, showed on top of the Paused dialog and the end report.
+- **Guard:** `.station-panel-cover` in `src/components/rooms/station_panel.vue` is positioned with no z-index; no automated test (checked in the browser with the game paused).
+- **Seen:** 2026-12-06
+
+#### Let grid children shrink below their content, or one wide item pushes the screen sideways
+
+- **Bug:** a fire card was 1 px too wide on a 360 px phone, so the room scrolled sideways.
+- **Guard:** `.room > * { min-width: 0; }` in `src/assets/styles.css`; no automated test (checked by eye at 360 px).
+- **Seen:** 2026-12-06
+
+## Working
+
+#### "No hints" means no how-to text anywhere, short notes under controls included
+
+- **Slip:** added lines such as "Clockwise for more power, more fuel and more steam" after the user chose no learning or teaching; removed the same night. Again on the new bilge pump button ("Each press pumps for a second"), caught before it shipped: a new control gets no how-to line either; only its blocker shows.
+- **Guard:** `docs/rejection.md`, "Hints on each station".
+- **Seen:** 2026-12-05, 2026-12-06
+
+#### No `!` assertions, tests included: handle the miss instead
+
+- **Slip:** wrote `items[0]!` in the simulation tests instead of using the value a call returned or a helper that throws.
+- **Guard:** `AGENTS.md`, TypeScript rules.
+- **Seen:** 2026-12-05
+
+#### Every new colour starts as a token, shadows and scrims included
+
+- **Slip:** wrote `rgba()` shadows and a dialog scrim straight into components.
+- **Guard:** `AGENTS.md`, UI rules.
+- **Seen:** 2026-12-05

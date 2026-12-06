@@ -77,10 +77,10 @@ export class Hull {
 
   /**
    * Pumps water out of the bilge.
-   * @param strokes Strokes of the bilge pump, where 1 is one full stroke.
+   * @param presses Presses of the bilge pump, where 1 is one full press.
    */
-  pump(strokes: number): void {
-    this.flood = Math.max(0, this.flood - strokes * this.balance.pumpPerStroke)
+  pump(presses: number): void {
+    this.flood = Math.max(0, this.flood - presses * this.balance.pumpPerPress)
   }
 
   /**

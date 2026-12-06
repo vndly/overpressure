@@ -1,13 +1,13 @@
-<!-- The engine room in the stern: the reactor's power valve, the steam vent, fuel, and the battery and load gauges -->
+<!-- The engine room: the reactor's power valve, the steam vent, fuel, and the battery and load gauges, each panel's gauges on a breaker of its own -->
 <script setup lang="ts">
 import {computed} from 'vue'
 import AnalogDial from '@/components/controls/analog_dial.vue'
 import HoldButton from '@/components/controls/hold_button.vue'
 import IndicatorLamp from '@/components/controls/indicator_lamp.vue'
 import ValveWheel from '@/components/controls/valve_wheel.vue'
-import BreakerPanel from '@/components/rooms/breaker_panel.vue'
 import RoomHazards from '@/components/rooms/room_hazards.vue'
-import StationPanel from '@/components/rooms/station_panel.vue'
+import SystemPanel from '@/components/rooms/system_panel.vue'
+import type {SystemId} from '@/game/catalog'
 import type {HeldAction, Mission} from '@/game/mission'
 
 const props = defineProps<{
@@ -17,9 +17,6 @@ const props = defineProps<{
 const BURN: HeldAction = {
   kind: 'burn',
 }
-
-/** Whether the engine room's gauges have power */
-const gaugesLive = computed(() => props.mission.isPowered('engineGauges'))
 
 /** The reactor's state lamp: green running, red flashing after a burst, off without fuel */
 const reactorLamp = computed(() => {
@@ -45,24 +42,31 @@ const reactorLamp = computed(() => {
 })
 
 /**
- * A gauge reading, or zero while the gauges have no power.
+ * A gauge reading, or zero while its panel's gauges have no power.
+ * @param system The breaker the gauge is wired to.
  * @param value The real reading.
  */
-function reading(value: number): number {
-  return gaugesLive.value ? value : 0
+function reading(system: SystemId, value: number): number {
+  return props.mission.isPowered(system) ? value : 0
 }
 </script>
 
 <template>
   <div class="room engine-room">
     <RoomHazards :mission="mission" room="engine" class="room-hazards-area" />
-    <StationPanel title="Reactor" class="engine-reactor">
+    <SystemPanel
+      :mission="mission"
+      system="reactorGauges"
+      title="Reactor"
+      class="engine-reactor"
+      hand-controls
+    >
       <div class="engine-pair">
         <div class="engine-valve">
           <ValveWheel label="Power valve" @turn="mission.turnPowerValve($event)" />
         </div>
         <AnalogDial
-          :value="reading(mission.reactor.power * 100)"
+          :value="reading('reactorGauges', mission.reactor.power * 100)"
           :min="0"
           :max="100"
           label="Power"
@@ -70,25 +74,37 @@ function reading(value: number): number {
         />
       </div>
       <IndicatorLamp v-bind="reactorLamp" class="engine-lamp" />
-    </StationPanel>
-    <StationPanel title="Steam" class="engine-steam">
+    </SystemPanel>
+    <SystemPanel
+      :mission="mission"
+      system="steamGauges"
+      title="Steam"
+      class="engine-steam"
+      hand-controls
+    >
       <div class="engine-pair">
         <div class="engine-valve">
           <ValveWheel label="Vent valve" @turn="mission.turnVentValve($event)" />
         </div>
         <AnalogDial
-          :value="reading(mission.reactor.pressure)"
+          :value="reading('steamGauges', mission.reactor.pressure)"
           :min="0"
           :max="100"
           label="Steam pressure"
           :danger-above="mission.balance.pressureWarning"
         />
       </div>
-    </StationPanel>
-    <StationPanel title="Fuel" class="engine-fuel">
+    </SystemPanel>
+    <SystemPanel
+      :mission="mission"
+      system="fuelGauges"
+      title="Fuel"
+      class="engine-fuel"
+      hand-controls
+    >
       <div class="engine-pair">
         <AnalogDial
-          :value="reading(mission.reactor.fuel)"
+          :value="reading('fuelGauges', mission.reactor.fuel)"
           :min="0"
           :max="mission.balance.fuelCapacity"
           label="Fuel"
@@ -107,18 +123,24 @@ function reading(value: number): number {
       <p class="room-note engine-hint">
         {{ mission.cargo.units.methane }} methane ice in the hold<template v-if="mission.isHolding(BURN)">, feeding…</template>
       </p>
-    </StationPanel>
-    <StationPanel title="Battery" class="engine-battery">
+    </SystemPanel>
+    <SystemPanel
+      :mission="mission"
+      system="batteryGauges"
+      title="Battery"
+      class="engine-battery"
+      :dark="!mission.isPowered('batteryGauges')"
+    >
       <div class="engine-pair">
         <AnalogDial
-          :value="reading(mission.grid.battery)"
+          :value="reading('batteryGauges', mission.grid.battery)"
           :min="0"
           :max="mission.balance.batteryCapacity"
           label="Charge"
           :danger-below="mission.balance.batteryWarning"
         />
         <AnalogDial
-          :value="reading(mission.grid.load)"
+          :value="reading('batteryGauges', mission.grid.load)"
           :min="0"
           :max="Math.ceil(mission.balance.breakerLoadLimit / 4) * 4 + 4"
           label="Load"
@@ -126,18 +148,17 @@ function reading(value: number): number {
           :divisions="4"
         />
       </div>
-    </StationPanel>
-    <BreakerPanel :mission="mission" room="engine" class="room-breakers-area" />
+    </SystemPanel>
   </div>
 </template>
 
 <style scoped>
 .engine-room {
   grid-template-areas:
-    'hazards hazards hazards'
-    'reactor steam breakers'
-    'battery fuel breakers';
-  grid-template-columns: repeat(2, minmax(20rem, 1fr)) minmax(12rem, 15rem);
+    'hazards hazards'
+    'reactor steam'
+    'battery fuel';
+  grid-template-columns: repeat(2, minmax(20rem, 1fr));
 }
 
 .engine-reactor {
@@ -188,8 +209,7 @@ function reading(value: number): number {
     grid-template-areas:
       'hazards hazards'
       'reactor steam'
-      'battery fuel'
-      'breakers breakers';
+      'battery fuel';
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 

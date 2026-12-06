@@ -59,7 +59,7 @@ function toolButton(wrapper: ReturnType<typeof mountStrip>, text: string) {
 }
 
 describe('RoomStrip', () => {
-  it('should number the six rooms from the stern, matching their keys', () => {
+  it('should number the six rooms from the bow, matching their keys', () => {
     const wrapper = mountStrip(reactiveMission())
 
     const rooms = wrapper.findAll('button.room-strip-room').map((button) => [
@@ -70,32 +70,32 @@ describe('RoomStrip', () => {
     expect(rooms).toEqual([
       [
         '1',
-        'Engine room',
+        'Control room',
         '1',
       ],
       [
         '2',
-        'Maintenance',
+        'Pilot station',
         '2',
       ],
       [
         '3',
-        'Damage control',
+        'Engine room',
         '3',
       ],
       [
         '4',
-        'Mining room',
+        'Maintenance',
         '4',
       ],
       [
         '5',
-        'Control room',
+        'Mining room',
         '5',
       ],
       [
         '6',
-        'Pilot station',
+        'Damage control',
         '6',
       ],
     ])
@@ -174,5 +174,13 @@ describe('RoomStrip', () => {
     await toolButton(wrapper, 'Pause').trigger('click')
 
     expect(wrapper.emitted('pause')).toHaveLength(1)
+  })
+
+  it('should ask for the dev drawer on the dev server', async () => {
+    const wrapper = mountStrip(reactiveMission())
+
+    await toolButton(wrapper, 'Dev').trigger('click')
+
+    expect(wrapper.emitted('toggle-dev')).toHaveLength(1)
   })
 })

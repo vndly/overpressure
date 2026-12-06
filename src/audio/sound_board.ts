@@ -122,7 +122,7 @@ export class SoundBoard {
         })
         return
       case 'pumped':
-        this.hiss(0.18, 400, 0.15)
+        this.hiss(0.9, 400, 0.15)
         return
       case 'ended':
         this.ending(event.outcome.kind === 'docked')
