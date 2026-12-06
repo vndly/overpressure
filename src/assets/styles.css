@@ -258,6 +258,11 @@ a {
   color: inherit;
 }
 
+/* An alarm-red face for a choice that throws the mission away */
+.push-button.is-danger {
+  background: var(--color-alarm);
+}
+
 /* ============================================
    Dialogs
    ============================================ */
@@ -294,9 +299,9 @@ a {
   line-height: 1.1;
 }
 
+/* A dialog's buttons, stacked one above the other at the card's full width */
 .dialog-actions {
-  display: flex;
-  flex-wrap: wrap;
+  display: grid;
   gap: 0.75rem;
 }
 

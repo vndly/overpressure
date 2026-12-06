@@ -227,7 +227,7 @@ function ping(): void {
     <SystemPanel
       :mission="mission"
       system="controlPanel"
-      title="Status panel"
+      title="Panel"
       class="control-status"
       :dark="!panelLive"
     >
@@ -252,7 +252,7 @@ function ping(): void {
     <SystemPanel
       :mission="mission"
       system="alarmPanel"
-      title="Alarm panel"
+      title="Alarms"
       class="control-alarm-panel"
       :dark="!alarmsLive"
     >

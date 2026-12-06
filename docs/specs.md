@@ -30,6 +30,7 @@
 - Every player carries one tool at a time, whatever the size of the crew
 - A breaker's wire puzzle has four wires more than the crew size: 5 for one player, 8 for a full crew
 - Only a solo player can pause (the Pause button, P or Escape, and sending the tab into the background): a crew can't stop the boat for one of them
+- Leaving a mission under way always asks first ("Leave the mission?"), whether from the Paused dialog, the browser's back button or closing the tab; a solo mission waits while it asks, a crew's runs on. A finished mission leaves at once
 
 # Rooms
 
@@ -41,13 +42,13 @@ Each panel of a powered system has its breaker lamp beside its name. A tripped b
 
 - Navigator: sees the full map, the destination but not live obstacles. The chart shows charted rock, the resource zones, the depth limit and the dock; the submarine's plotted position and track need the chart's power. The submarine's mark holds steady, never blinking
 - Sonar: sends a ping that shows obstacles, resources and mines. The ping button carries no word: the ring of 12 lamps round it glows green while a ping is ready, goes dark after a ping and relights one by one through the wait. Each ping costs about 5% of the battery, reaches a set distance around the submarine and can't be used again for 4 seconds. Results fade after about 4 seconds, so the navigator has to read them and call them out to the pilot fast
-- Status panel: sees indicators for all systems at once. Sees all the current emergencies that need to be handled. Uses constant energy
-- Alarm panel: a panel of its own, on its own breaker, to the right of the status panel. Each alarm has a lamp: green when all is well, amber for a gauge in its warning zone, flashing red when something is broken (fire, leak, tripped breaker, reactor shut down, below the depth limit, flat battery). Uses constant energy
+- Panel: sees indicators for all systems at once. Sees all the current emergencies that need to be handled. Uses constant energy
+- Alarms: a panel of its own, on its own breaker, to the right of the panel. Each alarm has a lamp: green when all is well, amber for a gauge in its warning zone, flashing red when something is broken (fire, leak, tripped breaker, reactor shut down, below the depth limit, flat battery). Uses constant energy
 
 ## Pilot station
 
 - Helm: controls the direction in which the submarine is going (forward/backward, up/down). Movement has inertia. The levers stay where they are set, so the submarine keeps its course while the pilot is elsewhere. Uses energy while a lever is away from zero
-- Panel: sees speed, heading and depth, with a warning lamp near and below the depth limit. Uses constant energy
+- Indicators: sees speed, heading and depth, with a warning lamp near and below the depth limit. Uses constant energy
 
 ## Engine room
 
@@ -68,7 +69,7 @@ Each panel of a powered system has its breaker lamp beside its name. A tripped b
 
 ## Damage control
 
-- Damage board: shows the fires, leaks, tripped breakers and water level in every room
+- Damage board: shows the fires, leaks, tripped breakers and water level in every room; every lit lamp on it flashes red
 - Tool rack: the welder, the extinguisher and the pump are kept here, each behind its own glass door in a cabinet (every door hinged on the same side), and carried to where they're needed; a taken tool leaves its door open. A player carries one tool at a time, so changing tools means a walk back to the cabinet
 - Flooding: each leak lets water into its own room. The water stays in that room (it doesn't spread to the rooms beside it) and stays after the leak is welded, until it is pumped out there. Each room shows its water level beside its fire and leak plates. Flood water counts as weight like cargo does, so leaks slow the sub too. The flooding alarm follows the water in all rooms together, and the sub floods when that total reaches full
 - Repair leaks by welding where the leak is. Uses energy only when used (hold to weld). Welding is never blocked, but it is slower the deeper the room's water (less so with one player)

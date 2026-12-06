@@ -1,6 +1,6 @@
-<!-- A glass lamp bead in a black bezel: off, steadily lit, or flashing -->
+<!-- A glass lamp bead in a black bezel: off, steadily lit, or flashing in step with every other flashing lamp -->
 <script setup lang="ts">
-import {computed} from 'vue'
+import {computed, useTemplateRef, watch} from 'vue'
 
 /** Whether the lamp is dark, lit, or flashing */
 type LampState = 'off' | 'on' | 'blink'
@@ -46,10 +46,28 @@ const stateNames: Record<LampState, string> = {
 /** What assistive technology reads: the lamp's name, then its state or reading */
 const accessibleName = computed(() => `${props.label || `${colorNames[props.color]} lamp`}, ${props.reading || stateNames[props.state]}`)
 
+const light = useTemplateRef<SVGGElement>('light')
+
 /** Hands the glass colour to the drawing */
 const lightStyle = computed(() => ({
   '--lamp-color': colorTokens[props.color],
 }))
+
+// Every flashing lamp keeps one beat counted from the page's start, like one flasher behind the whole console: a
+// lamp's flash is set to have started when the page did, so one that starts flashing later joins in step with the rest
+watch([
+  () => props.state,
+  light,
+], () => {
+  if (props.state !== 'blink' || light.value === null) {
+    return
+  }
+  for (const flash of light.value.getAnimations()) {
+    flash.startTime = 0
+  }
+}, {
+  flush: 'post',
+})
 </script>
 
 <template>
@@ -62,7 +80,7 @@ const lightStyle = computed(() => ({
     <svg class="indicator-lamp-drawing" viewBox="0 0 40 40" aria-hidden="true">
       <circle class="indicator-lamp-bezel" cx="20" cy="20" r="19" />
       <circle class="indicator-lamp-glass" cx="20" cy="20" r="13" />
-      <g v-if="state !== 'off'" class="indicator-lamp-light" :style="lightStyle">
+      <g v-if="state !== 'off'" ref="light" class="indicator-lamp-light" :style="lightStyle">
         <circle class="indicator-lamp-halo" cx="20" cy="20" r="17" />
         <circle class="indicator-lamp-lit-glass" cx="20" cy="20" r="13" />
         <circle class="indicator-lamp-filament" cx="20" cy="20" r="5.5" />
@@ -119,7 +137,7 @@ const lightStyle = computed(() => ({
   opacity: 0.55;
 }
 
-/* Flashing: about once a second, with a short filament fade; reduced motion leaves it steadily lit */
+/* Flashing: once a beat with a short fade, in step with every other flashing lamp; reduced motion leaves it steadily lit */
 .is-blink .indicator-lamp-light {
   animation: indicator-lamp-blink 1s linear infinite;
 }

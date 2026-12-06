@@ -13,10 +13,12 @@ describe('Reactor', () => {
       reactor.turnPowerValve(Math.PI * 2)
       expect(reactor.power).toBeCloseTo(0.5 + balance.powerPerValveTurn)
 
-      reactor.turnPowerValve(-Math.PI * 20)
+      // One turn more than the valve's whole range, however far a turn moves it
+      const pastTheRange = Math.PI * 2 * (1 / balance.powerPerValveTurn + 1)
+      reactor.turnPowerValve(-pastTheRange)
       expect(reactor.power).toBe(0)
 
-      reactor.turnPowerValve(Math.PI * 20)
+      reactor.turnPowerValve(pastTheRange)
       expect(reactor.power).toBe(1)
     })
   })

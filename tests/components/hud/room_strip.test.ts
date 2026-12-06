@@ -150,15 +150,14 @@ describe('RoomStrip', () => {
     expect(wrapper.find('.room-strip-lamp').exists()).toBe(false)
   })
 
-  it('should show the mission time in minutes and seconds', async () => {
+  it('should show no mission time', () => {
     const mission = reactiveMission()
-    const wrapper = mountStrip(mission)
-    expect(wrapper.get('[aria-label="Mission time"]').text()).toBe('0:00')
-
     mission.time = 75.8
-    await wrapper.vm.$nextTick()
 
-    expect(wrapper.get('[aria-label="Mission time"]').text()).toBe('1:15')
+    const wrapper = mountStrip(mission)
+
+    expect(wrapper.find('[aria-label="Mission time"]').exists()).toBe(false)
+    expect(wrapper.text()).not.toContain('1:15')
   })
 
   it('should ask to mute, and say Sound on while muted', async () => {
@@ -208,10 +207,14 @@ describe('RoomStrip', () => {
     expect(wrapper.find('button[aria-label="Mute"]').exists()).toBe(true)
   })
 
-  it('should ask for the dev drawer on the dev server', async () => {
+  it('should ask for the dev drawer on the dev server, from a button drawn with a bug and no words', async () => {
     const wrapper = mountStrip(reactiveMission())
+    const devTools = toolButton(wrapper, 'Dev tools')
+    expect(devTools.text()).toBe('')
+    expect(devTools.attributes('title')).toBe('Dev tools')
+    expect(devTools.find('svg').exists()).toBe(true)
 
-    await toolButton(wrapper, 'Dev').trigger('click')
+    await devTools.trigger('click')
 
     expect(wrapper.emitted('toggle-dev')).toHaveLength(1)
   })

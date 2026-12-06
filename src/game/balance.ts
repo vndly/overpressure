@@ -90,12 +90,12 @@ const BALANCE_TABLE = {
   fuelStart: 100, // fuel at the start of a mission
   fuelWarning: 20, // fuel below which the fuel alarm lights
   fuelPerSecondAtFullPower: scaled(0.16, 0.25), // fuel burnt each second at full power, in proportion below it
-  powerPerValveTurn: 0.125, // power gained by one full clockwise turn of the power valve
+  powerPerValveTurn: 0.0625, // power gained by one full clockwise turn of the power valve
   startPower: 0.5, // the power valve's setting at the start of a mission
   pressureStart: 20, // steam pressure at the start of a mission
   pressureRiseAtFullPower: scaled(1, 2.5), // pressure gained each second at full power (by the square of the power)
   pressureBleedPerSecond: scaled(0.25, 0.1), // pressure lost each second on its own
-  ventPerTurn: scaled(7.5, 4.5), // pressure released by one full turn of the vent valve
+  ventPerTurn: scaled(3.75, 2.25), // pressure released by one full turn of the vent valve
   pressureWarning: 80, // pressure at which the pressure alarm lights
   scramSeconds: scaled(6, 12), // how long the reactor stays shut down after a pipe bursts
   pressureAfterBurst: 40, // pressure left after a pipe bursts

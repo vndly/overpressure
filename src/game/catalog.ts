@@ -106,10 +106,10 @@ export const SYSTEM_ROOMS: Record<SystemId, RoomId> = {
 export const SYSTEM_NAMES: Record<SystemId, string> = {
   chart: 'Chart table',
   sonar: 'Sonar',
-  controlPanel: 'Status panel',
-  alarmPanel: 'Alarm panel',
+  controlPanel: 'Panel',
+  alarmPanel: 'Alarms',
   helm: 'Helm',
-  pilotPanel: 'Pilot gauges',
+  pilotPanel: 'Indicators',
   miningArm: 'Robotic arm',
   damageBoard: 'Damage board',
   welder: 'Welder',

@@ -22,7 +22,7 @@ src/
     rooms/                        one view per room, plus the parts they share: the panel, the panel of a powered system (its breaker lamp and the wires that reset it), the fire, leak and water plates and the riveted bulkhead behind every room; damage control's glass tool cabinet and its welder, extinguisher and pump drawings
     controls/                     analog console controls: dial, valve wheel and crank wheel (sharing their turning code), lever, hold button, ping button, wire puzzle (and its seeded layout), lamp
     displays/                     canvas displays: chart table (and its contour maths), sonar scope, arm camera, the arm camera's view maths, rock outlines, tag placement and deposit drawings, and the helpers they share
-    dev/                          dev server only: the dev drawer (backtick or the strip's Dev button) that sets off events and sets levels at once; left out of the production build
+    dev/                          dev server only: the dev drawer (backtick or the strip's bug button) that sets off events and sets levels at once; left out of the production build
 docs/specs.md                     the game design and the decisions taken on it
 docs/rejection.md                 design ideas the user cut or passed over, so they aren't proposed again
 docs/lessons.md                   a rule for every bug fixed and every slip, so the same mistake isn't made twice
@@ -64,6 +64,6 @@ scripts/deploy.sh                 checks, builds and deploys to Firebase Hosting
 - Tokens live on `:root` in `src/assets/styles.css` (`--color-background`, `--color-text`, `--font-body`, and the 1960s console palette: panel steel, cream dials, brass, bakelite, lamps, phosphor, wire colours, cast iron and the tool cabinet's paint, glass and metals; `--font-display` for titles, `--font-label` for engraved plates and `--font-screen` for the chart's vector screen). Use tokens, not new colours; a new colour starts as a token there. Canvas displays read them with `tokenColor()`.
 - CSS colours are always `rgba()`, never hex. `border-radius` in `rem` (exception: `50%` for circles).
 - Repeated CSS goes to `src/assets/styles.css`; component-specific styles stay in scoped `<style>` blocks.
-- Accessibility floor: visible keyboard focus and `prefers-reduced-motion` respected (the global rule in `styles.css` cuts CSS animations and transitions).
+- Accessibility floor: visible keyboard focus (the name field shows it by its blinking caret alone) and `prefers-reduced-motion` respected (the global rule in `styles.css` cuts CSS animations and transitions).
 - Copy is sentence case, plain verbs; a button says what it does.
 - CSS comments: `/* ==== */` block dividers for major sections, a short phrase above a rule for its purpose.

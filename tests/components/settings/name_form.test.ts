@@ -47,14 +47,12 @@ describe('NameForm', () => {
     expect(input.selectionEnd).toBe(3)
   })
 
-  it('should not go on while the field holds nothing but spaces, and say why next to it', async () => {
+  it('should not go on while the field holds nothing but spaces, with no note under the field', async () => {
     const wrapper = mountForm()
     const continueButton = wrapper.get('button[type="submit"]')
     expect(continueButton.text()).toBe('Continue')
     expect(continueButton.attributes('disabled')).toBeDefined()
-    expect(wrapper.text()).toContain('Type a name first')
-    const note = wrapper.get('.name-form-note')
-    expect(wrapper.get('input').attributes('aria-describedby')).toBe(note.attributes('id'))
+    expect(wrapper.find('p').exists()).toBe(false)
 
     await wrapper.get('input').setValue('   ')
     expect(continueButton.attributes('disabled')).toBeDefined()
@@ -68,8 +66,6 @@ describe('NameForm', () => {
 
     await wrapper.get('input').setValue('  Ada Lovelace ')
     expect(wrapper.get('button[type="submit"]').attributes('disabled')).toBeUndefined()
-    expect(wrapper.text()).not.toContain('Type a name first')
-    expect(wrapper.get('input').attributes('aria-describedby')).toBeUndefined()
 
     await wrapper.get('form').trigger('submit')
     expect(wrapper.emitted('save')).toEqual([['Ada Lovelace']])

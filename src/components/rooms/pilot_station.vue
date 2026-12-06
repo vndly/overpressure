@@ -84,7 +84,7 @@ const DIVE_MARKS = [
         <div class="pilot-lever">
           <ControlLever
             :model-value="-mission.helm.dive"
-            label="Dive planes"
+            label="Pitch"
             :marks="DIVE_MARKS"
             :actual="-mission.helm.actualDive"
             @update:model-value="mission.setDive(-$event)"
@@ -98,7 +98,7 @@ const DIVE_MARKS = [
     <SystemPanel
       :mission="mission"
       system="pilotPanel"
-      title="Pilot gauges"
+      title="Indicators"
       class="pilot-gauges-panel"
       :dark="!gaugesLive"
     >

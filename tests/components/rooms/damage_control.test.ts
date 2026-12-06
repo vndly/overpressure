@@ -2,6 +2,7 @@ import {describe, it, expect} from 'vitest'
 import {reactive} from 'vue'
 import {mount} from '@vue/test-utils'
 import HoldButton from '@/components/controls/hold_button.vue'
+import IndicatorLamp from '@/components/controls/indicator_lamp.vue'
 import WirePuzzle from '@/components/controls/wire_puzzle.vue'
 import DamageControl from '@/components/rooms/damage_control.vue'
 import {ROOMS_BOW_TO_STERN, type RoomId, type SystemId} from '@/game/catalog'
@@ -197,8 +198,23 @@ describe('DamageControl', () => {
     expect(boardLamps(wrapper, 'Pilot station')).toEqual([
       'Fire, off',
       'Leak, off',
-      'Breaker, on',
+      'Breaker, flashing',
     ])
+  })
+
+  it('should flash every lit lamp on the board red, fire, leak and breaker alike', async () => {
+    const mission = reactiveMission()
+    const wrapper = mountRoom(mission)
+
+    mission.fireWatch.ignite('engine')
+    mission.hull.openLeak('engine')
+    trip(mission, 'reactorGauges')
+    await wrapper.vm.$nextTick()
+
+    const lamps = wrapper.findAllComponents(IndicatorLamp).filter((lamp) => lamp.element.closest('.damage-board') !== null)
+    expect(lamps).toHaveLength(ROOMS_BOW_TO_STERN.length * 3)
+    expect(lamps.filter((lamp) => lamp.props('state') === 'blink')).toHaveLength(3)
+    expect(new Set(lamps.map((lamp) => lamp.props('color')))).toEqual(new Set(['red']))
   })
 
   it('should show each room\'s water in its gauge glass on the board', async () => {

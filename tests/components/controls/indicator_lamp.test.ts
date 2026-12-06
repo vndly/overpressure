@@ -1,8 +1,12 @@
-import {describe, it, expect} from 'vitest'
-import {mount} from '@vue/test-utils'
+import {describe, it, expect, vi, afterEach} from 'vitest'
+import {flushPromises, mount} from '@vue/test-utils'
 import IndicatorLamp from '@/components/controls/indicator_lamp.vue'
 
 describe('IndicatorLamp', () => {
+  afterEach(() => {
+    vi.restoreAllMocks()
+  })
+
   it('should show a dark glass when off', () => {
     const wrapper = mount(IndicatorLamp, {
       props: {
@@ -41,6 +45,44 @@ describe('IndicatorLamp', () => {
     expect(wrapper.find('.indicator-lamp-light').exists()).toBe(true)
     expect(wrapper.classes()).toContain('is-blink')
     expect(wrapper.get('[role="img"]').attributes('aria-label')).toBe('Flooding, flashing')
+  })
+
+  it('should flash in step with every other flashing lamp, however late it starts', async () => {
+    const flashes: Animation[] = [] // every flash a lamp asked for, as the browser hands them over
+    vi.spyOn(Element.prototype, 'getAnimations').mockImplementation(() => {
+      const flash = {
+        startTime: 480,
+      } as Animation
+      flashes.push(flash)
+      return [flash]
+    })
+
+    mount(IndicatorLamp, {
+      props: {
+        state: 'blink',
+        color: 'red',
+      },
+    })
+    await flushPromises()
+    expect(flashes).toHaveLength(1)
+    const late = mount(IndicatorLamp, {
+      props: {
+        state: 'on',
+        color: 'red',
+      },
+    })
+    await flushPromises()
+    expect(flashes).toHaveLength(1)
+    await late.setProps({
+      state: 'blink',
+    })
+    await flushPromises()
+
+    // Each flash is set to have started with the page, so every lamp keeps the one beat
+    expect(flashes.map((flash) => flash.startTime)).toEqual([
+      0,
+      0,
+    ])
   })
 
   it('should map each glass colour to its design token', () => {

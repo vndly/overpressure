@@ -61,7 +61,7 @@ function mountRoom(mission: Mission) {
  * @param wrapper The mounted room.
  */
 function alarmLamps(wrapper: ReturnType<typeof mountRoom>): string[] {
-  return wrapper.findAll('section[aria-label="Alarm panel"] .control-alarms [role="img"]').map((lamp) => lamp.attributes('aria-label') ?? '')
+  return wrapper.findAll('section[aria-label="Alarms"] .control-alarms [role="img"]').map((lamp) => lamp.attributes('aria-label') ?? '')
 }
 
 /**
@@ -192,8 +192,8 @@ describe('ControlRoom', () => {
 
     expect(wrapper.find('section[aria-label="Chart table"] [aria-label="Chart table breaker, on"]').exists()).toBe(true)
     expect(wrapper.find('section[aria-label="Sonar"] [aria-label="Sonar breaker, on"]').exists()).toBe(true)
-    expect(wrapper.find('section[aria-label="Status panel"] [aria-label="Status panel breaker, on"]').exists()).toBe(true)
-    expect(wrapper.find('section[aria-label="Alarm panel"] [aria-label="Alarm panel breaker, on"]').exists()).toBe(true)
+    expect(wrapper.find('section[aria-label="Panel"] [aria-label="Panel breaker, on"]').exists()).toBe(true)
+    expect(wrapper.find('section[aria-label="Alarms"] [aria-label="Alarms breaker, on"]').exists()).toBe(true)
   })
 
   it('should not ping and should go dark, offering the wires on the sonar, while its breaker is tripped', async () => {
@@ -294,12 +294,12 @@ describe('ControlRoom', () => {
 
     expect(messages(wrapper)).toEqual([])
     expect(dialReading(wrapper, 'Battery')).toBe(0)
-    expect(wrapper.get('section[aria-label="Status panel"]').text()).toContain('No power')
+    expect(wrapper.get('section[aria-label="Panel"]').text()).toContain('No power')
     expect(soundingAlarms(wrapper)).toEqual([
       'Fire, alarm',
       'Breaker, alarm',
     ])
-    expect(wrapper.get('section[aria-label="Alarm panel"]').text()).not.toContain('No power')
+    expect(wrapper.get('section[aria-label="Alarms"]').text()).not.toContain('No power')
   })
 
   it('should turn every alarm lamp off, offering the wires on the alarm panel, while its breaker is tripped', async () => {
@@ -310,15 +310,15 @@ describe('ControlRoom', () => {
     trip(mission, 'alarmPanel')
     await wrapper.vm.$nextTick()
 
-    const alarmPanel = wrapper.get('section[aria-label="Alarm panel"]')
+    const alarmPanel = wrapper.get('section[aria-label="Alarms"]')
     expect(alarmLamps(wrapper)).toHaveLength(11)
     expect(alarmLamps(wrapper).every((name) => name.endsWith(', off'))).toBe(true)
     expect(alarmPanel.text()).toContain('No power')
-    expect(alarmPanel.find('[aria-label="Alarm panel breaker, tripped"]').exists()).toBe(true)
+    expect(alarmPanel.find('[aria-label="Alarms breaker, tripped"]').exists()).toBe(true)
     expect(alarmPanel.findComponent(WirePuzzle).exists()).toBe(true)
     expect(messages(wrapper)).toEqual([
       'Fire in the engine room',
-      'Alarm panel breaker tripped',
+      'Alarms breaker tripped',
     ])
     expect(dialReading(wrapper, 'Battery')).toBeGreaterThan(0)
   })

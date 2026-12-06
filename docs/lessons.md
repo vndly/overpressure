@@ -38,6 +38,7 @@ Each entry: the rule, then one line on what broke and one on what now guards it,
 
 - **Bug:** Ping stayed clickable with less charge than one ping, and clicking it did nothing. Again when the engine room's "N methane ice in the hold" note was cut: it was the only thing saying why Burn methane ice was disabled with an empty hold; caught by review. Before cutting a note, check whether it is a disabled control's only reason.
 - **Guard:** `tests/components/rooms/control_room.test.ts`, "should not offer a ping the battery cannot pay for, and say why".
+- **Exception:** the name form's button, disabled right under its empty field, has no note: the user had "Type a name first" taken off (2026-12-06).
 - **Seen:** 2026-12-05, 2026-12-06
 
 #### While a dialog is open, make everything behind it unreachable and move focus into it; show one dialog at a time; close it on Escape wherever focus is
@@ -68,6 +69,18 @@ Each entry: the rule, then one line on what broke and one on what now guards it,
 
 - **Bug:** the ping button's ring kept relighting through the sonar's wait after the sonar lost its power or the battery could no longer pay for a ping, promising a ping that couldn't come.
 - **Guard:** `tests/components/rooms/control_room.test.ts`, "should keep the ping button's lamps dark through the wait once the sonar loses its power" and "… while the battery can't pay for the next ping".
+- **Seen:** 2026-12-06
+
+#### A navigation held for the player's answer ends the moment a newer navigation starts, even one that stays on the same screen
+
+- **Bug:** the "Leave the mission?" question held a back-button navigation. Going forward onto the mission again ran no leave check, so the question stayed open on a navigation that had already been replaced. Leave then did nothing, and Stay wound the tab's history so the next back press was lost. Caught by review. Let a superseded navigation go on (the router drops it), never stop it: stopping winds the history back.
+- **Guard:** `tests/components/screens/game_screen.test.ts`, "should drop the question once the browser goes forward to the mission again, and ask afresh on the next back".
+- **Seen:** 2026-12-06
+
+#### Keep CSS animations in step by setting their start time on the page's timeline, never with a delay worked out from the clock
+
+- **Bug:** the first attempt to make the lamps flash together gave each one a negative delay from `performance.now()`. Each animation really starts on a later frame, so lamps lit at different moments drifted 30–50 ms apart. Caught in the browser before it shipped.
+- **Guard:** the lamp sets `startTime = 0` on its flash (`src/components/controls/indicator_lamp.vue`); `tests/components/controls/indicator_lamp.test.ts`, "should flash in step with every other flashing lamp, however late it starts"; checked in the browser: four lamps lit at four moments share one phase.
 - **Seen:** 2026-12-06
 
 ### Layout
@@ -134,6 +147,12 @@ Each entry: the rule, then one line on what broke and one on what now guards it,
 
 - **Bug:** the dev-server change to the tab-hidden pause was described, and tested, as the game "keeping running" in the background; happy-dom keeps firing frames, but a real browser stops them, so the mission only waits without the Paused dialog.
 - **Guard:** the comment on the visibility handler in `src/components/screens/game_screen.vue` and the test "should not pause when the tab goes into the background on the dev server" say only what the game does, not what the browser does with frames.
+- **Seen:** 2026-12-06
+
+#### Unmount every app a test mounts: the apps share the one router, so one left mounted follows later navigations
+
+- **Bug:** the app tests left their apps mounted. Once the game screen asked before leaving, the leftover game screens held up the next test's navigation until it timed out after 5 s.
+- **Guard:** `enableAutoUnmount(afterEach)` in `tests/app.test.ts`; the game screen tests unmount theirs in `afterEach`.
 - **Seen:** 2026-12-06
 
 ## Working

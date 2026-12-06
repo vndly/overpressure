@@ -48,8 +48,8 @@ const handsFull = computed(() => props.mission.crew.tools.length >= props.missio
           <div class="damage-board-gauges">
             <div class="damage-board-lamps">
               <IndicatorLamp :state="boardLive && entry.fire ? 'blink' : 'off'" color="red" label="Fire" />
-              <IndicatorLamp :state="boardLive && entry.leak ? 'blink' : 'off'" color="white" label="Leak" />
-              <IndicatorLamp :state="boardLive && entry.breaker ? 'on' : 'off'" color="amber" label="Breaker" />
+              <IndicatorLamp :state="boardLive && entry.leak ? 'blink' : 'off'" color="red" label="Leak" />
+              <IndicatorLamp :state="boardLive && entry.breaker ? 'blink' : 'off'" color="red" label="Breaker" />
             </div>
             <!-- The room's water in a little gauge glass, on the same scale as the depth meter in the room; empty
                  while the board has no power -->
@@ -107,7 +107,7 @@ const handsFull = computed(() => props.mission.crew.tools.length >= props.missio
   grid-area: tools;
 }
 
-/* The boat's compartments from bow to stern, three lamps and a gauge glass each */
+/* The boat's compartments from bow to stern, three lamps (all flashing red when lit) and a gauge glass each */
 .damage-board {
   display: grid;
   grid-template-columns: repeat(6, minmax(0, 1fr));

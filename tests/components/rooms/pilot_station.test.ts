@@ -94,13 +94,13 @@ describe('PilotStation', () => {
     const mission = reactiveMission()
     const wrapper = mountStation(mission)
 
-    lever(wrapper, 'Dive planes').vm.$emit('update:modelValue', -0.5)
+    lever(wrapper, 'Pitch').vm.$emit('update:modelValue', -0.5)
     await wrapper.vm.$nextTick()
 
     expect(mission.helm.dive).toBe(0.5)
-    expect(lever(wrapper, 'Dive planes').props('modelValue')).toBe(-0.5)
+    expect(lever(wrapper, 'Pitch').props('modelValue')).toBe(-0.5)
 
-    lever(wrapper, 'Dive planes').vm.$emit('update:modelValue', 1)
+    lever(wrapper, 'Pitch').vm.$emit('update:modelValue', 1)
     expect(mission.helm.dive).toBe(-1)
   })
 
@@ -110,7 +110,7 @@ describe('PilotStation', () => {
     const wrapper = mountStation(mission)
 
     lever(wrapper, 'Thrust').vm.$emit('update:modelValue', 1)
-    lever(wrapper, 'Dive planes').vm.$emit('update:modelValue', 1)
+    lever(wrapper, 'Pitch').vm.$emit('update:modelValue', 1)
 
     expect(mission.helm.thrust).toBe(0)
     expect(mission.helm.dive).toBe(0)
@@ -155,7 +155,7 @@ describe('PilotStation', () => {
 
     expect(dialReading(wrapper, 'Depth')).toBe(0)
     expect(wrapper.find('[aria-label="Depth limit, off"]').exists()).toBe(true)
-    expect(wrapper.get('section[aria-label="Pilot gauges"]').text()).toContain('No power')
+    expect(wrapper.get('section[aria-label="Indicators"]').text()).toContain('No power')
   })
 
   it('should darken the helm while its breaker is tripped', async () => {
@@ -191,8 +191,8 @@ describe('PilotStation', () => {
     trip(mission, 'pilotPanel')
     await wrapper.vm.$nextTick()
 
-    const gauges = wrapper.get('section[aria-label="Pilot gauges"]')
-    expect(gauges.find('[aria-label="Pilot gauges breaker, tripped"]').exists()).toBe(true)
+    const gauges = wrapper.get('section[aria-label="Indicators"]')
+    expect(gauges.find('[aria-label="Indicators breaker, tripped"]').exists()).toBe(true)
     expect(gauges.get('.station-panel-body').attributes('inert')).toBeDefined()
     expect(gauges.find('.station-panel-cover').findComponent(WirePuzzle).exists()).toBe(true)
   })

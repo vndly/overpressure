@@ -71,12 +71,6 @@ const figurePose = computed<FigurePose>(() => {
 
 /** Whether the figure faces the bow (left): only while walking towards it */
 const facingBow = computed(() => ROOMS_BOW_TO_STERN.indexOf(props.mission.crew.destination) < props.mission.crew.position)
-
-/** The mission clock, minutes and seconds */
-const clock = computed(() => {
-  const seconds = Math.floor(props.mission.time)
-  return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`
-})
 </script>
 
 <template>
@@ -121,8 +115,26 @@ const clock = computed(() => {
       </span>
     </nav>
     <div class="room-strip-tools">
-      <span class="label-plate room-strip-clock" aria-label="Mission time">{{ clock }}</span>
-      <button v-if="devTools" type="button" class="room-strip-button" aria-keyshortcuts="`" @click="emit('toggle-dev')">Dev</button>
+      <!-- A bug: the developer's tools -->
+      <button
+        v-if="devTools"
+        type="button"
+        class="room-strip-button is-icon"
+        aria-label="Dev tools"
+        title="Dev tools"
+        aria-keyshortcuts="`"
+        @click="emit('toggle-dev')"
+      >
+        <svg class="room-strip-icon" viewBox="0 0 24 24" aria-hidden="true">
+          <path
+            class="room-strip-icon-line"
+            d="M 10 6 L 8 3.5 M 14 6 L 16 3.5 M 7.5 11 L 4 9.5 M 16.5 11 L 20 9.5 M 7 14.5 L 3.5 14.5 M 17 14.5 L 20.5 14.5 M 7.5 18 L 4.5 20.5 M 16.5 18 L 19.5 20.5"
+          />
+          <circle class="room-strip-icon-fill" cx="12" cy="7.5" r="2.75" />
+          <ellipse class="room-strip-icon-fill" cx="12" cy="14.5" rx="5" ry="6" />
+          <path class="room-strip-icon-seam" d="M 12 10 L 12 19.5" />
+        </svg>
+      </button>
       <!-- The speaker shows whether sound plays; the name says what a press does -->
       <button
         type="button"
@@ -275,12 +287,6 @@ const clock = computed(() => {
   gap: 0.5rem;
 }
 
-.room-strip-clock {
-  min-width: 3.5rem;
-  font-size: 1rem;
-  font-variant-numeric: tabular-nums;
-}
-
 .room-strip-button {
   padding: 0.375rem 0.75rem;
   border: 0.125rem solid var(--color-brass);
@@ -291,7 +297,7 @@ const clock = computed(() => {
   cursor: pointer;
 }
 
-/* An icon button is square, as tall as the buttons with words: its drawing is one line of their text high */
+/* An icon button is square, its drawing sized by the button's text */
 .room-strip-button.is-icon {
   display: grid;
   place-items: center;
@@ -315,11 +321,19 @@ const clock = computed(() => {
   stroke-linecap: round;
 }
 
+/* The line down the bug's back, cut through to the bakelite */
+.room-strip-icon-seam {
+  fill: none;
+  stroke: var(--color-bakelite);
+  stroke-width: 1.25;
+  stroke-linecap: round;
+}
+
 .room-strip-short {
   display: none;
 }
 
-/* Narrow screens: the clock and buttons on their own row above the boat */
+/* Narrow screens: the buttons on their own row above the boat */
 @media (max-width: 64rem) {
   .room-strip {
     flex-wrap: wrap;
@@ -378,14 +392,9 @@ const clock = computed(() => {
     display: none;
   }
 
-  .room-strip-button,
-  .room-strip-clock {
-    padding: 0.1875rem 0.625rem;
-    font-size: 0.875rem;
-  }
-
   .room-strip-button.is-icon {
     padding: 0.1875rem;
+    font-size: 0.875rem;
   }
 
   .room-strip-short {

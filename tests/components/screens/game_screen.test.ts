@@ -17,13 +17,15 @@ let mounted: VueWrapper | null = null // the app under test, unmounted after eac
 /**
  * Opens the mission in the whole app, its frames run by the fake clock.
  * @param query The address's query, such as '?crew=3'.
+ * @param onPage Whether to put the app on the page, so it can take the keyboard.
  */
-async function openMission(query = '') {
+async function openMission(query = '', onPage = false) {
   await router.push(`/play${query}`)
   const wrapper = mount(App, {
     global: {
       plugins: [router],
     },
+    attachTo: onPage ? document.body : undefined,
   })
   mounted = wrapper
   await flushPromises()
@@ -85,6 +87,49 @@ function pausedDialog(wrapper: VueWrapper) {
 }
 
 /**
+ * The dialog asking whether to leave the mission, which may not be open.
+ * @param wrapper The mounted app.
+ */
+function leaveDialog(wrapper: VueWrapper) {
+  return wrapper.find('[role="dialog"][aria-labelledby="game-leave-title"]')
+}
+
+/**
+ * Starts going to the start screen, as the browser's back button or any link would, without waiting for it
+ * to finish: it waits for the player's answer while the mission is under way.
+ */
+async function startLeaving(): Promise<void> {
+  void router.push({
+    name: 'home',
+  })
+  await flushPromises()
+}
+
+/**
+ * Moves through the tab's history as the browser's back and forward buttons do, and waits for the page to take it in.
+ * @param steps How far: -1 is back, 1 forward.
+ */
+async function goInHistory(steps: number): Promise<void> {
+  router.go(steps)
+  await new Promise((resolve) => {
+    setTimeout(resolve, 20)
+  })
+  await flushPromises()
+}
+
+/**
+ * Has the browser fire the event it fires before closing or reloading the tab.
+ * @returns Whether the page asked the browser to check with the player first.
+ */
+function closeTab(): boolean {
+  const event = new Event('beforeunload', {
+    cancelable: true,
+  })
+  window.dispatchEvent(event)
+  return event.defaultPrevented
+}
+
+/**
  * Finds a button by its text or, failing that, its accessible label.
  * @param wrapper The mounted app.
  * @param name What the button says or is labelled.
@@ -95,14 +140,6 @@ function button(wrapper: VueWrapper, name: string) {
     throw new Error(`No button named ${name}`)
   }
   return found
-}
-
-/**
- * The text of the mission clock.
- * @param wrapper The mounted app.
- */
-function clock(wrapper: VueWrapper): string {
-  return wrapper.get('[aria-label="Mission time"]').text()
 }
 
 /**
@@ -136,12 +173,12 @@ describe('GameScreen', () => {
     loadPlayerName()
   })
 
-  it('should start in the control room with the clock at zero', async () => {
+  it('should start in the control room with the mission time at zero', async () => {
     const wrapper = await openMission()
 
     expect(wrapper.findComponent(GameScreen).exists()).toBe(true)
     expect(wrapper.findComponent(ControlRoom).exists()).toBe(true)
-    expect(clock(wrapper)).toBe('0:00')
+    expect(missionOf(wrapper).time).toBeLessThan(1)
     expect(pausedDialog(wrapper).exists()).toBe(false)
     expect(wrapper.findComponent(MissionReport).exists()).toBe(false)
   })
@@ -152,7 +189,7 @@ describe('GameScreen', () => {
     await wait(2100)
 
     expect(missionOf(wrapper).time).toBeGreaterThan(2)
-    expect(clock(wrapper)).toBe('0:02')
+    expect(missionOf(wrapper).time).toBeLessThan(3)
   })
 
   it('should balance the mission for the crew size in the address', async () => {
@@ -348,7 +385,7 @@ describe('GameScreen', () => {
     await button(wrapper, 'Close').trigger('click')
     expect(wrapper.find('.dev-panel').exists()).toBe(false)
 
-    await button(wrapper, 'Dev').trigger('click')
+    await button(wrapper, 'Dev tools').trigger('click')
     expect(wrapper.find('.dev-panel').exists()).toBe(true)
   })
 
@@ -380,7 +417,7 @@ describe('GameScreen', () => {
     expect(freshMission.outcome).toBeNull()
     expect(wrapper.findComponent(MissionReport).exists()).toBe(false)
     expect(wrapper.findComponent(ControlRoom).exists()).toBe(true)
-    expect(clock(wrapper)).toBe('0:00')
+    expect(freshMission.time).toBeLessThan(1)
   })
 
   it('should go back to the start screen from the report, keeping the crew size', async () => {
@@ -395,15 +432,150 @@ describe('GameScreen', () => {
     expect(wrapper.findComponent(HomeScreen).exists()).toBe(true)
   })
 
-  it('should leave the mission from the Paused dialog', async () => {
-    const wrapper = await openMission()
+  it('should ask before leaving the mission from the Paused dialog, then leave, keeping the crew size', async () => {
+    const wrapper = await openMission('?crew=1', true)
 
     await press('Escape')
-    await button(wrapper, 'Leave the mission').trigger('click')
+    expect(button(wrapper, 'Leave mission').classes()).toContain('is-danger')
+    await button(wrapper, 'Leave mission').trigger('click')
+    await flushPromises()
+
+    expect(router.currentRoute.value.name).toBe('play')
+    expect(pausedDialog(wrapper).exists()).toBe(false)
+    expect(leaveDialog(wrapper).get('h2').text()).toBe('Leave the mission?')
+    expect(leaveDialog(wrapper).findAll('button').map((candidate) => candidate.text())).toEqual([
+      'Leave',
+      'Stay',
+    ])
+    expect(document.activeElement).toBe(button(wrapper, 'Stay').element)
+    expect(button(wrapper, 'Leave').classes()).toContain('is-danger')
+
+    await button(wrapper, 'Leave').trigger('click')
     await flushPromises()
 
     expect(router.currentRoute.value.name).toBe('home')
+    expect(router.currentRoute.value.query.crew).toBe('1')
     expect(wrapper.findComponent(GameScreen).exists()).toBe(false)
+  })
+
+  it('should go back to the Paused dialog on Stay, still paused, with the keyboard on Resume', async () => {
+    const wrapper = await openMission('', true)
+    const mission = missionOf(wrapper)
+
+    await press('Escape')
+    await button(wrapper, 'Leave mission').trigger('click')
+    await flushPromises()
+    await button(wrapper, 'Stay').trigger('click')
+    await flushPromises()
+
+    expect(router.currentRoute.value.name).toBe('play')
+    expect(leaveDialog(wrapper).exists()).toBe(false)
+    expect(pausedDialog(wrapper).exists()).toBe(true)
+    expect(document.activeElement).toBe(button(wrapper, 'Resume').element)
+    const time = mission.time
+    await wait(1000)
+    expect(mission.time).toBe(time)
+  })
+
+  it('should ask before going back from a mission under way, holding a solo mission and every key but Escape while it asks', async () => {
+    const wrapper = await openMission()
+    const mission = missionOf(wrapper)
+    mission.hold({
+      kind: 'oxygen',
+    })
+
+    await startLeaving()
+
+    expect(router.currentRoute.value.name).toBe('play')
+    expect(leaveDialog(wrapper).exists()).toBe(true)
+    expect(pausedDialog(wrapper).exists()).toBe(false)
+    expect(mission.holding).toBeNull()
+    expect(wrapper.get('header.room-strip').attributes('inert')).toBeDefined()
+    expect(wrapper.get('main.game-room').attributes('inert')).toBeDefined()
+    const time = mission.time
+    await press('2')
+    await press('p')
+    await wait(1000)
+    expect(mission.time).toBe(time)
+    expect(mission.crew.destination).toBe('control')
+    expect(pausedDialog(wrapper).exists()).toBe(false)
+
+    await press('Escape')
+
+    expect(router.currentRoute.value.name).toBe('play')
+    expect(leaveDialog(wrapper).exists()).toBe(false)
+    expect(pausedDialog(wrapper).exists()).toBe(false)
+    expect(wrapper.get('main.game-room').attributes('inert')).toBeUndefined()
+    await wait(1000)
+    expect(mission.time).toBeGreaterThan(time)
+  })
+
+  it('should leave once the player answers Leave to going back', async () => {
+    const wrapper = await openMission()
+
+    await startLeaving()
+    await button(wrapper, 'Leave').trigger('click')
+    await flushPromises()
+
+    expect(router.currentRoute.value.name).toBe('home')
+    expect(wrapper.findComponent(HomeScreen).exists()).toBe(true)
+  })
+
+  it('should drop the question once the browser goes forward to the mission again, and ask afresh on the next back', async () => {
+    await router.push('/')
+    const wrapper = await openMission()
+    await goInHistory(-1)
+    expect(leaveDialog(wrapper).exists()).toBe(true)
+
+    await goInHistory(1)
+
+    expect(leaveDialog(wrapper).exists()).toBe(false)
+    expect(window.location.pathname).toBe('/play')
+    await goInHistory(-1)
+    expect(leaveDialog(wrapper).exists()).toBe(true)
+    await button(wrapper, 'Leave').trigger('click')
+    await flushPromises()
+    expect(router.currentRoute.value.name).toBe('home')
+  })
+
+  it('should keep a bigger crew\'s mission running while it asks', async () => {
+    const wrapper = await openMission('?crew=2')
+    const mission = missionOf(wrapper)
+
+    await startLeaving()
+    const time = mission.time
+    await wait(1000)
+
+    expect(leaveDialog(wrapper).exists()).toBe(true)
+    expect(mission.time).toBeGreaterThan(time)
+  })
+
+  it('should stay, showing only the report, when the mission ends while it asks', async () => {
+    const wrapper = await openMission('?crew=2')
+
+    await startLeaving()
+    await loseTheBoat(wrapper)
+
+    expect(router.currentRoute.value.name).toBe('play')
+    expect(leaveDialog(wrapper).exists()).toBe(false)
+    expect(wrapper.findComponent(MissionReport).exists()).toBe(true)
+  })
+
+  it('should have the browser check before the tab is closed during a mission in the built game, and not once it is over', async () => {
+    vi.stubEnv('DEV', false)
+    const wrapper = await openMission()
+    expect(closeTab()).toBe(true)
+
+    await loseTheBoat(wrapper)
+
+    expect(closeTab()).toBe(false)
+  })
+
+  it('should let the tab close or reload at once on the dev server', async () => {
+    vi.stubEnv('DEV', true)
+    await openMission()
+
+    expect(closeTab()).toBe(false)
   })
 
   it('should stop its frames and stop listening for keys once it is gone', async () => {

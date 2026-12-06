@@ -15,8 +15,7 @@ const emit = defineEmits<{
   save: [name: string] // a name to keep, already trimmed and within the limit
 }>()
 
-const inputId = useId() // ties the label and the note to the field
-const noteId = useId()
+const inputId = useId() // ties the label to the field
 const input = useTemplateRef<HTMLInputElement>('input')
 const draft = ref(props.initialName) // the name as typed so far
 
@@ -56,10 +55,8 @@ onMounted(() => {
         autocapitalize="words"
         spellcheck="false"
         enterkeyhint="done"
-        :aria-describedby="cleaned === null ? noteId : undefined"
       >
     </span>
-    <p v-if="cleaned === null" :id="noteId" class="name-form-note">Type a name first</p>
     <div class="name-form-actions">
       <button type="submit" class="push-button" :disabled="cleaned === null">{{ submitLabel }}</button>
       <slot />
@@ -131,16 +128,9 @@ onMounted(() => {
   caret-color: var(--color-lamp);
 }
 
-/* The light ring stays on the black plate, whatever the plate is set on */
+/* No ring round the field: the blinking caret shows where the keyboard is */
 .name-form-input:focus-visible {
-  outline: 0.125rem solid var(--color-engraving);
-  outline-offset: 0.125rem;
-}
-
-.name-form-note {
-  font-family: var(--font-label);
-  font-size: 0.875rem;
-  line-height: 1.3;
+  outline: none;
 }
 
 .name-form-actions {

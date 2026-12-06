@@ -1,7 +1,7 @@
-<!-- The mission: the room strip on top, the room the player stands in below, and the pause and end overlays -->
+<!-- The mission: the room strip on top, the room the player stands in below, and the pause, leave and end overlays -->
 <script setup lang="ts">
 import {computed, defineAsyncComponent, markRaw, nextTick, onBeforeUnmount, onMounted, reactive, ref, shallowRef, watch, type Component} from 'vue'
-import {useRoute, useRouter} from 'vue-router'
+import {onBeforeRouteLeave, onBeforeRouteUpdate, useRoute, useRouter} from 'vue-router'
 import {SoundBoard} from '@/audio/sound_board'
 import MissionReport from '@/components/hud/mission_report.vue'
 import RoomStrip from '@/components/hud/room_strip.vue'
@@ -54,6 +54,7 @@ function newMission(): Mission {
 const mission = shallowRef(newMission())
 const missionNumber = ref(1) // counts restarts, so a new mission remounts the room and clears its plotted track
 const paused = ref(false)
+const askingToLeave = ref(false) // whether the Leave the mission? dialog is open
 const muted = ref(false)
 const devOpen = ref(false) // whether the dev drawer is open; only the dev server has one
 const shaking = ref(false)
@@ -64,22 +65,40 @@ let unsimulated = 0 // seconds of real time not yet simulated
 let shakeTimer = 0 // ends the current shake
 let lastAlarmAt = -Infinity // when the alarm bell last rang
 let knownEmergencies = new Set<string>() // emergency messages already announced
+let answerLeaving: ((leave: boolean) => void) | null = null // lets the navigation waiting on the Leave the mission? dialog go on, or stops it
 
 const resumeButton = ref<HTMLButtonElement | null>(null)
+const stayButton = ref<HTMLButtonElement | null>(null)
 
 /** Whether a dialog covers the game, so nothing behind it can be reached */
-const covered = computed(() => paused.value || mission.value.outcome !== null)
+const covered = computed(() => paused.value || askingToLeave.value || mission.value.outcome !== null)
 
-// A mission that ends while paused (the dev drawer can end it) closes the Paused dialog, so the report is the only one
+/** Whether the mission waits: while paused, and while a solo player is asked whether to leave (a crew can't stop) */
+const halted = computed(() => paused.value || (askingToLeave.value && pausable))
+
+// A mission that ends while paused (the dev drawer can end it), or while the player is asked whether to leave, closes
+// that dialog, so the report is the only one; the player stays to read it
 watch(() => mission.value.outcome, (outcome) => {
   if (outcome !== null) {
     paused.value = false
+    answerLeaveQuestion(false)
   }
 })
 
-// Opening the Paused dialog moves the keyboard to its Resume button
-watch(paused, async (isPaused) => {
-  if (isPaused) {
+// Asking whether to leave moves the keyboard to Stay
+watch(askingToLeave, async (asking) => {
+  if (asking) {
+    await nextTick()
+    stayButton.value?.focus()
+  }
+})
+
+/** Whether the Paused dialog shows: while paused, unless the player is asked whether to leave */
+const pausedDialogOpen = computed(() => paused.value && !askingToLeave.value)
+
+// The Paused dialog moves the keyboard to its Resume button whenever it shows, opening again after the question too
+watch(pausedDialogOpen, async (open) => {
+  if (open) {
     await nextTick()
     resumeButton.value?.focus()
   }
@@ -99,7 +118,7 @@ function tick(now: number): void {
   const elapsed = Math.min(0.25, (now - lastFrameAt) / 1000)
   lastFrameAt = now
   const current = mission.value
-  if (!paused.value && current.outcome === null) {
+  if (!halted.value && current.outcome === null) {
     unsimulated += elapsed
     while (unsimulated >= Mission.STEP_SECONDS) {
       current.step(Mission.STEP_SECONDS)
@@ -112,7 +131,7 @@ function tick(now: number): void {
       shake()
     }
   }
-  if (!paused.value && current.outcome === null) {
+  if (!halted.value && current.outcome === null) {
     sound.creak(current.depthState)
     announceEmergencies(current, now)
   }
@@ -187,7 +206,7 @@ function playAgain(): void {
 }
 
 /**
- * Leaves for the start screen.
+ * Leaves for the start screen; a mission still under way asks first.
  */
 function leave(): void {
   void router.push({
@@ -197,8 +216,49 @@ function leave(): void {
 }
 
 /**
+ * Closes the Leave the mission? dialog and lets the navigation waiting on it go on, or stops it.
+ * @param leave Whether the player chose to leave.
+ */
+function answerLeaveQuestion(leave: boolean): void {
+  const answer = answerLeaving
+  answerLeaving = null
+  askingToLeave.value = false
+  answer?.(leave)
+}
+
+/**
+ * Stays in the mission; asked from the Paused dialog, that dialog opens again.
+ */
+function stay(): void {
+  answerLeaveQuestion(false)
+}
+
+// Leaving a mission still under way, by any route (the Paused dialog's button, the browser's back button, a link),
+// waits for the player to confirm it; a finished mission leaves at once
+onBeforeRouteLeave(() => {
+  if (mission.value.outcome !== null) {
+    return true
+  }
+  // A newer navigation takes the place of one still waiting. Letting the old one go on has the router drop it as
+  // superseded; stopping it would also wind the tab's history back, away from the screen shown
+  answerLeaving?.(true)
+  mission.value.release()
+  askingToLeave.value = true
+  return new Promise<boolean>((resolve) => {
+    answerLeaving = resolve
+  })
+})
+
+// Going back or forward onto the mission again while the question waits (a newer navigation that stays in the
+// mission, so no leave guard runs) supersedes the navigation the question holds: the question closes, as above
+onBeforeRouteUpdate(() => {
+  answerLeaveQuestion(true)
+})
+
+/**
  * Keyboard shortcuts: 1–6 walk to a room, P or Escape pauses (a solo player only), M mutes, and on the dev
- * server ` (backtick) opens or shuts the dev drawer.
+ * server ` (backtick) opens or shuts the dev drawer. While the player is asked whether to leave, rooms and pausing
+ * wait, and Escape stays.
  * @param event The key press.
  */
 function onKeydown(event: KeyboardEvent): void {
@@ -207,9 +267,11 @@ function onKeydown(event: KeyboardEvent): void {
     return
   }
   const room = ROOMS_BOW_TO_STERN[Number(event.key) - 1]
-  if (/^[1-6]$/.test(event.key) && room !== undefined && !paused.value) {
+  if (/^[1-6]$/.test(event.key) && room !== undefined && !paused.value && !askingToLeave.value) {
     mission.value.walkTo(room)
-  } else if (event.key === 'p' || event.key === 'P' || event.key === 'Escape') {
+  } else if (event.key === 'Escape' && askingToLeave.value) {
+    stay()
+  } else if ((event.key === 'p' || event.key === 'P' || event.key === 'Escape') && !askingToLeave.value) {
     togglePause()
   } else if (event.key === 'm' || event.key === 'M') {
     toggleMute()
@@ -238,6 +300,19 @@ function onVisibilityChange(): void {
   }
 }
 
+/**
+ * Has the browser check with the player before the tab is closed or reloaded while the mission is under way. The
+ * browser asks in its own words, as a page can't show its own dialog then. Not on the dev server, so its reloads go
+ * through at once.
+ * @param event The browser's warning that the page is about to go.
+ */
+function onBeforeUnload(event: BeforeUnloadEvent): void {
+  if (mission.value.outcome === null && !import.meta.env.DEV) {
+    event.preventDefault()
+    event.returnValue = '' // browsers older than Chrome 119 ask only when this is set
+  }
+}
+
 onMounted(() => {
   lastFrameAt = performance.now()
   frame = requestAnimationFrame(tick)
@@ -245,6 +320,7 @@ onMounted(() => {
   window.addEventListener('pointerdown', onPointerGesture)
   window.addEventListener('pointerup', onPointerGesture)
   document.addEventListener('visibilitychange', onVisibilityChange)
+  window.addEventListener('beforeunload', onBeforeUnload)
 })
 
 onBeforeUnmount(() => {
@@ -254,6 +330,8 @@ onBeforeUnmount(() => {
   window.removeEventListener('pointerdown', onPointerGesture)
   window.removeEventListener('pointerup', onPointerGesture)
   document.removeEventListener('visibilitychange', onVisibilityChange)
+  window.removeEventListener('beforeunload', onBeforeUnload)
+  answerLeaving?.(false) // a navigation still waiting on the dialog would otherwise never end
   sound.close()
 })
 </script>
@@ -278,12 +356,22 @@ onBeforeUnmount(() => {
         </div>
       </div>
     </main>
-    <div v-if="paused" class="dialog" role="dialog" aria-modal="true" aria-labelledby="game-paused-title">
+    <div v-if="pausedDialogOpen" class="dialog" role="dialog" aria-modal="true" aria-labelledby="game-paused-title">
       <div class="dialog-card">
         <h2 id="game-paused-title" class="dialog-title">Paused</h2>
         <div class="dialog-actions">
           <button ref="resumeButton" type="button" class="push-button" @click="togglePause">Resume</button>
-          <button type="button" class="push-button is-quiet" @click="leave">Leave the mission</button>
+          <button type="button" class="push-button is-danger" @click="leave">Leave mission</button>
+        </div>
+      </div>
+    </div>
+    <div v-if="askingToLeave" class="dialog" role="dialog" aria-modal="true" aria-labelledby="game-leave-title">
+      <div class="dialog-card">
+        <h2 id="game-leave-title" class="dialog-title">Leave the mission?</h2>
+        <!-- Stay comes last, where the Paused dialog's Leave mission was, so a double click there stays -->
+        <div class="dialog-actions">
+          <button type="button" class="push-button is-danger" @click="answerLeaveQuestion(true)">Leave</button>
+          <button ref="stayButton" type="button" class="push-button" @click="stay">Stay</button>
         </div>
       </div>
     </div>

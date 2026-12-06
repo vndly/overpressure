@@ -184,6 +184,72 @@ Each entry: the idea, the date, why it was cut, and what was chosen instead. Gro
 - **Why cut:** the user wanted icons on them.
 - **Instead:** a speaker (crossed out while muted) and a pause sign; screen readers and the tooltip still name each button.
 
+### Other ways to show the tool in hand: only the open cabinet door (the old way), the strip's crew figure carrying it, its drawing held up from the screen's bottom corner, a tool badge on the mouse pointer
+
+- **Date:** 2026-12-06
+- **Why cut:** passed over in the tool-in-hand review (https://claude.ai/artifact/8mfZ9eNoMacQUwMEu8G1Ff).
+- **Instead:** a slot beside the room strip's clock, showing the tool's cabinet drawing, or an empty brass hook with hands empty.
+
+### Other themes: a 1900s steam tunnelling machine, a 2140s probe submarine under a frozen moon's ice, a 1930s airship diving into a gas giant, a 1980s asteroid mining hauler
+
+- **Date:** 2026-12-06
+- **Why cut:** the user wants to keep the current theme; passed over in the themes review (https://claude.ai/artifact/8mfZ9eNoMacQUwMEu8G1Ff).
+- **Instead:** the 1960s submarine stays.
+
+### The word "Dev" on the room strip's dev drawer button
+
+- **Date:** 2026-12-06
+- **Why cut:** the user wanted an icon on it, like Mute and Pause.
+- **Instead:** a bug drawing; screen readers and the tooltip name it "Dev tools".
+
+### A mission clock on the room strip
+
+- **Date:** 2026-12-06
+- **Why cut:** the user had it taken off.
+- **Instead:** the mission time shows only in the end report.
+
+### A "Type a name first" note and a focus ring on the name field
+
+- **Date:** 2026-12-06
+- **Why cut:** the user had both taken off.
+- **Instead:** the button stays disabled while the field is empty, and the blinking caret shows the field has the keyboard.
+
+### The names "Status panel", "Alarm panel", "Pilot gauges" and "Dive planes"
+
+- **Date:** 2026-12-06
+- **Why cut:** the user renamed them.
+- **Instead:** "Panel" and "Alarms" in the control room, "Indicators" and "Pitch" at the pilot station; breaker labels and alarm messages use the same names.
+
+### White leak lamps and steady amber breaker lamps on the damage board
+
+- **Date:** 2026-12-06
+- **Why cut:** the user wanted every lit lamp on the board red, and the breaker lamp to flash like the fire and leak lamps.
+- **Instead:** the fire, leak and breaker lamps all flash red, told apart by their plates.
+
+### The Paused dialog's buttons side by side
+
+- **Date:** 2026-12-06
+- **Why cut:** the user wanted them stacked.
+- **Instead:** every dialog's buttons stack one above the other at the card's full width.
+
+### Leaving a mission without being asked
+
+- **Date:** 2026-12-06
+- **Why cut:** the user wanted every way out of a mission under way to ask first.
+- **Instead:** the Paused dialog's button, the browser's back button and any other way out of the app open "Leave the mission?" (Leave, then Stay); closing or reloading the tab gets the browser's own question, in the built game only. A finished mission leaves at once.
+
+### The label "Leave the mission" on the Paused dialog, and outlined leave buttons
+
+- **Date:** 2026-12-06
+- **Why cut:** the user wanted "Leave mission", and both leave buttons red.
+- **Instead:** "Leave mission" in the Paused dialog and "Leave" in the question, each with an alarm-red face, brass rim and cream letters.
+
+### Lamps flashing out of step, each from the moment it lit
+
+- **Date:** 2026-12-06
+- **Why cut:** the user wanted the damage board's red lamps to flash at the same time.
+- **Instead:** every flashing lamp in the game keeps one shared one-second beat, so a lamp lit later flashes in step with the rest.
+
 ## Controls
 
 ### A helm that moves the boat only while held
@@ -336,7 +402,7 @@ Each entry: the idea, the date, why it was cut, and what was chosen instead. Gro
 
 - **Date:** 2026-12-06
 - **Why cut:** the user wants pausing for a solo player only: a crew can't stop the boat for one of them.
-- **Instead:** a crew of 2 or more gets no Pause button, P and Escape do nothing, and hiding the tab doesn't pause; the browser's back button leaves the mission.
+- **Instead:** a crew of 2 or more gets no Pause button, P and Escape do nothing, and hiding the tab doesn't pause; the browser's back button asks before leaving the mission, which runs on while it asks.
 
 ## Map
 

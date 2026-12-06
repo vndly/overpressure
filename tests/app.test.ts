@@ -1,5 +1,5 @@
 import {describe, it, expect, vi, afterEach, beforeEach} from 'vitest'
-import {flushPromises, mount, type VueWrapper} from '@vue/test-utils'
+import {enableAutoUnmount, flushPromises, mount, type VueWrapper} from '@vue/test-utils'
 import App from '@/app.vue'
 import ControlRoom from '@/components/rooms/control_room.vue'
 import GameScreen from '@/components/screens/game_screen.vue'
@@ -22,6 +22,9 @@ function button(wrapper: VueWrapper, text: string) {
 }
 
 describe('App', () => {
+  // Every app shares the one router, so one left mounted would follow the next test's navigation and hold it up
+  enableAutoUnmount(afterEach)
+
   beforeEach(() => {
     window.localStorage.clear()
     loadPlayerName()
