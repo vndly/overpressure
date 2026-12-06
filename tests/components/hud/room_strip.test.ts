@@ -7,7 +7,7 @@ import {Mission} from '@/game/mission'
 
 /**
  * A reactive mission on the Kestrel trench, as the game screen makes it, so the strip follows its changes.
- * The player starts at the helm.
+ * The player starts in the control room.
  * @param crewSize The crew size, solo by default.
  */
 function reactiveMission(crewSize = 1): Mission {
@@ -110,7 +110,7 @@ describe('RoomStrip', () => {
 
     const current = wrapper.findAll('[aria-current="location"]')
     expect(current).toHaveLength(1)
-    expect(current[0]?.text()).toContain('Pilot station')
+    expect(current[0]?.text()).toContain('Control room')
   })
 
   it('should walk the player to a room when it is clicked, marking where they are headed', async () => {
@@ -235,13 +235,17 @@ describe('RoomStrip', () => {
       const wrapper = mountStrip(mission)
 
       mission.walkTo('engine')
-      mission.step(Mission.STEP_SECONDS)
+      for (let i = 0; i < 10; i++) {
+        mission.step(Mission.STEP_SECONDS)
+      }
       await wrapper.vm.$nextTick()
+      expect(mission.crew.walking).toBe(true)
       expect(figure(wrapper)).not.toContain('is-facing-bow')
 
       mission.walkTo('control')
       mission.step(Mission.STEP_SECONDS)
       await wrapper.vm.$nextTick()
+      expect(mission.crew.walking).toBe(true)
       expect(figure(wrapper)).toContain('is-facing-bow')
     })
 

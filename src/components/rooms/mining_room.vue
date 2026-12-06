@@ -94,7 +94,7 @@ const armBlocker = computed(() => {
           <tbody>
             <tr v-for="resource in RESOURCES" :key="resource">
               <th scope="row">{{ RESOURCE_NAMES[resource] }}</th>
-              <td>{{ mission.cargo.units[resource] * RESOURCE_BALANCE[resource].mass }} t</td>
+              <td>{{ mission.cargo.units[resource] * RESOURCE_BALANCE[resource].mass }}</td>
             </tr>
           </tbody>
         </table>

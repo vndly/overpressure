@@ -40,7 +40,7 @@ const BALANCE_TABLE = {
   horizontalDrag: 0.25, // share of the forward speed lost each second
   verticalDrag: 0.4, // share of the vertical speed lost each second
   emptyMass: 100, // tonnes; cargo and flood water add to it and slow the boat
-  leverSpeed: 0.5, // lever travel per second while the hydraulics push it (the full range is 2)
+  leverSpeed: 0.25, // lever travel per second while the hydraulics push it (the full range is 2)
   slowLeverFactor: 0.35, // the lever speed is multiplied by this while hydraulic pressure is low
   bounce: 0.3, // share of the impact speed the hull bounces back with
   surfaceClearance: 12, // metres: the boat can't rise above this depth
@@ -70,7 +70,8 @@ const BALANCE_TABLE = {
   breakerLoadLimit: scaled(14, 11), // energy per second all systems may draw at once before a breaker trips
   overloadGraceSeconds: scaled(0.6, 0.2), // how long the load may stay above the limit before a breaker trips
   chartDraw: 0.04, // energy per second, always
-  controlPanelDraw: 0.08, // energy per second, always
+  controlPanelDraw: 0.05, // energy per second, always
+  alarmPanelDraw: 0.03, // energy per second, always
   pilotPanelDraw: 0.06, // energy per second, always
   damageBoardDraw: 0.04, // energy per second, always
   engineGaugeDraw: 0.01, // energy per second each of the engine room's four gauge panels draws, always
@@ -90,12 +91,12 @@ const BALANCE_TABLE = {
   fuelStart: 100, // fuel at the start of a mission
   fuelWarning: 20, // fuel below which the fuel alarm lights
   fuelPerSecondAtFullPower: scaled(0.16, 0.25), // fuel burnt each second at full power, in proportion below it
-  powerPerValveTurn: 0.25, // power gained by one full clockwise turn of the power valve
+  powerPerValveTurn: 0.125, // power gained by one full clockwise turn of the power valve
   startPower: 0.5, // the power valve's setting at the start of a mission
   pressureStart: 20, // steam pressure at the start of a mission
   pressureRiseAtFullPower: scaled(1, 2.5), // pressure gained each second at full power (by the square of the power)
   pressureBleedPerSecond: scaled(0.25, 0.1), // pressure lost each second on its own
-  ventPerTurn: scaled(15, 9), // pressure released by one full turn of the vent valve
+  ventPerTurn: scaled(7.5, 4.5), // pressure released by one full turn of the vent valve
   pressureWarning: 80, // pressure at which the pressure alarm lights
   scramSeconds: scaled(6, 12), // how long the reactor stays shut down after a pipe bursts
   pressureAfterBurst: 40, // pressure left after a pipe bursts

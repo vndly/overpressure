@@ -137,6 +137,7 @@ describe('SystemPanel', () => {
 
   it('should not reset the breaker while the player is in another room', async () => {
     const mission = reactiveMission()
+    placePlayer(mission, 'engine')
     trip(mission, 'sonar')
     const wrapper = mountPanel(mission, 'sonar')
 

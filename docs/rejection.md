@@ -98,7 +98,7 @@ Each entry: the idea, the date, why it was cut, and what was chosen instead. Gro
 
 - **Date:** 2026-12-06
 - **Why cut:** the user wanted the manifest to match the load gauge.
-- **Instead:** each resource's weight in tonnes; no worth column or total.
+- **Instead:** each resource's weight in tonnes, shown as a bare number with no unit; no worth column or total.
 
 ### Reordering only the room strip, not the boat
 
@@ -216,6 +216,18 @@ Each entry: the idea, the date, why it was cut, and what was chosen instead. Gro
 - **Why cut:** the user wants the drawings to speak for themselves.
 - **Instead:** the extinguisher's label shows only a fire, it has no tag, and the cabinet has no plates.
 
+### A carried pump that pumps while held, like the welder
+
+- **Date:** 2026-12-06
+- **Why cut:** the user kept the bilge pump's press, let go, press again for the carried pump.
+- **Instead:** each press pumps for about a second, then the button must be let go and pressed again.
+
+### A carried pump that uses energy, with its own breaker on the cabinet panel or sharing the welder's
+
+- **Date:** 2026-12-06
+- **Why cut:** the user chose a pump worked by hand, like the extinguisher.
+- **Instead:** the pump uses no energy and has no breaker.
+
 ## Rules
 
 ### Heat and steam pressure as two gauges
@@ -228,13 +240,61 @@ Each entry: the idea, the date, why it was cut, and what was chosen instead. Gro
 
 - **Date:** 2026-12-05
 - **Why cut:** it cancels the pressure of walking to where the damage is.
-- **Instead:** fires, leaks and breakers are dealt with in the room where they happen; damage control keeps the tool rack, the bilge pump and the damage board.
+- **Instead:** fires, leaks and breakers are dealt with in the room where they happen; damage control keeps the tool rack and the damage board (its bilge pump became a carried tool on 2026-12-06).
 
 ### Overfilling the battery trips breakers
 
 - **Date:** 2026-12-05
 - **Why cut:** a full battery tripping unrelated systems feels arbitrary to players.
 - **Instead:** overfilling wastes energy; breakers trip when too many systems draw power at the same moment, and collisions and mine hits trip breakers in the room that got hit.
+
+### Keeping the fixed bilge pump in damage control, with one bilge shared by the whole boat
+
+- **Date:** 2026-12-06
+- **Why cut:** the user wants a leak to need two players at once, one welding and one pumping where the leak is, since multiplayer is the main way to play.
+- **Instead:** each leak floods its own room, and the pump is a third tool in the cabinet, carried to the flooded room.
+
+### A solo player carrying more than one tool
+
+- **Date:** 2026-12-06
+- **Why cut:** the user wants every player to carry one tool at a time, so changing tools costs a walk to the cabinet.
+- **Instead:** one tool each at every crew size; a solo player welds first, then walks back to change the welder for the pump.
+
+### No welding while a room's water is above a set line, for every crew or only bigger ones
+
+- **Date:** 2026-12-06
+- **Why cut:** the user never wants welding blocked; a solo player could get stuck changing tools while the water rises.
+- **Instead:** welding is slower the deeper the room's water, less so with one player.
+
+### Standing water tripping the room's breakers or slowing anyone walking through
+
+- **Date:** 2026-12-06
+- **Why cut:** passed over for a single effect of water in its room.
+- **Instead:** deep water slows welding.
+
+### Water spilling into the rooms beside it past a set level
+
+- **Date:** 2026-12-06
+- **Why cut:** the user wanted each room's water kept in that room, which is simpler to read and balance.
+- **Instead:** water stays in the room its leak let it into.
+
+### A carried pump that always outpaces an open leak, or never keeps up with one
+
+- **Date:** 2026-12-06
+- **Why cut:** passed over; the user wanted pumping to hold an open leak steady with a full crew and gain on it alone.
+- **Instead:** with a full crew one person pumping holds the water steady while another welds; a solo player's pumping gains on it.
+
+### A flooding alarm per room, or water shown only on the damage board
+
+- **Date:** 2026-12-06
+- **Why cut:** passed over; the user wanted each room's water seen where it is and the alarm to follow the losing rule.
+- **Instead:** each room shows its water level beside its fire and leak plates, the damage board shows every room's level, and the flooding alarm follows the water in all rooms together.
+
+### Dropping the auto-pump upgrade, or keeping its old wording
+
+- **Date:** 2026-12-06
+- **Why cut:** the user wanted the future upgrade kept and fitted to water in each room.
+- **Instead:** a future upgrade fits a small pump in every room that slowly drains its water on its own.
 
 ## Map
 

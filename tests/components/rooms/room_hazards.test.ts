@@ -9,13 +9,16 @@ import {Mission} from '@/game/mission'
 
 /**
  * A reactive solo mission on the Kestrel trench, as the game screen makes it, so the list follows its changes.
+ * The player is put in the pilot station, where the tests start their fires and leaks.
  */
 function reactiveMission(): Mission {
-  return reactive(new Mission({
+  const mission = reactive(new Mission({
     layout: KESTREL_TRENCH,
     crewSize: 1,
     seed: 1,
   })) as Mission
+  placePlayer(mission, 'pilot')
+  return mission
 }
 
 /**

@@ -78,10 +78,10 @@ Each entry: the rule, then one line on what broke and one on what now guards it,
 - **Guard:** `.room > * { min-width: 0; }` in `src/assets/styles.css`; no automated test (checked by eye at 360 px).
 - **Seen:** 2026-12-06
 
-#### When a control moves into a narrower container, measure its touch areas on a 360 px phone
+#### When a control or its name plate gets less width, check it at the narrowest width of each layout: a 360 px phone and a 1025 px desktop
 
-- **Bug:** a tripped breaker's wires, moved from a full-width breaker box into half-width panels, shrank to 18×13 px touch spots on phones in damage control and the engine room.
-- **Guard:** `tests/components/rooms/damage_control.test.ts` and `tests/components/rooms/engine_room.test.ts`, the tests that mark a row holding a tripped breaker so narrow screens stack it; checked by eye at 360 px (39×29 px spots).
+- **Bug:** a tripped breaker's wires, moved from a full-width breaker box into half-width panels, shrank to 18×13 px touch spots on phones in damage control and the engine room. Again when the alarm lamps took the right of the status panel's row: its eight gauges shrank on desktops narrower than about 1340 px and cut "Steam pressure" and "Hydraulics" to an ellipsis.
+- **Guard:** `tests/components/rooms/damage_control.test.ts` and `tests/components/rooms/engine_room.test.ts`, the tests that mark a row holding a tripped breaker so narrow screens stack it; checked by eye at 360 px (39×29 px spots). The status panel sets its gauges in two rows of four while it is too narrow for eight (a container query in `src/components/rooms/control_room.vue`); checked at 1025 and 1280 px with no plate cut short.
 - **Seen:** 2026-12-06
 
 ### Displays
@@ -112,12 +112,18 @@ Each entry: the rule, then one line on what broke and one on what now guards it,
 - **Guard:** the layout lives in `src/components/controls/wire_layout.ts`; `tests/components/controls/wire_layout.test.ts` checks 5,000 layouts in milliseconds, and the component test keeps a 40-puzzle check that the box shows that layout.
 - **Seen:** 2026-12-06
 
+#### Don't take happy-dom's word for what a hidden tab does: real browsers stop animation frames there
+
+- **Bug:** the dev-server change to the tab-hidden pause was described, and tested, as the game "keeping running" in the background; happy-dom keeps firing frames, but a real browser stops them, so the mission only waits without the Paused dialog.
+- **Guard:** the comment on the visibility handler in `src/components/screens/game_screen.vue` and the test "should not pause when the tab goes into the background on the dev server" say only what the game does, not what the browser does with frames.
+- **Seen:** 2026-12-06
+
 ## Working
 
-#### "No hints" means no how-to text anywhere, short notes under controls included
+#### "No hints" means no how-to text anywhere, short notes under controls and button labels included
 
-- **Slip:** added lines such as "Clockwise for more power, more fuel and more steam" after the user chose no learning or teaching; removed the same night. Again on the new bilge pump button ("Each press pumps for a second"), caught before it shipped: a new control gets no how-to line either; only its blocker shows.
-- **Guard:** `docs/rejection.md`, "Hints on each station".
+- **Slip:** added lines such as "Clockwise for more power, more fuel and more steam" after the user chose no learning or teaching; removed the same night. Again on the new bilge pump button ("Each press pumps for a second"), caught before it shipped: a new control gets no how-to line either; only its blocker shows. Again on the maintenance buttons' plates, "Hold to make oxygen" and "Hold to pump", caught by the user: the plates came off, and a button's name says what it does, never how to work it.
+- **Guard:** `docs/rejection.md`, "Hints on each station"; `tests/components/rooms/maintenance_room.test.ts`, "should show no name plate on either button, only name them for assistive technology".
 - **Seen:** 2026-12-05, 2026-12-06
 
 #### No `!` assertions, tests included: handle the miss instead

@@ -64,10 +64,10 @@ function walk(mission: Mission, room: Parameters<Mission['walkTo']>[0]): void {
 }
 
 describe('Mission', () => {
-  it('should start the player at the helm with the boat at the map start', () => {
+  it('should start the player in the control room with the boat at the map start', () => {
     const mission = testMission()
 
-    expect(mission.here).toBe('pilot')
+    expect(mission.here).toBe('control')
     expect(mission.body.x).toBe(mission.map.start.x)
     expect(mission.outcome).toBeNull()
   })
@@ -99,6 +99,7 @@ describe('Mission', () => {
 
     it('should keep the boat moving on its levers while the player is elsewhere', () => {
       const mission = testMission()
+      walk(mission, 'pilot')
       mission.setThrust(1)
 
       walk(mission, 'engine')
@@ -160,6 +161,7 @@ describe('Mission', () => {
 
     it('should let the player reset a breaker only in its room', () => {
       const mission = testMission()
+      walk(mission, 'engine')
       mission.breakers.tripped.push({
         system: 'sonar',
         puzzleSeed: 1,
@@ -175,6 +177,7 @@ describe('Mission', () => {
 
     it('should stop thrust while the helm breaker is tripped', () => {
       const mission = testMission()
+      walk(mission, 'pilot')
       mission.setThrust(1)
       mission.breakers.tripped.push({
         system: 'helm',
@@ -713,7 +716,7 @@ describe('Mission', () => {
         crewSize: 1,
         seed: 3,
       })
-      mission.setThrust(1)
+      mission.helm.setThrust(1)
       mission.reactor.power = 0.7
 
       for (let second = 0; second < 600 && mission.outcome === null; second++) {

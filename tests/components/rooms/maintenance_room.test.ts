@@ -70,7 +70,7 @@ describe('MaintenanceRoom', () => {
     placePlayer(mission, 'maintenance')
     mission.oxygen.level = 50
     const wrapper = mountRoom(mission)
-    const button = holdButton(wrapper, 'Hold to make oxygen')
+    const button = holdButton(wrapper, 'Make oxygen')
     expect(button.props('disabled')).toBe(false)
 
     button.vm.$emit('hold-start')
@@ -93,7 +93,7 @@ describe('MaintenanceRoom', () => {
     mission.hydraulics.pressure = 40
     const wrapper = mountRoom(mission)
 
-    holdButton(wrapper, 'Hold to pump').vm.$emit('hold-start')
+    holdButton(wrapper, 'Pump').vm.$emit('hold-start')
     run(mission, 1)
     await wrapper.vm.$nextTick()
 
@@ -101,13 +101,27 @@ describe('MaintenanceRoom', () => {
     expect(Number(wrapper.get('[role="meter"][aria-label="Hydraulic pressure"]').attributes('aria-valuenow'))).toBeCloseTo(mission.hydraulics.pressure)
   })
 
+  it('should show no name plate on either button, only name them for assistive technology', () => {
+    const wrapper = mountRoom(reactiveMission())
+
+    for (const label of [
+      'Make oxygen',
+      'Pump',
+    ]) {
+      const button = holdButton(wrapper, label)
+      expect(button.get('button').attributes('aria-label')).toBe(label)
+      expect(button.find('.label-plate').exists()).toBe(false)
+    }
+    expect(wrapper.text()).not.toContain('Hold to')
+  })
+
   it('should not run either machine while its gauge is full', () => {
     const mission = reactiveMission()
     placePlayer(mission, 'maintenance')
     const wrapper = mountRoom(mission)
 
-    expect(holdButton(wrapper, 'Hold to make oxygen').props('disabled')).toBe(true)
-    expect(holdButton(wrapper, 'Hold to pump').props('disabled')).toBe(true)
+    expect(holdButton(wrapper, 'Make oxygen').props('disabled')).toBe(true)
+    expect(holdButton(wrapper, 'Pump').props('disabled')).toBe(true)
   })
 
   it('should not run either machine while the player is in another room', () => {
@@ -116,8 +130,8 @@ describe('MaintenanceRoom', () => {
     mission.hydraulics.pressure = 40
     const wrapper = mountRoom(mission)
 
-    expect(holdButton(wrapper, 'Hold to make oxygen').props('disabled')).toBe(true)
-    expect(holdButton(wrapper, 'Hold to pump').props('disabled')).toBe(true)
+    expect(holdButton(wrapper, 'Make oxygen').props('disabled')).toBe(true)
+    expect(holdButton(wrapper, 'Pump').props('disabled')).toBe(true)
   })
 
   it('should darken the oxygen generator and block it while its breaker is tripped', async () => {
@@ -132,7 +146,7 @@ describe('MaintenanceRoom', () => {
     })
     await wrapper.vm.$nextTick()
 
-    expect(holdButton(wrapper, 'Hold to make oxygen').props('disabled')).toBe(true)
+    expect(holdButton(wrapper, 'Make oxygen').props('disabled')).toBe(true)
     expect(wrapper.get('section[aria-label="Oxygen generator"]').text()).toContain('No power')
     expect(wrapper.get('section[aria-label="Hydraulic pump"]').text()).not.toContain('No power')
   })

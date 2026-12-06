@@ -265,6 +265,13 @@ const actualStyle = computed(() => ({
   opacity: 0.55;
 }
 
+/* The name plate, slid left to centre under the quadrant plate (x 4–80 of the 100-wide drawing) rather than under the
+   whole drawing; sliding keeps the lever's full width for the name */
+.control-lever > .label-plate {
+  position: relative;
+  left: -8%;
+}
+
 .control-lever-drawing {
   display: block;
   width: 100%;

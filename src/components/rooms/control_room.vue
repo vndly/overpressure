@@ -1,4 +1,4 @@
-<!-- The control room: the navigator's chart, the sonar scope and the status panel with every gauge and alarm lamp -->
+<!-- The control room: the navigator's chart, the sonar scope, the status panel with every gauge, and the alarm panel with a lamp for each alarm -->
 <script setup lang="ts">
 import {computed} from 'vue'
 import AnalogDial from '@/components/controls/analog_dial.vue'
@@ -16,6 +16,9 @@ const props = defineProps<{
 
 /** Whether the status panel has power */
 const panelLive = computed(() => props.mission.isPowered('controlPanel'))
+
+/** Whether the alarm panel has power */
+const alarmsLive = computed(() => props.mission.isPowered('alarmPanel'))
 
 /** The alarm lamps, in the order they sit on the panel */
 const ALARMS: {kind: EmergencyKind,
@@ -69,10 +72,10 @@ const ALARMS: {kind: EmergencyKind,
 /** Every current emergency, while the panel has power */
 const emergencies = computed(() => panelLive.value ? props.mission.emergencies : [])
 
-/** The worst severity now sounding for each kind of emergency */
+/** The worst severity now sounding for each kind of emergency, while the alarm panel has power */
 const worstByKind = computed(() => {
   const worst = new Map<EmergencyKind, EmergencySeverity>()
-  for (const emergency of emergencies.value) {
+  for (const emergency of alarmsLive.value ? props.mission.emergencies : []) {
     if (worst.get(emergency.kind) !== 'critical') {
       worst.set(emergency.kind, emergency.severity)
     }
@@ -86,7 +89,7 @@ const worstByKind = computed(() => {
  * @param kind The kind of emergency the lamp watches.
  */
 function alarmLamp(kind: EmergencyKind) {
-  if (!panelLive.value) {
+  if (!alarmsLive.value) {
     return {
       state: 'off',
       color: 'green',
@@ -241,13 +244,21 @@ function ping(): void {
           :divisions="4"
         />
       </div>
+      <ul class="control-emergencies" aria-live="polite">
+        <li v-for="emergency in emergencies" :key="emergency.message">{{ emergency.message }}</li>
+      </ul>
+    </SystemPanel>
+    <SystemPanel
+      :mission="mission"
+      system="alarmPanel"
+      title="Alarm panel"
+      class="control-alarm-panel"
+      :dark="!alarmsLive"
+    >
       <ul class="control-alarms" aria-label="Alarms">
         <li v-for="alarm in ALARMS" :key="alarm.kind">
           <IndicatorLamp v-bind="alarmLamp(alarm.kind)" :label="alarm.label" />
         </li>
-      </ul>
-      <ul class="control-emergencies" aria-live="polite">
-        <li v-for="emergency in emergencies" :key="emergency.message">{{ emergency.message }}</li>
       </ul>
     </SystemPanel>
   </div>
@@ -258,7 +269,7 @@ function ping(): void {
   grid-template-areas:
     'hazards hazards'
     'chart sonar'
-    'status status';
+    'status alarms';
   grid-template-columns: minmax(36rem, 1fr) minmax(14rem, 17rem);
 }
 
@@ -270,8 +281,14 @@ function ping(): void {
   grid-area: sonar;
 }
 
+/* The status panel's width decides how its gauges are laid out */
 .control-status {
   grid-area: status;
+  container-type: inline-size;
+}
+
+.control-alarm-panel {
+  grid-area: alarms;
 }
 
 .control-scope {
@@ -292,11 +309,18 @@ function ping(): void {
   gap: 0.5rem 0.75rem;
 }
 
-/* The alarm lamps, each with its name plate, in rows across the panel */
+/* A status panel too narrow for eight gauges with whole name plates sets them in two rows of four */
+@container (max-width: 60rem) {
+  .control-gauges {
+    grid-template-columns: repeat(4, minmax(0, 7.5rem));
+  }
+}
+
+/* The alarm lamps, each with its name plate, in two columns down the panel */
 .control-alarms {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(8rem, 1fr));
-  gap: 0.5rem 0.75rem;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.5rem 0.625rem;
   --lamp-size: 1.25rem;
 }
 
@@ -315,14 +339,15 @@ function ping(): void {
   gap: 0.75rem;
 }
 
-/* Narrow screens: chart, then sonar with its scope beside the ping button, then the status panel */
+/* Narrow screens: chart, then sonar with its scope beside the ping button, then the status and alarm panels */
 @media (max-width: 64rem) {
   .control-room {
     grid-template-areas:
       'hazards'
       'chart'
       'sonar'
-      'status';
+      'status'
+      'alarms';
     grid-template-columns: minmax(0, 1fr);
   }
 

@@ -10,14 +10,16 @@ import {Mission} from '@/game/mission'
 
 /**
  * A reactive solo mission on the Kestrel trench, as the game screen makes it, so the station follows its changes.
- * The player starts at the helm.
+ * The player is put at the helm.
  */
 function reactiveMission(): Mission {
-  return reactive(new Mission({
+  const mission = reactive(new Mission({
     layout: KESTREL_TRENCH,
     crewSize: 1,
     seed: 1,
   })) as Mission
+  placePlayer(mission, 'pilot')
+  return mission
 }
 
 /**
@@ -169,7 +171,6 @@ describe('PilotStation', () => {
 
   it('should keep the levers usable, with the wires under them, while the helm breaker is tripped', async () => {
     const mission = reactiveMission()
-    placePlayer(mission, 'pilot')
     const wrapper = mountStation(mission)
 
     trip(mission, 'helm')

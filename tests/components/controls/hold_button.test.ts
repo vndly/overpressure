@@ -278,4 +278,14 @@ describe('HoldButton', () => {
     expect(wrapper.get('button').attributes('aria-label')).toBe('Blow ballast')
     expect(wrapper.get('.label-plate').text()).toBe('Blow ballast')
   })
+
+  it('should show no plate when bare, but still be named for assistive technology', () => {
+    const wrapper = mountButton({
+      bare: true,
+    })
+
+    expect(wrapper.get('button').attributes('aria-label')).toBe('Blow ballast')
+    expect(wrapper.find('.label-plate').exists()).toBe(false)
+    expect(wrapper.text()).toBe('')
+  })
 })

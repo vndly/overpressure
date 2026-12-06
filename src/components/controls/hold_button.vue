@@ -20,9 +20,11 @@ const props = withDefaults(defineProps<{
   label: string // the button's name, engraved on the plate under it and read out to assistive technology
   disabled?: boolean // a dead button: it cannot be pressed, and lets go if pressed when it dies
   lit?: boolean // the lens glows amber while true
+  bare?: boolean // true leaves out the plate, so the label is only read out
 }>(), {
   disabled: false,
   lit: false,
+  bare: false,
 })
 
 const emit = defineEmits<{
@@ -187,7 +189,7 @@ onBeforeUnmount(endHold)
         </g>
       </svg>
     </button>
-    <span class="label-plate" aria-hidden="true">{{ label }}</span>
+    <span v-if="!bare" class="label-plate" aria-hidden="true">{{ label }}</span>
   </div>
 </template>
 

@@ -226,10 +226,11 @@ function onPointerGesture(): void {
 }
 
 /**
- * Pauses when the tab goes into the background.
+ * Pauses when the tab goes into the background, except on the dev server, which opens no Paused dialog: the
+ * browser stops the frames while the tab is hidden, so the mission waits there and goes on when the tab is back.
  */
 function onVisibilityChange(): void {
-  if (document.hidden && mission.value.outcome === null) {
+  if (document.hidden && mission.value.outcome === null && !import.meta.env.DEV) {
     mission.value.release()
     paused.value = true
   }

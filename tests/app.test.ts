@@ -1,7 +1,7 @@
 import {describe, it, expect, vi, afterEach} from 'vitest'
 import {flushPromises, mount} from '@vue/test-utils'
 import App from '@/app.vue'
-import PilotStation from '@/components/rooms/pilot_station.vue'
+import ControlRoom from '@/components/rooms/control_room.vue'
 import GameScreen from '@/components/screens/game_screen.vue'
 import HomeScreen from '@/components/screens/home_screen.vue'
 import router from '@/router'
@@ -42,7 +42,7 @@ describe('App', () => {
     expect(wrapper.get('a').attributes('href')).toBe('/play?crew=3')
   })
 
-  it('should start the mission at the helm when the start button is pressed', async () => {
+  it('should start the mission in the control room when the start button is pressed', async () => {
     await router.push('/')
     const wrapper = mount(App, {
       global: {
@@ -57,7 +57,7 @@ describe('App', () => {
 
     expect(router.currentRoute.value.name).toBe('play')
     expect(wrapper.findComponent(GameScreen).exists()).toBe(true)
-    expect(wrapper.findComponent(PilotStation).exists()).toBe(true)
+    expect(wrapper.findComponent(ControlRoom).exists()).toBe(true)
     wrapper.unmount()
   })
 

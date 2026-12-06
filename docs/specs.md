@@ -18,18 +18,19 @@
   - If the battery runs flat, all systems shut down until it recharges a little
 - The submarine is divided into rooms/sections
 - Players can move between rooms/sections of the submarine so they can perform different tasks. But moving from room to room takes time.
-- Clear ways to lose: oxygen reaches 0, hull reaches 0, the sub floods, or both fuel and energy run out with no methane ice left to burn.
+- Clear ways to lose: oxygen reaches 0, hull reaches 0, the sub floods (the water in all rooms together reaches full), or both fuel and energy run out with no methane ice left to burn.
 
 # Balance
 
 - The game is balanced for the number of players: with one player it is easy and forgiving, and the more players, the more difficult it gets
 - Every balancing value lives in one file, `src/game/balance.ts`. A value either stays the same for every crew or slides from its one-player value to its full-crew (4 players) value
 - The prototype is single player: one player carries every task alone. Adding `?crew=2` to `?crew=4` to the address tries the harder balance of a bigger crew
-- With one player, the room strip lights a lamp on every room that has an emergency, and the player can carry both tools at once. Bigger crews don't get the lamps, and each player carries one tool
+- With one player, the room strip lights a lamp on every room that has an emergency. Bigger crews don't get the lamps
+- Every player carries one tool at a time, whatever the size of the crew
 
 # Rooms
 
-From bow to stern: control room, pilot station, engine room, maintenance, mining room, damage control. Walking takes time for each room crossed.
+From bow to stern: control room, pilot station, engine room, maintenance, mining room, damage control. Walking takes time for each room crossed. A mission starts in the control room.
 
 Each panel of a powered system has its breaker lamp beside its name. A tripped breaker is reset by matching its wires on that panel: over its dead controls, or under controls that still work by hand without power (the helm's levers, the engine room's valves and burn button, the tool rack).
 
@@ -37,7 +38,8 @@ Each panel of a powered system has its breaker lamp beside its name. A tripped b
 
 - Navigator: sees the full map, the destination but not live obstacles. The chart shows charted rock, the resource zones, the depth limit and the dock; the submarine's plotted position and track need the chart's power
 - Sonar: sends a ping that shows obstacles, resources and mines. The ping button carries no word: the ring of 12 lamps round it glows green while a ping is ready, goes dark after a ping and relights one by one through the wait. Each ping costs about 5% of the battery, reaches a set distance around the submarine and can't be used again for 4 seconds. Results fade after about 4 seconds, so the navigator has to read them and call them out to the pilot fast
-- Panel: sees indicators for all systems at once. Sees all the current emergencies that need to be handled. Each alarm has a lamp: green when all is well, amber for a gauge in its warning zone, flashing red when something is broken (fire, leak, tripped breaker, reactor shut down, below the depth limit, flat battery). Uses constant energy
+- Status panel: sees indicators for all systems at once. Sees all the current emergencies that need to be handled. Uses constant energy
+- Alarm panel: a panel of its own, on its own breaker, to the right of the status panel. Each alarm has a lamp: green when all is well, amber for a gauge in its warning zone, flashing red when something is broken (fire, leak, tripped breaker, reactor shut down, below the depth limit, flat battery). Uses constant energy
 
 ## Pilot station
 
@@ -63,10 +65,12 @@ Each panel of a powered system has its breaker lamp beside its name. A tripped b
 
 ## Damage control
 
-- Damage board: shows the fires, leaks and tripped breakers in every room
-- Tool rack: the welder and the extinguisher are kept here, each behind its own glass door in a cabinet, and carried to where they're needed; a taken tool leaves its door open
-- Repair leaks by welding where the leak is. Uses energy only when used (hold to weld)
-- Pump water out. Flood water counts as weight like cargo does, so leaks slow the sub too. Uses energy only when used (each press of the pump button pumps for about a second, then it must be let go and pressed again)
+- Damage board: shows the fires, leaks, tripped breakers and water level in every room
+- Tool rack: the welder, the extinguisher and the pump are kept here, each behind its own glass door in a cabinet, and carried to where they're needed; a taken tool leaves its door open. A player carries one tool at a time, so changing tools means a walk back to the cabinet
+- Flooding: each leak lets water into its own room. The water stays in that room (it doesn't spread to the rooms beside it) and stays after the leak is welded, until it is pumped out there. Each room shows its water level beside its fire and leak plates. Flood water counts as weight like cargo does, so leaks slow the sub too. The flooding alarm follows the water in all rooms together, and the sub floods when that total reaches full
+- Repair leaks by welding where the leak is. Uses energy only when used (hold to weld). Welding is never blocked, but it is slower the deeper the room's water (less so with one player)
+- Pump water out of the room it is in, with the pump carried there from the rack. Doesn't use energy. Each press of the pump button pumps for about a second, then it must be let go and pressed again
+- With a full crew a leak needs two players at once: one person pumping only holds an open leak's water steady, so one player welds while another pumps. With one player, water comes in more slowly and pumping gains on an open leak, so a solo player welds first, then walks back to change the welder for the pump
 - Put out fires where they burn. Active fires consume more oxygen (hold to put out fire)
 - Reset breakers (wire matching) on the panel of the system that tripped, in its room
 
@@ -91,6 +95,6 @@ Each panel of a powered system has its breaker lamp beside its name. A tripped b
   - Improve sonar (uses less energy)
   - Faster travel between rooms
   - Use less energy in some systems
-  - Automation (auto-pump, auto-oxygen)
+  - Automation (a small pump in every room that slowly drains its water on its own, auto-oxygen)
   - Better cooling
   - Faster mining

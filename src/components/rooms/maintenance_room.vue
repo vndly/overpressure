@@ -39,7 +39,8 @@ const HYDRAULICS: HeldAction = {
         />
         <div class="maintenance-button">
           <HoldButton
-            label="Hold to make oxygen"
+            label="Make oxygen"
+            bare
             :disabled="mission.blocker(OXYGEN) !== null"
             :lit="mission.isHolding(OXYGEN)"
             @hold-start="mission.hold(OXYGEN)"
@@ -69,7 +70,8 @@ const HYDRAULICS: HeldAction = {
         />
         <div class="maintenance-button">
           <HoldButton
-            label="Hold to pump"
+            label="Pump"
+            bare
             :disabled="mission.blocker(HYDRAULICS) !== null"
             :lit="mission.isHolding(HYDRAULICS)"
             @hold-start="mission.hold(HYDRAULICS)"

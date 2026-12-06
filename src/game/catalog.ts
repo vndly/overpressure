@@ -51,6 +51,7 @@ export type SystemId =
   | 'chart'
   | 'sonar'
   | 'controlPanel'
+  | 'alarmPanel'
   | 'helm'
   | 'pilotPanel'
   | 'miningArm'
@@ -69,6 +70,7 @@ export const SYSTEMS: readonly SystemId[] = [
   'chart',
   'sonar',
   'controlPanel',
+  'alarmPanel',
   'helm',
   'pilotPanel',
   'miningArm',
@@ -88,6 +90,7 @@ export const SYSTEM_ROOMS: Record<SystemId, RoomId> = {
   chart: 'control',
   sonar: 'control',
   controlPanel: 'control',
+  alarmPanel: 'control',
   helm: 'pilot',
   pilotPanel: 'pilot',
   miningArm: 'mining',
@@ -107,6 +110,7 @@ export const SYSTEM_NAMES: Record<SystemId, string> = {
   chart: 'Chart table',
   sonar: 'Sonar',
   controlPanel: 'Status panel',
+  alarmPanel: 'Alarm panel',
   helm: 'Helm',
   pilotPanel: 'Pilot gauges',
   miningArm: 'Robotic arm',

@@ -128,7 +128,7 @@ describe('MiningRoom', () => {
 
     expect(mission.cargo.units.methane).toBe(1)
     expect(wrapper.findAllComponents(HoldButton)).toHaveLength(1)
-    expect(manifestRow(wrapper, 'Methane ice')).toEqual([`${RESOURCE_BALANCE.methane.mass} t`])
+    expect(manifestRow(wrapper, 'Methane ice')).toEqual([String(RESOURCE_BALANCE.methane.mass)])
   })
 
   it('should block the arm and say why while the boat is moving too fast', async () => {
@@ -200,9 +200,9 @@ describe('MiningRoom', () => {
       'Resource',
       'Weight',
     ])
-    expect(manifestRow(wrapper, 'Methane ice')).toEqual(['0 t'])
-    expect(manifestRow(wrapper, 'Gold')).toEqual([`${2 * RESOURCE_BALANCE.gold.mass} t`])
-    expect(manifestRow(wrapper, 'Cobalt')).toEqual([`${RESOURCE_BALANCE.cobalt.mass} t`])
+    expect(manifestRow(wrapper, 'Methane ice')).toEqual(['0'])
+    expect(manifestRow(wrapper, 'Gold')).toEqual([String(2 * RESOURCE_BALANCE.gold.mass)])
+    expect(manifestRow(wrapper, 'Cobalt')).toEqual([String(RESOURCE_BALANCE.cobalt.mass)])
     expect(wrapper.find('.mining-manifest tfoot').exists()).toBe(false)
     expect(wrapper.get('.mining-manifest').text()).not.toContain('$')
     expect(Number(wrapper.get('[role="meter"][aria-label="Load"]').attributes('aria-valuenow'))).toBe(mission.cargo.mass)

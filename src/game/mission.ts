@@ -146,7 +146,7 @@ export class Mission {
   private readonly random: Random // every random roll
 
   /**
-   * Sets up a mission at the start of its map, the player at the helm.
+   * Sets up a mission at the start of its map, the player in the control room.
    * @param options The map, crew size and seed.
    */
   constructor(options: MissionOptions) {
@@ -154,7 +154,7 @@ export class Mission {
     this.balance = resolveBalance(options.crewSize)
     this.map = new MissionMap(options.layout)
     this.random = new Random(options.seed)
-    this.crew = new CrewMember('pilot')
+    this.crew = new CrewMember('control')
     this.grid = new PowerGrid(this.balance)
     this.reactor = new Reactor(this.balance)
     this.oxygen = new OxygenSupply(this.balance)
@@ -593,6 +593,10 @@ export class Mission {
       [
         'controlPanel',
         this.balance.controlPanelDraw,
+      ],
+      [
+        'alarmPanel',
+        this.balance.alarmPanelDraw,
       ],
       [
         'pilotPanel',

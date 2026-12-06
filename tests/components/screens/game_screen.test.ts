@@ -3,9 +3,9 @@ import {flushPromises, mount, type VueWrapper} from '@vue/test-utils'
 import App from '@/app.vue'
 import MissionReport from '@/components/hud/mission_report.vue'
 import RoomStrip from '@/components/hud/room_strip.vue'
+import ControlRoom from '@/components/rooms/control_room.vue'
 import EngineRoom from '@/components/rooms/engine_room.vue'
 import MaintenanceRoom from '@/components/rooms/maintenance_room.vue'
-import PilotStation from '@/components/rooms/pilot_station.vue'
 import GameScreen from '@/components/screens/game_screen.vue'
 import HomeScreen from '@/components/screens/home_screen.vue'
 import type {Mission} from '@/game/mission'
@@ -48,6 +48,22 @@ async function press(key: string, options: KeyboardEventInit = {}): Promise<void
     key: key,
   }))
   await flushPromises()
+}
+
+/**
+ * Sends the tab into the background for a moment, as switching to another tab does.
+ */
+async function hideTab(): Promise<void> {
+  Object.defineProperty(document, 'hidden', {
+    value: true,
+    configurable: true,
+  })
+  try {
+    document.dispatchEvent(new Event('visibilitychange'))
+    await flushPromises()
+  } finally {
+    Reflect.deleteProperty(document, 'hidden')
+  }
 }
 
 /**
@@ -113,13 +129,14 @@ describe('GameScreen', () => {
     mounted = null
     vi.useRealTimers()
     vi.restoreAllMocks()
+    vi.unstubAllEnvs()
   })
 
-  it('should start at the helm with the clock at zero', async () => {
+  it('should start in the control room with the clock at zero', async () => {
     const wrapper = await openMission()
 
     expect(wrapper.findComponent(GameScreen).exists()).toBe(true)
-    expect(wrapper.findComponent(PilotStation).exists()).toBe(true)
+    expect(wrapper.findComponent(ControlRoom).exists()).toBe(true)
     expect(clock(wrapper)).toBe('0:00')
     expect(pausedDialog(wrapper).exists()).toBe(false)
     expect(wrapper.findComponent(MissionReport).exists()).toBe(false)
@@ -142,8 +159,8 @@ describe('GameScreen', () => {
 
   it.each([
     [
-      '1',
-      'the control room',
+      '2',
+      'the pilot station',
     ],
     [
       '3',
@@ -166,22 +183,22 @@ describe('GameScreen', () => {
 
     await press(key)
 
-    expect(wrapper.findComponent(PilotStation).exists()).toBe(false)
+    expect(wrapper.findComponent(ControlRoom).exists()).toBe(false)
     expect(wrapper.get('.game-corridor-plate').text()).toBe(`Walking to ${room}`)
     expect(wrapper.get('.game-corridor').findAll('*')).toHaveLength(1)
   })
 
-  it('should show the room once the walk there is over, and walk back to the helm with 2', async () => {
+  it('should show the room once the walk there is over, and walk back to the control room with 1', async () => {
     const wrapper = await openMission()
 
     await press('4')
     await wait(3500)
     expect(wrapper.findComponent(MaintenanceRoom).exists()).toBe(true)
 
-    await press('2')
-    expect(wrapper.get('.game-corridor-plate').text()).toBe('Walking to the pilot station')
+    await press('1')
+    expect(wrapper.get('.game-corridor-plate').text()).toBe('Walking to the control room')
     await wait(3500)
-    expect(wrapper.findComponent(PilotStation).exists()).toBe(true)
+    expect(wrapper.findComponent(ControlRoom).exists()).toBe(true)
   })
 
   it('should walk to a room clicked on the strip', async () => {
@@ -197,18 +214,18 @@ describe('GameScreen', () => {
   it('should ignore room keys pressed with a modifier or repeated by holding the key', async () => {
     const wrapper = await openMission()
 
-    await press('1', {
+    await press('2', {
       ctrlKey: true,
     })
-    await press('1', {
+    await press('2', {
       altKey: true,
     })
-    await press('1', {
+    await press('2', {
       repeat: true,
     })
 
-    expect(missionOf(wrapper).crew.destination).toBe('pilot')
-    expect(wrapper.findComponent(PilotStation).exists()).toBe(true)
+    expect(missionOf(wrapper).crew.destination).toBe('control')
+    expect(wrapper.findComponent(ControlRoom).exists()).toBe(true)
   })
 
   it('should pause with P, stopping the clock, and resume with Escape', async () => {
@@ -232,9 +249,9 @@ describe('GameScreen', () => {
     const wrapper = await openMission()
 
     await press('P')
-    await press('1')
+    await press('2')
 
-    expect(missionOf(wrapper).crew.destination).toBe('pilot')
+    expect(missionOf(wrapper).crew.destination).toBe('control')
   })
 
   it('should let go of a held control when it pauses', async () => {
@@ -259,21 +276,25 @@ describe('GameScreen', () => {
     expect(pausedDialog(wrapper).exists()).toBe(false)
   })
 
-  it('should pause when the tab goes into the background', async () => {
+  it('should pause when the tab goes into the background in the built game', async () => {
+    vi.stubEnv('DEV', false)
     const wrapper = await openMission()
-    Object.defineProperty(document, 'hidden', {
-      value: true,
-      configurable: true,
-    })
 
-    try {
-      document.dispatchEvent(new Event('visibilitychange'))
-      await flushPromises()
-    } finally {
-      Reflect.deleteProperty(document, 'hidden')
-    }
+    await hideTab()
 
     expect(pausedDialog(wrapper).exists()).toBe(true)
+  })
+
+  it('should not pause when the tab goes into the background on the dev server', async () => {
+    vi.stubEnv('DEV', true)
+    const wrapper = await openMission()
+
+    await hideTab()
+    const time = missionOf(wrapper).time
+    await wait(1000)
+
+    expect(pausedDialog(wrapper).exists()).toBe(false)
+    expect(missionOf(wrapper).time).toBeGreaterThan(time)
   })
 
   it('should turn the sound off and on with M', async () => {
@@ -324,9 +345,9 @@ describe('GameScreen', () => {
     expect(pausedDialog(wrapper).exists()).toBe(false)
   })
 
-  it('should start a fresh mission at the helm on Play again', async () => {
+  it('should start a fresh mission in the control room on Play again', async () => {
     const wrapper = await openMission()
-    await press('1')
+    await press('2')
     await wait(3500)
     const lostMission = missionOf(wrapper)
     await loseTheBoat(wrapper)
@@ -338,7 +359,7 @@ describe('GameScreen', () => {
     expect(freshMission).not.toBe(lostMission)
     expect(freshMission.outcome).toBeNull()
     expect(wrapper.findComponent(MissionReport).exists()).toBe(false)
-    expect(wrapper.findComponent(PilotStation).exists()).toBe(true)
+    expect(wrapper.findComponent(ControlRoom).exists()).toBe(true)
     expect(clock(wrapper)).toBe('0:00')
   })
 
@@ -371,11 +392,11 @@ describe('GameScreen', () => {
 
     wrapper.unmount()
     mounted = null
-    await press('1')
+    await press('2')
     await wait(1000)
 
     expect(vi.getTimerCount()).toBe(0)
-    expect(mission.crew.destination).toBe('pilot')
+    expect(mission.crew.destination).toBe('control')
     expect(mission.time).toBe(0)
   })
 

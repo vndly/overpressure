@@ -56,11 +56,11 @@ function mountRoom(mission: Mission) {
 }
 
 /**
- * What every alarm lamp on the status panel reads out, in panel order.
+ * What every alarm lamp on the alarm panel reads out, in panel order.
  * @param wrapper The mounted room.
  */
 function alarmLamps(wrapper: ReturnType<typeof mountRoom>): string[] {
-  return wrapper.findAll('.control-alarms [role="img"]').map((lamp) => lamp.attributes('aria-label') ?? '')
+  return wrapper.findAll('section[aria-label="Alarm panel"] .control-alarms [role="img"]').map((lamp) => lamp.attributes('aria-label') ?? '')
 }
 
 /**
@@ -192,6 +192,7 @@ describe('ControlRoom', () => {
     expect(wrapper.find('section[aria-label="Chart table"] [aria-label="Chart table breaker, on"]').exists()).toBe(true)
     expect(wrapper.find('section[aria-label="Sonar"] [aria-label="Sonar breaker, on"]').exists()).toBe(true)
     expect(wrapper.find('section[aria-label="Status panel"] [aria-label="Status panel breaker, on"]').exists()).toBe(true)
+    expect(wrapper.find('section[aria-label="Alarm panel"] [aria-label="Alarm panel breaker, on"]').exists()).toBe(true)
   })
 
   it('should not ping and should go dark, offering the wires on the sonar, while its breaker is tripped', async () => {
@@ -269,7 +270,7 @@ describe('ControlRoom', () => {
     expect(messages(wrapper)).toEqual(['Bilge pump breaker tripped'])
   })
 
-  it('should turn every alarm lamp off and zero the gauges while the status panel has no power', async () => {
+  it('should zero the gauges and empty the list while the status panel has no power, leaving the alarm lamps lit', async () => {
     const mission = reactiveMission()
     mission.fireWatch.ignite('engine')
     const wrapper = mountRoom(mission)
@@ -277,10 +278,35 @@ describe('ControlRoom', () => {
     trip(mission, 'controlPanel')
     await wrapper.vm.$nextTick()
 
-    expect(alarmLamps(wrapper).every((name) => name.endsWith(', off'))).toBe(true)
     expect(messages(wrapper)).toEqual([])
     expect(dialReading(wrapper, 'Battery')).toBe(0)
     expect(wrapper.get('section[aria-label="Status panel"]').text()).toContain('No power')
+    expect(soundingAlarms(wrapper)).toEqual([
+      'Fire, alarm',
+      'Breaker, alarm',
+    ])
+    expect(wrapper.get('section[aria-label="Alarm panel"]').text()).not.toContain('No power')
+  })
+
+  it('should turn every alarm lamp off, offering the wires on the alarm panel, while its breaker is tripped', async () => {
+    const mission = reactiveMission()
+    mission.fireWatch.ignite('engine')
+    const wrapper = mountRoom(mission)
+
+    trip(mission, 'alarmPanel')
+    await wrapper.vm.$nextTick()
+
+    const alarmPanel = wrapper.get('section[aria-label="Alarm panel"]')
+    expect(alarmLamps(wrapper)).toHaveLength(11)
+    expect(alarmLamps(wrapper).every((name) => name.endsWith(', off'))).toBe(true)
+    expect(alarmPanel.text()).toContain('No power')
+    expect(alarmPanel.find('[aria-label="Alarm panel breaker, tripped"]').exists()).toBe(true)
+    expect(alarmPanel.findComponent(WirePuzzle).exists()).toBe(true)
+    expect(messages(wrapper)).toEqual([
+      'Fire in the engine room',
+      'Alarm panel breaker tripped',
+    ])
+    expect(dialReading(wrapper, 'Battery')).toBeGreaterThan(0)
   })
 
   it('should not offer a ping the battery cannot pay for, and say why', async () => {
