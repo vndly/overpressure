@@ -142,9 +142,10 @@ describe('WirePuzzle', () => {
     expect([...terminalColors].sort()).toEqual([...wireColors].sort())
   })
 
+  // Every seed and wire count is checked in wire_layout.test.ts; this checks the box shows that layout
   it('should never put the terminals in the same order as the wires', () => {
-    for (let wireCount = 2; wireCount <= 6; wireCount++) {
-      for (let seed = 0; seed < 100; seed++) {
+    for (let wireCount = 2; wireCount <= 3; wireCount++) {
+      for (let seed = 0; seed < 20; seed++) {
         const wrapper = mount(WirePuzzle, {
           props: {
             wireCount: wireCount,

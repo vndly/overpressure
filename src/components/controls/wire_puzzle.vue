@@ -1,9 +1,7 @@
 <!-- A tripped breaker's wiring: plug each coloured wire into the terminal of its colour, by dragging it there or by choosing the wire and then the terminal -->
 <script setup lang="ts">
 import {computed, ref, useTemplateRef, watch} from 'vue'
-
-/** The insulation colour of a wire, each with its --color-wire-* token */
-type WireColor = 'red' | 'yellow' | 'blue' | 'white' | 'green' | 'orange'
+import {wireLayout, type WireColor} from '@/components/controls/wire_layout'
 
 /** A point of the drawing */
 interface DrawingPoint {
@@ -33,15 +31,6 @@ const props = withDefaults(defineProps<{
 const emit = defineEmits<{
   solved: [] // every wire is in its terminal; sent once per puzzle
 }>()
-
-const allColors: WireColor[] = [
-  'red',
-  'yellow',
-  'blue',
-  'white',
-  'green',
-  'orange',
-]
 
 // Names read out for each colour
 const colorNames: Record<WireColor, string> = {
@@ -79,57 +68,8 @@ const selectedWire = ref<number | null>(null) // the wire chosen by click, waiti
 const drag = ref<WireDrag | null>(null) // the wire being dragged, if any
 let ignoreNextClick = false // set after a drag, whose release also fires a click on the wire
 
-/**
- * Mulberry32: a small, fast generator of repeatable numbers in [0, 1) from a 32-bit seed
- */
-function createRandom(seed: number): () => number {
-  let state = seed >>> 0
-
-  return () => {
-    state = (state + 0x6D2B79F5) >>> 0
-    let mixed = Math.imul(state ^ (state >>> 15), state | 1)
-    mixed ^= mixed + Math.imul(mixed ^ (mixed >>> 7), mixed | 61)
-    return ((mixed ^ (mixed >>> 14)) >>> 0) / 4294967296
-  }
-}
-
-/**
- * Returns a shuffled copy of a list (Fisher–Yates)
- */
-function shuffled<T>(items: T[], random: () => number): T[] {
-  const result = [...items]
-
-  for (let i = result.length - 1; i > 0; i--) {
-    const j = Math.floor(random() * (i + 1))
-    const item = result[i]
-    const other = result[j]
-    if (item !== undefined && other !== undefined) {
-      result[i] = other
-      result[j] = item
-    }
-  }
-
-  return result
-}
-
 /** The wire colours down the left, and the terminal colours down the right, never in the same order */
-const layout = computed(() => {
-  const count = Math.min(allColors.length, Math.max(2, Math.round(props.wireCount)))
-  const random = createRandom(props.seed)
-  const wires = shuffled(allColors, random).slice(0, count)
-  let terminals = shuffled(wires, random)
-  if (terminals.every((color, i) => color === wires[i])) {
-    terminals = [
-      ...terminals.slice(1),
-      ...terminals.slice(0, 1),
-    ]
-  }
-
-  return {
-    wires: wires,
-    terminals: terminals,
-  }
-})
+const layout = computed(() => wireLayout(props.wireCount, props.seed))
 
 /** The drawing's height, which fits the rows */
 const boxHeight = computed(() => firstRowY * 2 + (layout.value.wires.length - 1) * rowSpacing)

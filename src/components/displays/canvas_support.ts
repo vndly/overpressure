@@ -20,6 +20,102 @@ export function tokenColor(name: string): string {
 }
 
 /**
+ * Reads a colour written as rgb(), rgba() or hex into red, green, blue (0–255) and opacity (0–1). Token colours
+ * can come back either way: the production build rewrites opaque rgba() colours as hex. A colour it doesn't
+ * understand reads as opaque black.
+ * @param color The colour.
+ */
+function colorChannels(color: string): [number, number, number, number] {
+  const text = color.trim()
+  const hex = /^#([0-9a-f]{3,4}|[0-9a-f]{6}|[0-9a-f]{8})$/i.exec(text)?.[1]
+  if (hex !== undefined) {
+    const digits = hex.length <= 4 ? [...hex].map((digit) => digit + digit).join('') : hex
+    /**
+     * One channel of the hex colour, from 0 to 255.
+     * @param index The channel's position: 0 red, 1 green, 2 blue, 3 opacity.
+     */
+    const channel = (index: number): number => Number.parseInt(digits.slice(index * 2, index * 2 + 2), 16)
+    return [
+      channel(0),
+      channel(1),
+      channel(2),
+      digits.length === 8 ? channel(3) / 255 : 1,
+    ]
+  }
+  const numbers = /^rgba?\(([^)]*)\)$/i.exec(text)?.[1]?.split(/[\s,/]+/).filter((part) => part !== '').map(Number) ?? []
+  const [
+    red,
+    green,
+    blue,
+    alpha = 1,
+  ] = numbers
+  if (red === undefined || green === undefined || blue === undefined || numbers.some((value) => Number.isNaN(value))) {
+    return [
+      0,
+      0,
+      0,
+      1,
+    ]
+  }
+  return [
+    red,
+    green,
+    blue,
+    alpha,
+  ]
+}
+
+/**
+ * Writes a colour as rgba(), channels rounded and opacity kept between 0 and 1.
+ * @param red From 0 to 255.
+ * @param green From 0 to 255.
+ * @param blue From 0 to 255.
+ * @param alpha From 0 to 1.
+ */
+function rgbaText(red: number, green: number, blue: number, alpha: number): string {
+  const opacity = Number(Math.min(1, Math.max(0, alpha)).toFixed(3))
+  return `rgba(${Math.round(red)}, ${Math.round(green)}, ${Math.round(blue)}, ${opacity})`
+}
+
+/**
+ * The same colour at another opacity, such as a token colour for a glow.
+ * @param color The colour, as rgb(), rgba() or hex.
+ * @param alpha The opacity, from 0 to 1.
+ */
+export function colorWithAlpha(color: string, alpha: number): string {
+  const [
+    red,
+    green,
+    blue,
+  ] = colorChannels(color)
+  return rgbaText(red, green, blue, alpha)
+}
+
+/**
+ * A blend of two colours, opacity included.
+ * @param first The colour at no share.
+ * @param second The colour at a full share.
+ * @param share How far towards the second, from 0 to 1.
+ */
+export function mixColors(first: string, second: string, share: number): string {
+  const from = colorChannels(first)
+  const to = colorChannels(second)
+  /**
+   * One channel of the blend.
+   * @param index The channel's position: 0 red, 1 green, 2 blue, 3 opacity.
+   */
+  const blend = (index: 0 | 1 | 2 | 3): number => from[index] + (to[index] - from[index]) * share
+  return rgbaText(blend(0), blend(1), blend(2), blend(3))
+}
+
+/**
+ * Whether the player asked for less motion, so a display holds still what would flicker, roll or blink.
+ */
+export function prefersReducedMotion(): boolean {
+  return window.matchMedia('(prefers-reduced-motion: reduce)').matches
+}
+
+/**
  * Matches a canvas's pixel buffer to its size on screen and the display's pixel density.
  * Returns null where canvases can't draw, such as in tests.
  * @param canvas The canvas to prepare.

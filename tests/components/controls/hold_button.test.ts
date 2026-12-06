@@ -1,4 +1,5 @@
 import {describe, it, expect} from 'vitest'
+import {defineComponent, h} from 'vue'
 import {mount} from '@vue/test-utils'
 import HoldButton from '@/components/controls/hold_button.vue'
 
@@ -223,7 +224,7 @@ describe('HoldButton', () => {
     expect(button.attributes('disabled')).toBeDefined()
   })
 
-  it('should light its ring while lit', async () => {
+  it('should light its lens while lit', async () => {
     const wrapper = mountButton()
     expect(wrapper.classes()).not.toContain('is-lit')
 
@@ -232,6 +233,43 @@ describe('HoldButton', () => {
     })
 
     expect(wrapper.classes()).toContain('is-lit')
+  })
+
+  it('should give each button its own glow, so two buttons on a screen never share one', () => {
+    const screen = mount(defineComponent({
+      setup: function () {
+        return () => h('div', [
+          h(HoldButton, {
+            label: 'Blow ballast',
+          }),
+          h(HoldButton, {
+            label: 'Flood tanks',
+          }),
+        ])
+      },
+    }))
+    const buttons = screen.findAllComponents(HoldButton)
+    /**
+     * The ids a button's drawing defines, and the ids it points at.
+     * @param index Which button.
+     */
+    const ids = (index: number) => {
+      const button = buttons[index]
+      if (button === undefined) {
+        throw new Error(`No button ${index}`)
+      }
+      return {
+        defined: button.findAll('[id]').map((node) => node.attributes('id')),
+        used: button.findAll('[fill^="url(#"], [filter^="url(#"]').map((node) => (node.attributes('fill') ?? node.attributes('filter'))?.slice(5, -1)),
+      }
+    }
+
+    const first = ids(0)
+    const second = ids(1)
+
+    expect(first.defined).toHaveLength(2)
+    expect([...first.used].sort()).toEqual([...first.defined].sort())
+    expect(second.defined.some((id) => first.defined.includes(id))).toBe(false)
   })
 
   it('should be named by its label and show it on a plate', () => {

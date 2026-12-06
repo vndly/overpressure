@@ -1,4 +1,4 @@
-import {describe, it, expect} from 'vitest'
+import {describe, it, expect, vi, afterEach} from 'vitest'
 import {reactive} from 'vue'
 import {mount} from '@vue/test-utils'
 import RoomStrip from '@/components/hud/room_strip.vue'
@@ -59,6 +59,10 @@ function toolButton(wrapper: ReturnType<typeof mountStrip>, text: string) {
 }
 
 describe('RoomStrip', () => {
+  afterEach(() => {
+    vi.restoreAllMocks()
+  })
+
   it('should number the six rooms from the bow, matching their keys', () => {
     const wrapper = mountStrip(reactiveMission())
 
@@ -182,5 +186,76 @@ describe('RoomStrip', () => {
     await toolButton(wrapper, 'Dev').trigger('click')
 
     expect(wrapper.emitted('toggle-dev')).toHaveLength(1)
+  })
+
+  describe('crew figure', () => {
+    /**
+     * Pretends the player asked for less motion, or not.
+     * @param reduced Whether the reduced motion media query matches.
+     */
+    function motionIsReduced(reduced: boolean): void {
+      vi.spyOn(window, 'matchMedia').mockReturnValue({
+        matches: reduced,
+      } as MediaQueryList)
+    }
+
+    /**
+     * The figure's classes.
+     * @param wrapper The mounted strip.
+     */
+    function figure(wrapper: ReturnType<typeof mountStrip>): string[] {
+      return wrapper.get('.room-strip-crew').classes()
+    }
+
+    it('should stand still in the room the player is in', () => {
+      const wrapper = mountStrip(reactiveMission())
+
+      expect(figure(wrapper)).toContain('is-stand')
+      expect(wrapper.get('.room-strip-crew').attributes('aria-hidden')).toBe('true')
+    })
+
+    it('should stride while the player walks, changing step with the mission time', async () => {
+      const mission = reactiveMission()
+      const wrapper = mountStrip(mission)
+      mission.walkTo('engine')
+      mission.step(Mission.STEP_SECONDS)
+
+      mission.time = 0.01
+      await wrapper.vm.$nextTick()
+      expect(figure(wrapper)).toContain('is-stride')
+
+      mission.time = 0.2
+      await wrapper.vm.$nextTick()
+      expect(figure(wrapper)).toContain('is-pass')
+      expect(figure(wrapper)).not.toContain('is-stand')
+    })
+
+    it('should face the stern walking towards it, and the bow walking towards it', async () => {
+      const mission = reactiveMission()
+      const wrapper = mountStrip(mission)
+
+      mission.walkTo('engine')
+      mission.step(Mission.STEP_SECONDS)
+      await wrapper.vm.$nextTick()
+      expect(figure(wrapper)).not.toContain('is-facing-bow')
+
+      mission.walkTo('control')
+      mission.step(Mission.STEP_SECONDS)
+      await wrapper.vm.$nextTick()
+      expect(figure(wrapper)).toContain('is-facing-bow')
+    })
+
+    it('should stand still while walking when the player asked for less motion', async () => {
+      motionIsReduced(true)
+      const mission = reactiveMission()
+      const wrapper = mountStrip(mission)
+
+      mission.walkTo('engine')
+      mission.step(Mission.STEP_SECONDS)
+      await wrapper.vm.$nextTick()
+
+      expect(mission.crew.walking).toBe(true)
+      expect(figure(wrapper)).toContain('is-stand')
+    })
   })
 })

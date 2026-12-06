@@ -1,7 +1,7 @@
 import {describe, it, expect, vi, afterEach} from 'vitest'
 import {defineComponent, h} from 'vue'
 import {mount} from '@vue/test-utils'
-import {prepareCanvas, tokenColor, useAnimationFrame} from '@/components/displays/canvas_support'
+import {colorWithAlpha, mixColors, prefersReducedMotion, prepareCanvas, tokenColor, useAnimationFrame} from '@/components/displays/canvas_support'
 
 /**
  * A canvas laid out at a size on screen, as the browser would lay it out.
@@ -48,6 +48,54 @@ describe('canvas_support', () => {
 
     it('should fall back to opaque black for a token that is not set', () => {
       expect(tokenColor('--color-test-missing')).toBe('rgba(0, 0, 0, 1)')
+    })
+  })
+
+  describe('colorWithAlpha', () => {
+    it('should give a colour written as rgba another opacity', () => {
+      expect(colorWithAlpha('rgba(12, 34, 56, 1)', 0.5)).toBe('rgba(12, 34, 56, 0.5)')
+    })
+
+    it('should read a colour the build wrote as hex, short or long', () => {
+      expect(colorWithAlpha('#0c2238', 0.25)).toBe('rgba(12, 34, 56, 0.25)')
+      expect(colorWithAlpha('#abc', 1)).toBe('rgba(170, 187, 204, 1)')
+      expect(colorWithAlpha('#0c223880', 1)).toBe('rgba(12, 34, 56, 1)')
+    })
+
+    it('should keep the opacity between 0 and 1', () => {
+      expect(colorWithAlpha('rgba(12, 34, 56, 1)', 1.4)).toBe('rgba(12, 34, 56, 1)')
+      expect(colorWithAlpha('rgba(12, 34, 56, 1)', -0.2)).toBe('rgba(12, 34, 56, 0)')
+    })
+
+    it('should read a colour it does not understand as black', () => {
+      expect(colorWithAlpha('papayawhip', 0.5)).toBe('rgba(0, 0, 0, 0.5)')
+    })
+  })
+
+  describe('mixColors', () => {
+    it('should blend two colours, whichever way each is written', () => {
+      expect(mixColors('rgba(0, 0, 0, 1)', '#ffffff', 0.5)).toBe('rgba(128, 128, 128, 1)')
+      expect(mixColors('rgba(10, 20, 30, 1)', 'rgba(110, 120, 130, 0)', 0.25)).toBe('rgba(35, 45, 55, 0.75)')
+    })
+
+    it('should give the first colour at no share and the second at a full share', () => {
+      expect(mixColors('#102030', '#405060', 0)).toBe('rgba(16, 32, 48, 1)')
+      expect(mixColors('#102030', '#405060', 1)).toBe('rgba(64, 80, 96, 1)')
+    })
+  })
+
+  describe('prefersReducedMotion', () => {
+    it('should follow the reduced motion setting', () => {
+      const matchMedia = vi.spyOn(window, 'matchMedia').mockReturnValue({
+        matches: true,
+      } as MediaQueryList)
+      expect(prefersReducedMotion()).toBe(true)
+      expect(matchMedia).toHaveBeenCalledWith('(prefers-reduced-motion: reduce)')
+
+      matchMedia.mockReturnValue({
+        matches: false,
+      } as MediaQueryList)
+      expect(prefersReducedMotion()).toBe(false)
     })
   })
 

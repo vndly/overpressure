@@ -94,6 +94,7 @@ const duration = computed(() => {
 .mission-report-title {
   font-family: var(--font-display);
   font-size: 2.25rem;
+  font-weight: 400; /* the stencil face has one weight; a bold would be faked */
   line-height: 1.1;
 }
 

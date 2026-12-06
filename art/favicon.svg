@@ -1,5 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64">
-  <!-- Source of public/favicon.png: a submarine in the app's light text colour, outlined in its steel grey
+  <!-- Source of public/favicon.png: a submarine in the app's light text colour, outlined in its background grey
        so it reads on light and dark tab bars alike, on a transparent background -->
   <defs>
     <g id="submarine">
@@ -20,10 +20,10 @@
   <!-- Shifted to centre the drawing on the canvas -->
   <g transform="translate(2 3)">
     <!-- Outline: the whole shape stroked underneath, so only its outer edge shows past the fill -->
-    <use href="#submarine" fill="rgb(30,35,42)" stroke="rgb(30,35,42)" stroke-width="5" stroke-linejoin="round"/>
+    <use href="#submarine" fill="rgb(32,34,37)" stroke="rgb(32,34,37)" stroke-width="5" stroke-linejoin="round"/>
     <use href="#submarine" fill="rgb(226,230,235)"/>
     <!-- Portholes, in the outline's colour -->
-    <g fill="rgb(30,35,42)">
+    <g fill="rgb(32,34,37)">
       <circle cx="31" cy="38" r="2.5"/>
       <circle cx="39" cy="38" r="2.5"/>
       <circle cx="47" cy="38" r="2.5"/>

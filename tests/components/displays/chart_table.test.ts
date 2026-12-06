@@ -87,6 +87,14 @@ function callsOf(calls: CanvasCall[], method: string): unknown[][] {
   return calls.filter((call) => call.method === method).map((call) => call.args)
 }
 
+/**
+ * Where the boat's cursor, an 8 px square, was drawn in the last frame, or -1 if it wasn't.
+ * @param calls The recorded calls.
+ */
+function cursorAt(calls: CanvasCall[]): number {
+  return calls.findIndex((call) => call.method === 'rect' && call.args[2] === 8 && call.args[3] === 8)
+}
+
 describe('ChartTable', () => {
   enableAutoUnmount(afterEach)
 
@@ -130,7 +138,7 @@ describe('ChartTable', () => {
 
       drawFrame(calls)
 
-      expect(fontSizes(calls)).toEqual([11])
+      expect(fontSizes(calls)).toEqual([16])
     })
 
     it('should shrink its lettering with the chart on a narrow screen', () => {
@@ -140,7 +148,58 @@ describe('ChartTable', () => {
 
       drawFrame(calls)
 
-      expect(fontSizes(calls)).toEqual([7])
+      expect(fontSizes(calls)).toEqual([9])
+    })
+
+    it('should leave the zone names off a phone screen, keeping the rest of its lettering', () => {
+      const calls = enableDrawing()
+      const mission = reactiveMission()
+      vi.spyOn(window, 'matchMedia').mockImplementation((query: string) => ({
+        matches: query === '(max-width: 64rem)' || query === '(max-width: 40rem)',
+      } as MediaQueryList))
+      mountChart(mission)
+
+      drawFrame(calls)
+
+      const texts = callsOf(calls, 'fillText').map((args) => args[0])
+      expect(texts).not.toContain('Methane seeps')
+      expect(texts).toEqual(expect.arrayContaining([
+        '100 m',
+        `Depth limit ${mission.balance.depthLimit} m`,
+        'Start',
+        'Dock',
+      ]))
+    })
+
+    it('should keep the zone names on a tablet screen', () => {
+      const calls = enableDrawing()
+      vi.spyOn(window, 'matchMedia').mockImplementation((query: string) => ({
+        matches: query === '(max-width: 64rem)',
+      } as MediaQueryList))
+      mountChart(reactiveMission())
+
+      drawFrame(calls)
+
+      expect(callsOf(calls, 'fillText').map((args) => args[0])).toContain('Methane seeps')
+    })
+
+    it('should ask the browser for its screen font as soon as it appears, at the size it letters with', () => {
+      const load = vi.fn(() => Promise.resolve([]))
+      Object.defineProperty(document, 'fonts', {
+        value: {
+          load: load,
+        },
+        configurable: true,
+      })
+      const calls = enableDrawing()
+      screenIsNarrow(false)
+
+      mountChart(reactiveMission())
+      expect(load).toHaveBeenCalledTimes(1)
+
+      drawFrame(calls)
+      expect(load).toHaveBeenCalledWith(callsOf(calls, 'set font')[0]?.[0])
+      Reflect.deleteProperty(document, 'fonts')
     })
   })
 
@@ -179,13 +238,26 @@ describe('ChartTable', () => {
     ]))
   })
 
+  it('should hatch the water below the depth limit', () => {
+    const calls = enableDrawing()
+    const mission = reactiveMission()
+    mountChart(mission)
+
+    drawFrame(calls)
+
+    const limit = mission.balance.depthLimit * (320 / mission.map.width)
+    const bandAt = calls.findIndex((call) => call.method === 'rect' && call.args[0] === 0 && call.args[1] === limit && call.args[3] === 160 - limit)
+    expect(bandAt).toBeGreaterThanOrEqual(0)
+    expect(calls[bandAt + 1]?.method).toBe('clip')
+  })
+
   it('should plot the boat only while the chart table has power', async () => {
     const calls = enableDrawing()
     const mission = reactiveMission()
     const wrapper = mountChart(mission)
 
     drawFrame(calls)
-    expect(callsOf(calls, 'arc').some((args) => args[2] === 9)).toBe(true)
+    expect(cursorAt(calls)).toBeGreaterThanOrEqual(0)
 
     mission.breakers.tripped.push({
       system: 'chart',
@@ -194,8 +266,64 @@ describe('ChartTable', () => {
     await wrapper.vm.$nextTick()
     drawFrame(calls)
 
-    expect(callsOf(calls, 'arc').some((args) => args[2] === 9)).toBe(false)
+    expect(cursorAt(calls)).toBe(-1)
     expect(callsOf(calls, 'fillText').map((args) => args[0])).toContain('Dock')
+  })
+
+  describe('boat cursor', () => {
+    /**
+     * Pretends the player asked for reduced motion or not; the screen stays wide either way.
+     * @param reduced Whether the reduced-motion media query matches.
+     */
+    function motionIsReduced(reduced: boolean): void {
+      vi.spyOn(window, 'matchMedia').mockImplementation((query: string) => ({
+        matches: reduced && query.includes('reduced-motion'),
+      } as MediaQueryList))
+    }
+
+    /**
+     * The opacity of the colour the cursor was drawn in, during the last frame.
+     * @param calls The recorded calls.
+     */
+    function cursorOpacity(calls: CanvasCall[]): number {
+      const at = cursorAt(calls)
+      if (at < 0) {
+        throw new Error('No cursor drawn')
+      }
+      const before = calls.slice(0, at)
+      const stroke = before.filter((call) => call.method === 'set strokeStyle').at(-1)
+      const channels = String(stroke?.args[0]).match(/[\d.]+/g) ?? []
+      return Number(channels[3])
+    }
+
+    it('should blink between bright and dim as real time passes', () => {
+      const calls = enableDrawing()
+      motionIsReduced(false)
+      const now = vi.spyOn(performance, 'now').mockReturnValue(0)
+      mountChart(reactiveMission())
+
+      drawFrame(calls)
+      expect(cursorOpacity(calls)).toBe(1)
+
+      now.mockReturnValue(400)
+      drawFrame(calls)
+      expect(cursorOpacity(calls)).toBeLessThan(1)
+      expect(cursorOpacity(calls)).toBeGreaterThan(0)
+    })
+
+    it('should hold steady and bright when the player asked for reduced motion', () => {
+      const calls = enableDrawing()
+      motionIsReduced(true)
+      const now = vi.spyOn(performance, 'now').mockReturnValue(0)
+      mountChart(reactiveMission())
+
+      drawFrame(calls)
+      expect(cursorOpacity(calls)).toBe(1)
+
+      now.mockReturnValue(400)
+      drawFrame(calls)
+      expect(cursorOpacity(calls)).toBe(1)
+    })
   })
 
   it('should add a mark to the plotted track every two seconds of mission time', () => {

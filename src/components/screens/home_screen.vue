@@ -45,7 +45,7 @@ const playTarget = computed(() => ({
 .home-title {
   font-family: var(--font-display);
   font-size: clamp(2rem, 11vw, 5.5rem);
-  font-weight: 700;
+  font-weight: 400; /* the stencil face has one weight; a bold would be faked */
   line-height: 1;
   letter-spacing: -0.02em;
   text-align: center;

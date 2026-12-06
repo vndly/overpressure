@@ -46,6 +46,12 @@ Each entry: the rule, then one line on what broke and one on what now guards it,
 - **Guard:** `tests/audio/sound_board.test.ts`, "should resume a context the browser started suspended, on a later gesture".
 - **Seen:** 2026-12-05
 
+#### Let a decoration laid over a control ignore the pointer
+
+- **Bug:** the room strip's crew figure overlapped the bottom 5 px of the room buttons and took the clicks there, so clicking the room it was passing did not turn the walk round.
+- **Guard:** `pointer-events: none` on `.room-strip-crew` in `src/components/hud/room_strip.vue`; no automated test (checked in the browser: the point under the figure's head belongs to the button).
+- **Seen:** 2026-12-06
+
 ### Layout
 
 #### Gate any narrow-screen adjustment on the same breakpoint as the layout (64rem), so desktop never changes
@@ -70,6 +76,28 @@ Each entry: the rule, then one line on what broke and one on what now guards it,
 
 - **Bug:** a tripped breaker's wires, moved from a full-width breaker box into half-width panels, shrank to 18×13 px touch spots on phones in damage control and the engine room.
 - **Guard:** `tests/components/rooms/damage_control.test.ts` and `tests/components/rooms/engine_room.test.ts`, the tests that mark a row holding a tripped breaker so narrow screens stack it; checked by eye at 360 px (39×29 px spots).
+- **Seen:** 2026-12-06
+
+### Displays
+
+#### Read a token colour in any format before blending it: the build rewrites opaque rgba() as hex
+
+- **Bug:** in the look review's preview, two arm camera designs drew solid red and solid green, because a colour helper read only rgba() and the production build had turned the tokens into hex.
+- **Guard:** `colorWithAlpha` and `mixColors` in `src/components/displays/canvas_support.ts`; `tests/components/displays/canvas_support.test.ts`, "should read a colour the build wrote as hex, short or long".
+- **Seen:** 2026-12-06
+
+#### Multiply every coordinate of a drawing made to scale by the scale
+
+- **Bug:** the arm camera's sail had its base at 5 px instead of 5 m above the hull's centre line, so stray light lines showed inside the hull, and on a narrow camera the sail would float off it.
+- **Guard:** `tests/components/displays/camera_view.test.ts`, "should draw the whole boat to scale, whatever the camera's width".
+- **Seen:** 2026-12-06
+
+### Tests
+
+#### Check a rule across every seed on the pure function, not by mounting a component per case
+
+- **Bug:** the wire puzzle test mounted 500 puzzles to check the terminals never match the wires' order; it took about 5.5 s, past the 5 s limit, so every full run, verify and deploy failed.
+- **Guard:** the layout lives in `src/components/controls/wire_layout.ts`; `tests/components/controls/wire_layout.test.ts` checks 5,000 layouts in milliseconds, and the component test keeps a 40-puzzle check that the box shows that layout.
 - **Seen:** 2026-12-06
 
 ## Working

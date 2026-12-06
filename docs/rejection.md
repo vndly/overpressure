@@ -106,6 +106,54 @@ Each entry: the idea, the date, why it was cut, and what was chosen instead. Gro
 - **Why cut:** the crew marker and walking times would no longer match the strip.
 - **Instead:** the new order (control, pilot, engine, maintenance, mining, damage) is the boat's layout from bow to stern, with the bow on the left of the strip.
 
+### A top-down map in the control room
+
+- **Date:** 2026-12-06
+- **Why cut:** the boat moves only along and down, so a view from above would show it stuck on one line; the user chose to skip it.
+- **Instead:** the side-view chart only.
+
+### Other fonts: Futura and DIN from the device (the old look), Jost with Barlow Semi Condensed, Michroma with Sofia Sans Condensed, VT323 with Share Tech Mono
+
+- **Date:** 2026-12-06
+- **Why cut:** passed over in the look review (https://claude.ai/artifact/L4D4BZMCFUY3eC8tcggMUo).
+- **Instead:** Saira Stencil One for titles and Saira Semi Condensed for plates, bundled with the game.
+
+### Other panel colours: submarine green-grey (the old look), hammertone blue, control-room teal, red night lighting
+
+- **Date:** 2026-12-06
+- **Why cut:** passed over in the look review (https://claude.ai/artifact/L4D4BZMCFUY3eC8tcggMUo).
+- **Instead:** haze grey panels and a matching dark grey behind them.
+
+### Other screen backgrounds: the plain seam grid (the old look), hull frames with frame numbers, pipe runs, painted cork lining
+
+- **Date:** 2026-12-06
+- **Why cut:** passed over in the look review (https://claude.ai/artifact/L4D4BZMCFUY3eC8tcggMUo).
+- **Instead:** riveted steel plates laid like brickwork, kept faint (60% strength).
+
+### Other walking markers: the amber dot (the old look), a radio-dial needle, lamps along the keel, a route bar under the rooms
+
+- **Date:** 2026-12-06
+- **Why cut:** passed over in the look review (https://claude.ai/artifact/L4D4BZMCFUY3eC8tcggMUo).
+- **Instead:** a small crew figure that walks along the strip, facing where it is going.
+
+### Other hold buttons: the round button in a lamp ring (the old look), a mushroom head, a ring of lamps that fills with the job, a telegraph key
+
+- **Date:** 2026-12-06
+- **Why cut:** passed over in the look review (https://claude.ai/artifact/L4D4BZMCFUY3eC8tcggMUo).
+- **Instead:** a square lamp lens: dark glass at rest, amber when lit, sinking while held.
+
+### Other arm camera views: the flat floodlit view (the old look), a detailed floodlit seabed, an engineer's reach plot, pixel art
+
+- **Date:** 2026-12-06
+- **Why cut:** passed over in the look review (https://claude.ai/artifact/L4D4BZMCFUY3eC8tcggMUo).
+- **Instead:** a 1960s underwater TV monitor, with name tags on the deposits.
+
+### Other chart styles: the cream chart (the old look), an Admiralty chart, grease pencil on plotting glass, a pen plotter
+
+- **Date:** 2026-12-06
+- **Why cut:** passed over in the look review (https://claude.ai/artifact/L4D4BZMCFUY3eC8tcggMUo).
+- **Instead:** a 1980s vector display: green lines on black.
+
 ## Controls
 
 ### A helm that moves the boat only while held

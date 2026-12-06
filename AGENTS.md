@@ -7,7 +7,8 @@ Overpressure (Vite + Vue 3, TypeScript, Composition API with `<script setup>`, v
 ```
 src/
   main.ts, app.vue, router.ts     entry, root component, routes (/ home, /play the mission; ?crew=N tries a bigger crew's balance)
-  assets/styles.css               design tokens, the reset and shared console and room styles (.label-plate, .room)
+  assets/styles.css               design tokens, the bundled fonts' faces, the reset and shared console and room styles (.label-plate, .room)
+  assets/fonts/                   the bundled fonts (Saira Stencil One, Saira Semi Condensed, VT323), Latin-only woff2, each with its licence
   audio/sound_board.ts            every sound, synthesised with the Web Audio API
   game/                           the simulation, free of Vue: Mission ties the systems together and steps at a fixed rate
     balance.ts                    every balancing value, scaled from one player (forgiving) to a full crew (demanding)
@@ -16,14 +17,14 @@ src/
   components/
     screens/                      one component per route: home and game screens
     hud/                          the room strip across the top and the end-of-mission report
-    rooms/                        one view per room, plus the parts they share: the panel, the panel of a powered system (its breaker lamp and the wires that reset it) and the fire/leak plates
-    controls/                     analog console controls: dial, valve wheel, lever, hold button, wire puzzle, lamp
-    displays/                     canvas displays: chart table, sonar scope, arm camera
+    rooms/                        one view per room, plus the parts they share: the panel, the panel of a powered system (its breaker lamp and the wires that reset it), the fire/leak plates and the riveted bulkhead behind every room
+    controls/                     analog console controls: dial, valve wheel, lever, hold button, wire puzzle (and its seeded layout), lamp
+    displays/                     canvas displays: chart table, sonar scope, arm camera, the arm camera's view maths and deposit drawings, and the helpers they share
     dev/                          dev server only: the dev drawer (backtick or the strip's Dev button) that sets off events and sets levels at once; left out of the production build
 docs/specs.md                     the game design and the decisions taken on it
 docs/rejection.md                 design ideas the user cut or passed over, so they aren't proposed again
 docs/lessons.md                   a rule for every bug fixed and every slip, so the same mistake isn't made twice
-art/favicon.svg                   source of the favicon: a light submarine outlined in the app's steel grey, on a transparent background
+art/favicon.svg                   source of the favicon: a light submarine outlined in the app's background grey, on a transparent background
 public/favicon.png                the favicon, exported from art/favicon.svg
 tests/                            Vitest tests, mirroring src/ (`app.test.ts` covers the app as a whole)
 scripts/deploy.sh                 checks, builds and deploys to Firebase Hosting
@@ -57,7 +58,7 @@ scripts/deploy.sh                 checks, builds and deploys to Firebase Hosting
 ## UI
 
 - Always use the `frontend-design` skill when changing the UI.
-- Tokens live on `:root` in `src/assets/styles.css` (`--color-background`, `--color-text`, `--font-body`, and the 1960s console palette: panel steel, cream dials, brass, bakelite, lamps, phosphor, wire and ore colours; `--font-display` for titles and `--font-label` for engraved plates). Use tokens, not new colours; a new colour starts as a token there. Canvas displays read them with `tokenColor()`.
+- Tokens live on `:root` in `src/assets/styles.css` (`--color-background`, `--color-text`, `--font-body`, and the 1960s console palette: panel steel, cream dials, brass, bakelite, lamps, phosphor, wire and ore colours; `--font-display` for titles, `--font-label` for engraved plates and `--font-screen` for the chart's vector screen). Use tokens, not new colours; a new colour starts as a token there. Canvas displays read them with `tokenColor()`.
 - CSS colours are always `rgba()`, never hex. `border-radius` in `rem` (exception: `50%` for circles).
 - Repeated CSS goes to `src/assets/styles.css`; component-specific styles stay in scoped `<style>` blocks.
 - Accessibility floor: visible keyboard focus and `prefers-reduced-motion` respected (the global rule in `styles.css` cuts CSS animations and transitions).

@@ -3,18 +3,20 @@
    ============================================ */
 
 :root {
-  --color-background: rgba(30, 35, 42, 1); /* steel grey behind every screen */
+  --color-background: rgba(32, 34, 37, 1); /* dark haze grey behind every screen */
   --color-text: rgba(226, 230, 235, 1);
   --font-body: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
 
-  /* 1960s console type: a geometric face for titles, a condensed grotesque for engraved plates and dial numerals */
-  --font-display: Futura, 'URW Gothic', 'URW Gothic L', 'TeX Gyre Adventor', 'Century Gothic', sans-serif;
-  --font-label: 'DIN Condensed', 'TeX Gyre Heros Cn', 'Nimbus Sans Narrow', 'Liberation Sans Narrow', 'Arial Narrow', sans-serif;
+  /* Console type, bundled from src/assets/fonts: a stencil for titles, like hull markings; a squarish semi-condensed
+     face for engraved plates and dial numerals; a terminal face for the chart's vector screen */
+  --font-display: 'Saira Stencil One', 'Arial Narrow', sans-serif;
+  --font-label: 'Saira Semi Condensed', 'Arial Narrow', sans-serif;
+  --font-screen: 'VT323', monospace;
 
-  /* Painted console steel */
-  --color-panel: rgba(84, 101, 96, 1);
-  --color-panel-shadow: rgba(50, 61, 58, 1); /* recesses, bevels, rivet shade */
-  --color-panel-highlight: rgba(126, 143, 136, 1); /* top bevels */
+  /* Console steel painted haze grey */
+  --color-panel: rgba(108, 114, 118, 1);
+  --color-panel-shadow: rgba(66, 71, 75, 1); /* recesses, bevels, rivet shade */
+  --color-panel-highlight: rgba(152, 158, 162, 1); /* top bevels */
 
   /* Instruments */
   --color-dial: rgba(232, 226, 206, 1); /* cream dial faces */
@@ -56,6 +58,43 @@
   --color-ore-manganese: rgba(120, 104, 96, 1); /* dark nodules */
   --color-ore-cobalt: rgba(86, 128, 210, 1); /* blue crust */
   --color-ore-gold: rgba(230, 190, 80, 1);
+}
+
+/* ============================================
+   Fonts
+   ============================================ */
+
+/* Latin-only woff2 files from Fontsource, licensed under the SIL Open Font License (texts beside them) */
+@font-face {
+  font-family: 'Saira Stencil One';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url('@/assets/fonts/saira_stencil_one_latin_400.woff2') format('woff2');
+}
+
+@font-face {
+  font-family: 'Saira Semi Condensed';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url('@/assets/fonts/saira_semi_condensed_latin_400.woff2') format('woff2');
+}
+
+@font-face {
+  font-family: 'Saira Semi Condensed';
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url('@/assets/fonts/saira_semi_condensed_latin_700.woff2') format('woff2');
+}
+
+@font-face {
+  font-family: 'VT323';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url('@/assets/fonts/vt323_latin_400.woff2') format('woff2');
 }
 
 /* ============================================

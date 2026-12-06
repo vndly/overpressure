@@ -1,14 +1,25 @@
-<!-- A big round bakelite push button in a lamp ring: it acts for as long as it is held down -->
+<!-- A big square lamp push button: dark glass in a black bezel that glows amber when lit; it acts for as long as it is held down -->
 <script setup lang="ts">
-import {computed, onBeforeUnmount, ref, useTemplateRef, watch} from 'vue'
+import {computed, onBeforeUnmount, ref, useId, useTemplateRef, watch} from 'vue'
 
 /** What is holding the button down */
 type HoldSource = 'pointer' | 'keyboard'
 
+/** Heights of the prism ridges moulded across the lens, in the drawing's units */
+const LENS_RIDGES = [
+  25,
+  33,
+  41,
+  49,
+  57,
+  65,
+  73,
+]
+
 const props = withDefaults(defineProps<{
   label: string // the button's name, engraved on the plate under it and read out to assistive technology
   disabled?: boolean // a dead button: it cannot be pressed, and lets go if pressed when it dies
-  lit?: boolean // the lamp ring glows amber while true
+  lit?: boolean // the lens glows amber while true
 }>(), {
   disabled: false,
   lit: false,
@@ -22,6 +33,7 @@ const emit = defineEmits<{
 const button = useTemplateRef<HTMLButtonElement>('button')
 const holdSource = ref<HoldSource | null>(null) // what is holding the button down, if anything
 let holdPointerId: number | null = null // the pointer holding the button down, if a pointer is
+const drawingId = useId() // keeps this button's gradient and blur ids apart from every other button's
 
 /** Whether the button is held down */
 const isHeld = computed(() => holdSource.value !== null)
@@ -145,15 +157,33 @@ onBeforeUnmount(endHold)
       @contextmenu.prevent
     >
       <svg class="hold-button-drawing" viewBox="0 0 100 100" aria-hidden="true">
-        <circle class="hold-button-recess" cx="50" cy="50" r="49" />
-        <circle class="hold-button-glow" cx="50" cy="50" r="43" />
-        <circle class="hold-button-ring" cx="50" cy="50" r="42.5" />
-        <path class="hold-button-ring-glint" d="M 10.06 35.46 A 42.5 42.5 0 0 1 35.46 10.06" />
-        <circle class="hold-button-collar" cx="50" cy="50" r="38.5" />
-        <g class="hold-button-cap">
-          <circle class="hold-button-cap-body" cx="50" cy="50" r="33" />
-          <circle class="hold-button-cap-dish" cx="50" cy="50" r="25" />
-          <ellipse class="hold-button-cap-glint" cx="40" cy="36" rx="13" ry="7.5" transform="rotate(-35 40 36)" />
+        <defs>
+          <radialGradient :id="`${drawingId}-hot`" cx="0.5" cy="0.45" r="0.62">
+            <stop offset="0" stop-color="var(--color-engraving)" stop-opacity="0.75" />
+            <stop offset="0.55" stop-color="var(--color-lamp)" stop-opacity="0" />
+          </radialGradient>
+          <filter :id="`${drawingId}-blur`" x="-40%" y="-40%" width="180%" height="180%">
+            <feGaussianBlur stdDeviation="5" />
+          </filter>
+        </defs>
+        <rect class="hold-button-recess" x="0" y="0" width="100" height="100" rx="7" />
+        <rect class="hold-button-spill" x="9" y="9" width="82" height="82" rx="4" :filter="`url(#${drawingId}-blur)`" />
+        <rect class="hold-button-bezel" x="5" y="5" width="90" height="90" rx="5" />
+        <path class="hold-button-bezel-glint" d="M 8 90 V 11 Q 8 8 11 8 H 90" />
+        <rect class="hold-button-well" x="15" y="15" width="70" height="70" rx="2.5" />
+        <g class="hold-button-lens">
+          <rect class="hold-button-glass" x="17" y="17" width="66" height="66" rx="2" />
+          <rect class="hold-button-hot" x="17" y="17" width="66" height="66" rx="2" :fill="`url(#${drawingId}-hot)`" />
+          <line
+            v-for="ridge in LENS_RIDGES"
+            :key="ridge"
+            class="hold-button-ridge"
+            x1="19"
+            :y1="ridge"
+            x2="81"
+            :y2="ridge"
+          />
+          <path class="hold-button-glint" d="M 19 19 H 58 L 19 47 Z" />
         </g>
       </svg>
     </button>
@@ -179,7 +209,7 @@ onBeforeUnmount(endHold)
   width: 100%;
   padding: 0;
   border: 0;
-  border-radius: 50%;
+  border-radius: 0.375rem;
   background: none;
   cursor: pointer;
   touch-action: none;
@@ -203,72 +233,82 @@ onBeforeUnmount(endHold)
   fill: var(--color-panel-shadow);
 }
 
-/* The lamp ring: dark glass until lit, then amber with light spilling round it */
-.hold-button-glow {
-  fill: none;
-  stroke: var(--color-lamp);
-  stroke-width: 12;
+/* Lamp light spilling out round the bezel while lit */
+.hold-button-spill {
+  fill: var(--color-lamp);
   opacity: 0;
   transition: opacity 0.15s ease-out;
 }
 
-.is-lit .hold-button-glow {
-  opacity: 0.3;
+.is-lit .hold-button-spill {
+  opacity: 0.55;
 }
 
-.hold-button-ring {
-  fill: none;
-  stroke: var(--color-lamp-off);
-  stroke-width: 6;
-  transition: stroke 0.15s ease-out;
-}
-
-.is-lit .hold-button-ring {
-  stroke: var(--color-lamp);
-}
-
-.hold-button-ring-glint {
-  fill: none;
-  stroke: var(--color-engraving);
-  stroke-width: 1.2;
-  stroke-linecap: round;
-  opacity: 0.35;
-}
-
-.hold-button-collar {
+.hold-button-bezel {
   fill: var(--color-plate);
 }
 
-/* The cap sinks into its collar while held */
-.hold-button-cap {
+.hold-button-bezel-glint {
+  fill: none;
+  stroke: var(--color-engraving);
+  stroke-width: 1;
+  stroke-linecap: round;
+  opacity: 0.22;
+}
+
+.hold-button-well {
+  fill: var(--color-ink);
+}
+
+/* The lens sinks into its well while held */
+.hold-button-lens {
   transform-box: view-box;
   transform-origin: 50% 50%;
   transition: transform 0.06s ease-out;
 }
 
-.is-held .hold-button-cap {
-  transform: scale(0.93);
+.is-held .hold-button-lens {
+  transform: scale(0.94);
 }
 
-.hold-button-cap-body {
-  fill: var(--color-bakelite);
+/* Dark glass at rest, amber when lit */
+.hold-button-glass {
+  fill: var(--color-lamp-off);
+  transition: fill 0.15s ease-out;
+}
+
+.is-lit .hold-button-glass {
+  fill: var(--color-lamp);
+}
+
+/* The lamp's hot spot behind the glass */
+.hold-button-hot {
+  opacity: 0;
+  transition: opacity 0.15s ease-out;
+}
+
+.is-lit .hold-button-hot {
+  opacity: 1;
+}
+
+/* Prism ridges moulded across the glass */
+.hold-button-ridge {
   stroke: var(--color-ink);
-  stroke-width: 1;
+  stroke-width: 0.8;
+  opacity: 0.35;
 }
 
-.hold-button-cap-dish {
-  fill: none;
-  stroke: var(--color-ink);
-  stroke-width: 1.2;
-}
-
-.hold-button-cap-glint {
-  fill: var(--color-engraving);
+.is-lit .hold-button-ridge {
   opacity: 0.14;
+}
+
+.hold-button-glint {
+  fill: var(--color-engraving);
+  opacity: 0.12;
   transition: opacity 0.06s ease-out;
 }
 
-.is-held .hold-button-cap-glint {
+.is-held .hold-button-glint {
   opacity: 0.05;
 }
 </style>

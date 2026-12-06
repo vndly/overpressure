@@ -5,6 +5,7 @@ import {useRoute, useRouter} from 'vue-router'
 import {SoundBoard} from '@/audio/sound_board'
 import MissionReport from '@/components/hud/mission_report.vue'
 import RoomStrip from '@/components/hud/room_strip.vue'
+import Bulkhead from '@/components/rooms/bulkhead.vue'
 import ControlRoom from '@/components/rooms/control_room.vue'
 import DamageControl from '@/components/rooms/damage_control.vue'
 import EngineRoom from '@/components/rooms/engine_room.vue'
@@ -265,9 +266,12 @@ onBeforeUnmount(() => {
       @toggle-dev="toggleDev"
     />
     <main class="game-room" :class="{'is-shaking': shaking}" :inert="covered">
-      <component :is="roomScreen" v-if="roomScreen !== null" :key="`${missionNumber}-${mission.here}`" :mission="mission" />
-      <div v-else class="game-corridor">
-        <p class="label-plate game-corridor-plate">Walking to {{ ROOM_IN_SENTENCE[mission.crew.destination] }}</p>
+      <Bulkhead class="game-room-bulkhead" />
+      <div class="game-room-view">
+        <component :is="roomScreen" v-if="roomScreen !== null" :key="`${missionNumber}-${mission.here}`" :mission="mission" />
+        <div v-else class="game-corridor">
+          <p class="label-plate game-corridor-plate">Walking to {{ ROOM_IN_SENTENCE[mission.crew.destination] }}</p>
+        </div>
       </div>
     </main>
     <div v-if="paused" class="game-overlay" role="dialog" aria-modal="true" aria-labelledby="game-paused-title">
@@ -306,12 +310,22 @@ onBeforeUnmount(() => {
   touch-action: manipulation;
 }
 
-/* The bulkhead behind the consoles: steel plates with their seams showing */
+/* The room in front of its bulkhead; the bulkhead stays put while the room scrolls, and jolts with it */
 .game-room {
-  background:
-    linear-gradient(90deg, var(--color-plate) 1px, transparent 1px) 0 0 / 16rem 100%,
-    linear-gradient(var(--color-plate) 1px, transparent 1px) 0 0 / 100% 12rem,
-    var(--color-background);
+  position: relative;
+  overflow: hidden;
+  background: var(--color-background);
+}
+
+.game-room-bulkhead {
+  position: absolute;
+  inset: 0;
+}
+
+/* Comes after the bulkhead in the page, so it is drawn over it */
+.game-room-view {
+  position: relative;
+  height: 100%;
   overflow: auto;
 }
 
@@ -375,6 +389,7 @@ onBeforeUnmount(() => {
 .game-overlay-title {
   font-family: var(--font-display);
   font-size: 2.25rem;
+  font-weight: 400; /* the stencil face has one weight; a bold would be faked */
   line-height: 1.1;
 }
 

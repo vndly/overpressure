@@ -3,7 +3,7 @@ import {reactive} from 'vue'
 import {enableAutoUnmount, mount} from '@vue/test-utils'
 import MiningCamera from '@/components/displays/mining_camera.vue'
 import {KESTREL_TRENCH} from '@/game/kestrel_trench_layout'
-import {Mission} from '@/game/mission'
+import {Mission, type Deposit} from '@/game/mission'
 
 /** A call made on the drawing context */
 interface CanvasCall {
@@ -82,12 +82,23 @@ function drawFrame(calls: CanvasCall[]): void {
 }
 
 /**
- * How many circles of a radius the last frame drew.
+ * The text the last frame wrote on the picture.
  * @param calls The recorded calls.
- * @param radius The radius in CSS pixels.
  */
-function circles(calls: CanvasCall[], radius: number): number {
-  return calls.filter((call) => call.method === 'arc' && call.args[2] === radius).length
+function texts(calls: CanvasCall[]): string[] {
+  return calls.filter((call) => call.method === 'fillText').map((call) => String(call.args[0]))
+}
+
+/**
+ * The first deposit within the arm's reach.
+ * @param mission The mission.
+ */
+function depositInReach(mission: Mission): Deposit {
+  const deposit = mission.depositsInReach[0]
+  if (deposit === undefined) {
+    throw new Error('No deposit in reach')
+  }
+  return deposit
 }
 
 describe('MiningCamera', () => {
@@ -123,38 +134,98 @@ describe('MiningCamera', () => {
     }).not.toThrow()
   })
 
-  it('should ring each deposit within the arm\'s reach', () => {
+  it('should tag each deposit within the arm\'s reach', () => {
     const calls = enableDrawing()
     const mission = reactiveMission()
     mountCamera(mission)
 
     drawFrame(calls)
-    expect(circles(calls, 16)).toBe(0)
+    expect(texts(calls).filter((text) => text.endsWith(', in reach'))).toHaveLength(0)
 
     hoverOverMethane(mission)
     drawFrame(calls)
-    expect(circles(calls, 16)).toBe(mission.depositsInReach.length)
-    expect(circles(calls, 16)).toBe(2)
+    expect(texts(calls).filter((text) => text.endsWith(', in reach'))).toHaveLength(mission.depositsInReach.length)
+    expect(texts(calls).filter((text) => text.endsWith(', in reach'))).toHaveLength(2)
+    expect(texts(calls)).toEqual(expect.arrayContaining(['Methane ice, in reach']))
   })
 
-  it('should show the arm working on the deposit being extracted', () => {
+  it('should show the arm working on the deposit being extracted, with its progress', () => {
     const calls = enableDrawing()
     const mission = reactiveMission()
     hoverOverMethane(mission)
     mountCamera(mission)
-    const deposit = mission.depositsInReach[0]
-    if (deposit === undefined) {
-      throw new Error('No deposit in reach')
-    }
+    const deposit = depositInReach(mission)
 
     drawFrame(calls)
-    expect(circles(calls, 20)).toBe(0)
+    expect(texts(calls).some((text) => text.startsWith('Extracting'))).toBe(false)
 
     mission.hold({
       kind: 'extract',
       depositId: deposit.id,
     })
     drawFrame(calls)
-    expect(circles(calls, 20)).toBe(1)
+    expect(texts(calls)).toEqual(expect.arrayContaining([
+      'Extracting methane ice',
+      '0%',
+    ]))
+
+    mission.extractDepositId = deposit.id
+    mission.extractSeconds = mission.extractTime(deposit.resource) / 2
+    drawFrame(calls)
+    expect(texts(calls)).toContain('50%')
+  })
+
+  describe('motion', () => {
+    /**
+     * Sets the reduced motion setting.
+     * @param reduced Whether the player asked for less motion.
+     */
+    function reduceMotion(reduced: boolean): void {
+      vi.spyOn(window, 'matchMedia').mockReturnValue({
+        matches: reduced,
+      } as MediaQueryList)
+    }
+
+    /**
+     * Draws two frames a second and a half apart and gives the calls each made.
+     * @param calls The recorded calls.
+     */
+    function twoFramesApart(calls: CanvasCall[]): [string, string] {
+      const now = vi.spyOn(performance, 'now').mockReturnValue(0)
+      mountCamera(reactiveMission())
+      now.mockReturnValue(1000)
+      drawFrame(calls)
+      const first = JSON.stringify(calls)
+      now.mockReturnValue(2500)
+      drawFrame(calls)
+      return [
+        first,
+        JSON.stringify(calls),
+      ]
+    }
+
+    it('should roll and flicker like a television tube', () => {
+      const calls = enableDrawing()
+      reduceMotion(false)
+
+      const [
+        first,
+        second,
+      ] = twoFramesApart(calls)
+
+      expect(second).not.toBe(first)
+    })
+
+    it('should hold the picture still for a player who asked for less motion', () => {
+      const calls = enableDrawing()
+      reduceMotion(true)
+
+      const [
+        first,
+        second,
+      ] = twoFramesApart(calls)
+
+      expect(second).toBe(first)
+    })
   })
 })
