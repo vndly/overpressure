@@ -46,12 +46,14 @@ export class Reactor {
   }
 
   /**
-   * Turns the vent valve, releasing steam pressure whichever way it turns.
+   * Turns the vent valve, releasing steam pressure whichever way it turns. Returns the pressure released, which is
+   * less than the turn's worth once the pressure runs out.
    * @param radians The turn.
    */
-  vent(radians: number): void {
-    const released = (Math.abs(radians) / (Math.PI * 2)) * this.balance.ventPerTurn
-    this.pressure = Math.max(0, this.pressure - released)
+  vent(radians: number): number {
+    const released = Math.min(this.pressure, (Math.abs(radians) / (Math.PI * 2)) * this.balance.ventPerTurn)
+    this.pressure -= released
+    return released
   }
 
   /**

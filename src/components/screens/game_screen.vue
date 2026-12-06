@@ -1,8 +1,9 @@
 <!-- The mission: the room strip on top, the room the player stands in below, and the pause, leave and end overlays -->
 <script setup lang="ts">
-import {computed, defineAsyncComponent, markRaw, nextTick, onBeforeUnmount, onMounted, reactive, ref, shallowRef, watch, type Component} from 'vue'
+import {computed, defineAsyncComponent, markRaw, nextTick, onBeforeUnmount, onMounted, provide, reactive, ref, shallowRef, watch, type Component} from 'vue'
 import {onBeforeRouteLeave, onBeforeRouteUpdate, useRoute, useRouter} from 'vue-router'
 import {SoundBoard} from '@/audio/sound_board'
+import {SOUND_BOARD} from '@/audio/sound_board_key'
 import MissionReport from '@/components/hud/mission_report.vue'
 import RoomStrip from '@/components/hud/room_strip.vue'
 import Bulkhead from '@/components/rooms/bulkhead.vue'
@@ -59,6 +60,7 @@ const muted = ref(false)
 const devOpen = ref(false) // whether the dev drawer is open; only the dev server has one
 const shaking = ref(false)
 const sound = new SoundBoard()
+provide(SOUND_BOARD, sound) // the controls play their own feel under the hand on it
 let frame = 0 // the pending animation frame
 let lastFrameAt = 0 // when the last frame ran, in milliseconds
 let unsimulated = 0 // seconds of real time not yet simulated
@@ -111,7 +113,8 @@ const roomScreen = computed(() => {
 })
 
 /**
- * Advances the simulation by the real time passed, then turns its events into sound and shaking.
+ * Advances the simulation by the real time passed, then turns its events into sound and shaking, and keeps the sound
+ * of the held job going while it gets done.
  * @param now The frame's timestamp in milliseconds.
  */
 function tick(now: number): void {
@@ -131,7 +134,9 @@ function tick(now: number): void {
       shake()
     }
   }
-  if (!halted.value && current.outcome === null) {
+  const running = !halted.value && current.outcome === null
+  sound.work(running ? current.working?.kind ?? null : null, current.hydraulics.pressure / 100)
+  if (running) {
     sound.creak(current.depthState)
     announceEmergencies(current, now)
   }
@@ -291,9 +296,14 @@ function onPointerGesture(): void {
 /**
  * Pauses when the tab goes into the background, except for a crew bigger than one, which can't pause, and on the
  * dev server. Neither opens the Paused dialog: the browser stops the frames while the tab is hidden, so the
- * mission waits there and goes on when the tab is back.
+ * mission waits there and goes on when the tab is back. Either way the held job's sound stops, and the frames start
+ * it again when the tab is back.
  */
 function onVisibilityChange(): void {
+  // Sound plays on in a hidden tab with no frames to stop it, so the held job's sound stops here
+  if (document.hidden) {
+    sound.work(null)
+  }
   if (pausable && document.hidden && mission.value.outcome === null && !import.meta.env.DEV) {
     mission.value.release()
     paused.value = true

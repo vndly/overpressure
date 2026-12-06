@@ -1,17 +1,25 @@
 import {describe, it, expect, vi, afterEach} from 'vitest'
 import {mount} from '@vue/test-utils'
 import type {DOMWrapper} from '@vue/test-utils'
+import type {ControlFeel, SoundBoard} from '@/audio/sound_board'
+import {SOUND_BOARD} from '@/audio/sound_board_key'
 import WirePuzzle from '@/components/controls/wire_puzzle.vue'
 
 /**
- * Mounts a puzzle laid out at its drawing's own size at the top left of the screen, so screen pixels equal drawing units
+ * Mounts a puzzle laid out at its drawing's own size at the top left of the screen, so screen pixels equal drawing units.
+ * A sound board, when given, is handed down to it as the game screen hands down its own.
  */
-function mountPuzzle(props: Record<string, unknown> = {}) {
+function mountPuzzle(props: Record<string, unknown> = {}, sound: SoundBoard | null = null) {
   const wrapper = mount(WirePuzzle, {
     props: {
       wireCount: 4,
       seed: 1,
       ...props,
+    },
+    global: {
+      provide: sound === null ? {} : {
+        [SOUND_BOARD as symbol]: sound,
+      },
     },
   })
   stubLayout(wrapper)
@@ -115,6 +123,36 @@ async function connectAll(wrapper: ReturnType<typeof mountPuzzle>) {
   for (const wireEnd of wireEnds(wrapper)) {
     await wireEnd.trigger('click')
     await buttonFor(terminals(wrapper), colorOf(wireEnd)).trigger('click')
+  }
+}
+
+/**
+ * Returns a wire end, and a terminal of another colour
+ */
+function wireAndWrongTerminal(wrapper: ReturnType<typeof mountPuzzle>, wireIndex: number): [DOMWrapper<HTMLButtonElement>, DOMWrapper<HTMLButtonElement>] {
+  const wireEnd = wireEnds(wrapper)[wireIndex]
+  const wrongTerminal = terminals(wrapper).find((terminal) => wireEnd && colorOf(terminal) !== colorOf(wireEnd))
+  if (!wireEnd || !wrongTerminal) {
+    throw new Error('No wires')
+  }
+
+  return [
+    wireEnd,
+    wrongTerminal,
+  ]
+}
+
+/**
+ * Returns a stand-in sound board, and the feels it has been asked to play
+ */
+function fakeBoard(): {board: SoundBoard,
+  played: () => ControlFeel[]} {
+  const touch = vi.fn<(feel: ControlFeel) => void>()
+  return {
+    board: {
+      touch: touch,
+    } as unknown as SoundBoard,
+    played: () => touch.mock.calls.map(([feel]) => feel),
   }
 }
 
@@ -385,6 +423,92 @@ describe('WirePuzzle', () => {
 
     expect(wireEnds(wrapper)).toHaveLength(3)
     expect(wireEnds(wrapper).some((end) => end.attributes('disabled') !== undefined)).toBe(false)
+  })
+
+  describe('feel', () => {
+    it('should seat a wire with a sound when it goes into its terminal, chosen or dragged', async () => {
+      const {
+        board,
+        played,
+      } = fakeBoard()
+      const wrapper = mountPuzzle({}, board)
+      const [
+        chosen,
+        dragged,
+      ] = wireEnds(wrapper)
+      if (!chosen || !dragged) {
+        throw new Error('No wires')
+      }
+
+      await chosen.trigger('click')
+      await buttonFor(terminals(wrapper), colorOf(chosen)).trigger('click')
+      expect(played()).toEqual(['seated'])
+
+      await dragWire(dragged, centreOf(wrapper, buttonFor(terminals(wrapper), colorOf(dragged))))
+      expect(isConnected(wrapper, colorOf(dragged))).toBe(true)
+      expect(played()).toEqual([
+        'seated',
+        'seated',
+      ])
+    })
+
+    it('should refuse a wire with a sound when it is tried on a terminal of another colour, chosen or dragged', async () => {
+      const {
+        board,
+        played,
+      } = fakeBoard()
+      const wrapper = mountPuzzle({}, board)
+      const [
+        wireEnd,
+        wrongTerminal,
+      ] = wireAndWrongTerminal(wrapper, 0)
+
+      await wireEnd.trigger('click')
+      await wrongTerminal.trigger('click')
+      expect(played()).toEqual(['refused'])
+
+      await dragWire(wireEnd, centreOf(wrapper, wrongTerminal))
+      expect(played()).toEqual([
+        'refused',
+        'refused',
+      ])
+    })
+
+    it('should play nothing when a wire is dropped in empty space or a terminal is clicked with no wire chosen', async () => {
+      const {
+        board,
+        played,
+      } = fakeBoard()
+      const wrapper = mountPuzzle({}, board)
+      const [wireEnd] = wireEnds(wrapper)
+      if (!wireEnd) {
+        throw new Error('No wires')
+      }
+
+      await dragWire(wireEnd, [
+        100,
+        40,
+      ])
+      for (const terminal of terminals(wrapper)) {
+        await terminal.trigger('click')
+      }
+
+      expect(played()).toEqual([])
+    })
+
+    it('should work silently on a screen that hands down no sound board', async () => {
+      const wrapper = mountPuzzle()
+      const [
+        wireEnd,
+        wrongTerminal,
+      ] = wireAndWrongTerminal(wrapper, 0)
+
+      await wireEnd.trigger('click')
+      await wrongTerminal.trigger('click')
+      await connectAll(wrapper)
+
+      expect(wrapper.emitted('solved')).toHaveLength(1)
+    })
   })
 
   it('should let no wire be moved while disabled', () => {

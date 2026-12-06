@@ -1,17 +1,25 @@
 import {describe, it, expect, vi, afterEach} from 'vitest'
 import {mount} from '@vue/test-utils'
+import type {ControlFeel, SoundBoard} from '@/audio/sound_board'
+import {SOUND_BOARD} from '@/audio/sound_board_key'
 import ControlLever from '@/components/controls/control_lever.vue'
 
 /**
  * Mounts a lever whose drawing is laid out at its own 100 × 200 size at the top left of the screen,
- * so screen heights equal drawing heights: the top of the track (max) at 24, the bottom (min) at 176
+ * so screen heights equal drawing heights: the top of the track (max) at 24, the bottom (min) at 176.
+ * A sound board, when given, is handed down to it as the game screen hands down its own.
  */
-function mountLever(props: Record<string, unknown> = {}) {
+function mountLever(props: Record<string, unknown> = {}, sound: SoundBoard | null = null) {
   const wrapper = mount(ControlLever, {
     props: {
       modelValue: 0,
       label: 'Main engine',
       ...props,
+    },
+    global: {
+      provide: sound === null ? {} : {
+        [SOUND_BOARD as symbol]: sound,
+      },
     },
   })
   vi.spyOn(wrapper.get('svg').element, 'getBoundingClientRect').mockReturnValue(new DOMRect(0, 0, 100, 200))
@@ -32,6 +40,20 @@ async function press(wrapper: ReturnType<typeof mountLever>, key: string) {
   await wrapper.trigger('keydown', {
     key: key,
   })
+}
+
+/**
+ * Returns a stand-in sound board, and the feels it has been asked to play
+ */
+function fakeBoard(): {board: SoundBoard,
+  played: () => ControlFeel[]} {
+  const touch = vi.fn<(feel: ControlFeel) => void>()
+  return {
+    board: {
+      touch: touch,
+    } as unknown as SoundBoard,
+    played: () => touch.mock.calls.map(([feel]) => feel),
+  }
 }
 
 describe('ControlLever', () => {
@@ -265,6 +287,179 @@ describe('ControlLever', () => {
     expect(reported(wrapper)).toEqual([])
     expect(wrapper.attributes('tabindex')).toBe('-1')
     expect(wrapper.attributes('aria-disabled')).toBe('true')
+  })
+
+  describe('feel', () => {
+    it('should click a notch when the handle reaches or passes a detent', async () => {
+      const {
+        board,
+        played,
+      } = fakeBoard()
+      const wrapper = mountLever({
+        modelValue: 0.15,
+      }, board)
+
+      // Passes 0.2 going up, then lands on 0.1 coming down from 0.2
+      await press(wrapper, 'ArrowUp')
+      await wrapper.setProps({
+        modelValue: 0.2,
+      })
+      await press(wrapper, 'ArrowDown')
+
+      expect(reported(wrapper)).toEqual([
+        0.25,
+        0.1,
+      ])
+      expect(played()).toEqual([
+        'notch',
+        'notch',
+      ])
+    })
+
+    it('should play nothing while the handle moves between two detents, or leaves one without reaching the next', async () => {
+      const {
+        board,
+        played,
+      } = fakeBoard()
+      const wrapper = mountLever({
+        min: 0,
+        max: 4,
+        step: 1,
+        modelValue: 1.2,
+      }, board)
+      const drawing = wrapper.get('svg')
+
+      // The slot is 38 drawing units per setting here, so 115.2 is the height of 1.6
+      await drawing.trigger('pointerdown', {
+        pointerId: 1,
+        clientY: 115.2,
+      })
+      await drawing.trigger('pointerup', {
+        pointerId: 1,
+      })
+      await wrapper.setProps({
+        modelValue: 2,
+      })
+      await drawing.trigger('pointerdown', {
+        pointerId: 1,
+        clientY: 115.2,
+      })
+
+      expect(reported(wrapper)).toEqual([
+        1.6,
+        1.6,
+      ])
+      expect(played()).toEqual([])
+    })
+
+    it('should click a stop when the handle reaches or passes an engraved mark, but not when it leaves one', async () => {
+      const {
+        board,
+        played,
+      } = fakeBoard()
+      const wrapper = mountLever({
+        modelValue: 0.1,
+        step: 0.15,
+        marks: [
+          {
+            value: 0,
+            label: 'Stop',
+          },
+        ],
+      }, board)
+
+      await press(wrapper, 'ArrowDown')
+      expect(played()).toEqual(['stop'])
+
+      await wrapper.setProps({
+        modelValue: 0.05,
+      })
+      await press(wrapper, 'ArrowDown')
+      expect(played()).toEqual([
+        'stop',
+        'stop',
+      ])
+
+      await wrapper.setProps({
+        modelValue: 0,
+      })
+      await press(wrapper, 'ArrowUp')
+      expect(reported(wrapper)).toEqual([
+        -0.05,
+        -0.1,
+        0.15,
+      ])
+      expect(played()).toEqual([
+        'stop',
+        'stop',
+        'notch',
+      ])
+    })
+
+    it('should click a stop when the handle reaches either end of the slot', async () => {
+      const {
+        board,
+        played,
+      } = fakeBoard()
+      const wrapper = mountLever({
+        modelValue: 0.95,
+      }, board)
+
+      await press(wrapper, 'ArrowUp')
+      await press(wrapper, 'Home')
+
+      expect(reported(wrapper)).toEqual([
+        1,
+        -1,
+      ])
+      expect(played()).toEqual([
+        'stop',
+        'stop',
+      ])
+    })
+
+    it('should click once for a jump across several detents', async () => {
+      const {
+        board,
+        played,
+      } = fakeBoard()
+      const wrapper = mountLever({
+        modelValue: 0,
+      }, board)
+
+      // 58.2 is the height of 0.55, past five detents from the grip at 0
+      await wrapper.get('svg').trigger('pointerdown', {
+        pointerId: 1,
+        clientY: 58.2,
+      })
+
+      expect(reported(wrapper)).toEqual([0.55])
+      expect(played()).toEqual(['notch'])
+    })
+
+    it('should play nothing while disabled', async () => {
+      const {
+        board,
+        played,
+      } = fakeBoard()
+      const wrapper = mountLever({
+        disabled: true,
+      }, board)
+
+      await press(wrapper, 'End')
+
+      expect(played()).toEqual([])
+    })
+
+    it('should move silently on a screen that hands down no sound board', async () => {
+      const wrapper = mountLever({
+        modelValue: 0.95,
+      })
+
+      await press(wrapper, 'ArrowUp')
+
+      expect(reported(wrapper)).toEqual([1])
+    })
   })
 
   it('should let go of the pointer when disabled mid-drag', async () => {

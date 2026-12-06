@@ -1,6 +1,7 @@
 <!-- A tripped breaker's wiring: plug each coloured wire into the terminal of its colour, by dragging it there or by choosing the wire and then the terminal -->
 <script setup lang="ts">
-import {computed, ref, useTemplateRef, watch} from 'vue'
+import {computed, inject, ref, useTemplateRef, watch} from 'vue'
+import {SOUND_BOARD} from '@/audio/sound_board_key'
 import {wireLayout, type WireColor} from '@/components/controls/wire_layout'
 
 /** A point of the drawing */
@@ -64,6 +65,7 @@ const dropReachRight = 34
 // A pointer must move this far, in screen pixels, before a press on a wire counts as a drag
 const dragThreshold = 4
 
+const sound = inject(SOUND_BOARD, null) // plays a wire seating or being refused; none on screens that hand down no board
 const box = useTemplateRef<HTMLDivElement>('box')
 const connected = ref<WireColor[]>([]) // the colours already in their terminals
 const selectedWire = ref<number | null>(null) // the wire chosen by click, waiting for a terminal
@@ -176,7 +178,7 @@ function terminalAt(x: number, y: number): number | null {
 }
 
 /**
- * Plugs a wire into its terminal, and reports the puzzle solved when it was the last
+ * Plugs a wire into its terminal with the sound of it seating, and reports the puzzle solved when it was the last
  */
 function connect(wireIndex: number) {
   const color = layout.value.wires[wireIndex]
@@ -188,17 +190,20 @@ function connect(wireIndex: number) {
     ...connected.value,
     color,
   ]
+  sound?.touch('seated')
   if (connected.value.length === layout.value.wires.length) {
     emit('solved')
   }
 }
 
 /**
- * Tries a wire in a terminal: it goes in when the colours match, and springs back otherwise
+ * Tries a wire in a terminal: it goes in when the colours match, and is refused and springs back otherwise
  */
 function tryTerminal(wireIndex: number, terminalIndex: number) {
   if (layout.value.terminals[terminalIndex] === layout.value.wires[wireIndex]) {
     connect(wireIndex)
+  } else {
+    sound?.touch('refused')
   }
 }
 

@@ -110,6 +110,113 @@ describe('Mission', () => {
     })
   })
 
+  describe('walkTo', () => {
+    it('should report the arrival once the walk is over, and nothing for a walk to the room the player is in', () => {
+      const mission = testMission()
+
+      const arrivals = () => mission.takeEvents().filter((event) => event.kind === 'arrived')
+
+      mission.walkTo('control')
+      mission.walkTo('engine')
+      run(mission, 0.5)
+      expect(arrivals()).toEqual([])
+
+      run(mission, 10)
+      expect(arrivals()).toEqual([
+        {
+          kind: 'arrived',
+          room: 'engine',
+        },
+      ])
+    })
+  })
+
+  describe('takeTool', () => {
+    it('should report a tool taken, and nothing when it cannot be taken', () => {
+      const mission = testMission()
+      walk(mission, 'damage')
+      mission.takeEvents()
+
+      mission.takeTool('welder')
+      mission.takeTool('pump')
+
+      expect(mission.takeEvents()).toEqual([
+        {
+          kind: 'taken',
+          tool: 'welder',
+        },
+      ])
+    })
+  })
+
+  describe('returnTool', () => {
+    it('should report a tool put back, and nothing for a tool not in hand', () => {
+      const mission = testMission()
+      walk(mission, 'damage')
+      mission.takeTool('welder')
+      mission.takeEvents()
+
+      mission.returnTool('pump')
+      mission.returnTool('welder')
+      mission.returnTool('welder')
+
+      expect(mission.takeEvents()).toEqual([
+        {
+          kind: 'returned',
+          tool: 'welder',
+        },
+      ])
+    })
+  })
+
+  describe('turnVentValve', () => {
+    it('should report the part of a turn that let steam out, with the pressure left, and nothing once none is left', () => {
+      const mission = testMission()
+      walk(mission, 'engine')
+      mission.takeEvents()
+      mission.reactor.pressure = mission.balance.ventPerTurn * 1.5
+
+      mission.turnVentValve(-Math.PI * 2)
+      mission.turnVentValve(Math.PI * 2)
+      mission.turnVentValve(Math.PI)
+
+      const events = mission.takeEvents()
+      expect(events).toHaveLength(2)
+      const [
+        whole,
+        half,
+      ] = events
+      expect(whole?.kind === 'vented' && whole.turn).toBeCloseTo(Math.PI * 2)
+      expect(whole?.kind === 'vented' && whole.pressure).toBeCloseTo(mission.balance.ventPerTurn * 0.5)
+      expect(half?.kind === 'vented' && half.turn).toBeCloseTo(Math.PI)
+      expect(half?.kind === 'vented' && half.pressure).toBe(0)
+    })
+  })
+
+  describe('working', () => {
+    it('should name the held action only while it can work', () => {
+      const mission = testMission()
+      expect(mission.working).toBeNull()
+
+      mission.hold({
+        kind: 'oxygen',
+      })
+      expect(mission.working).toBeNull()
+
+      walk(mission, 'maintenance')
+      mission.oxygen.level = 50
+      mission.hold({
+        kind: 'oxygen',
+      })
+      expect(mission.working).toEqual({
+        kind: 'oxygen',
+      })
+
+      mission.oxygen.level = 100
+      expect(mission.working).toBeNull()
+    })
+  })
+
   describe('ping', () => {
     it('should cost energy, show the mine ahead, and wait for the cooldown', () => {
       const mission = testMission()
@@ -173,6 +280,26 @@ describe('Mission', () => {
       walk(mission, 'control')
       mission.resetBreaker('sonar')
       expect(mission.breakers.isOn('sonar')).toBe(true)
+    })
+
+    it('should report a breaker reset, and nothing for one that was not tripped', () => {
+      const mission = testMission()
+      mission.breakers.tripped.push({
+        system: 'sonar',
+        puzzleSeed: 1,
+      })
+      mission.takeEvents()
+
+      mission.resetBreaker('sonar')
+      mission.resetBreaker('sonar')
+      mission.resetBreaker('chart')
+
+      expect(mission.takeEvents()).toEqual([
+        {
+          kind: 'restored',
+          system: 'sonar',
+        },
+      ])
     })
 
     it('should stop thrust while the helm breaker is tripped', () => {

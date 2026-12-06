@@ -87,6 +87,15 @@ describe('Reactor', () => {
       reactor.vent(Math.PI * 100)
       expect(reactor.pressure).toBe(0)
     })
+
+    it('should say how much pressure it released, never more than there was', () => {
+      const reactor = new Reactor(balance)
+      reactor.pressure = 60
+
+      expect(reactor.vent(Math.PI)).toBeCloseTo(balance.ventPerTurn / 2)
+      expect(reactor.vent(Math.PI * 100)).toBeCloseTo(60 - balance.ventPerTurn / 2)
+      expect(reactor.vent(Math.PI)).toBe(0)
+    })
   })
 
   describe('feed', () => {

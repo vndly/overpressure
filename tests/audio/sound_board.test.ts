@@ -1,5 +1,5 @@
 import {describe, it, expect, vi, afterEach, beforeEach} from 'vitest'
-import {SoundBoard} from '@/audio/sound_board'
+import {SoundBoard, type ControlFeel} from '@/audio/sound_board'
 import type {MissionEvent} from '@/game/mission'
 
 /** What the stand-in audio contexts were asked to do */
@@ -7,13 +7,24 @@ interface AudioLog {
   contexts: FakeAudioContext[] // every context created, oldest first
   closed: number // how many were closed
   started: string[] // the kind of each sound source started: 'oscillator' or 'noise'
+  stopped: number // how many times a sound source was told when to stop
 }
 
 const audioLog: AudioLog = {
   contexts: [],
   closed: 0,
   started: [],
+  stopped: 0,
 }
+
+/** Every feel a control can play */
+const FEELS: ControlFeel[] = [
+  'notch',
+  'stop',
+  'ratchet',
+  'seated',
+  'refused',
+]
 
 /** One of every mission event, each with the sound it should make */
 const EVENTS: MissionEvent[] = [
@@ -61,6 +72,31 @@ const EVENTS: MissionEvent[] = [
     kind: 'pumped',
   },
   {
+    kind: 'vented',
+    turn: 0.5,
+    pressure: 60,
+  },
+  {
+    kind: 'arrived',
+    room: 'engine',
+  },
+  {
+    kind: 'taken',
+    tool: 'welder',
+  },
+  {
+    kind: 'taken',
+    tool: 'extinguisher',
+  },
+  {
+    kind: 'returned',
+    tool: 'pump',
+  },
+  {
+    kind: 'restored',
+    system: 'sonar',
+  },
+  {
     kind: 'ended',
     outcome: {
       kind: 'docked',
@@ -85,6 +121,8 @@ function fakeParam() {
     setValueAtTime: vi.fn(),
     linearRampToValueAtTime: vi.fn(),
     exponentialRampToValueAtTime: vi.fn(),
+    setTargetAtTime: vi.fn(),
+    cancelScheduledValues: vi.fn(),
   }
 }
 
@@ -104,7 +142,9 @@ function fakeNode(kind: string) {
     start: () => {
       audioLog.started.push(kind)
     },
-    stop: vi.fn(),
+    stop: () => {
+      audioLog.stopped += 1
+    },
   }
 }
 
@@ -118,6 +158,8 @@ class FakeAudioContext {
   resumed = 0 // how many times the board asked to resume
   readonly sampleRate = 100 // samples per second, kept small as the board makes a second of noise
   readonly destination = fakeNode('speakers') // where the master volume goes
+  readonly gains: ReturnType<typeof fakeNode>[] = [] // every volume control created, oldest first
+  readonly oscillators: ReturnType<typeof fakeNode>[] = [] // every tone source created, oldest first
 
   /**
    * Records the new context.
@@ -130,14 +172,18 @@ class FakeAudioContext {
    * A volume control.
    */
   createGain() {
-    return fakeNode('gain')
+    const gain = fakeNode('gain')
+    this.gains.push(gain)
+    return gain
   }
 
   /**
    * A tone source.
    */
   createOscillator() {
-    return fakeNode('oscillator')
+    const oscillator = fakeNode('oscillator')
+    this.oscillators.push(oscillator)
+    return oscillator
   }
 
   /**
@@ -206,6 +252,10 @@ function playEverything(sound: SoundBoard): void {
   sound.alarm()
   sound.creak('near')
   sound.creak('below')
+  sound.work('weld')
+  for (const feel of FEELS) {
+    sound.touch(feel)
+  }
 }
 
 describe('SoundBoard', () => {
@@ -213,6 +263,7 @@ describe('SoundBoard', () => {
     audioLog.contexts = []
     audioLog.closed = 0
     audioLog.started = []
+    audioLog.stopped = 0
     FakeAudioContext.startingState = 'running'
   })
 
@@ -294,6 +345,189 @@ describe('SoundBoard', () => {
         'oscillator',
         'oscillator',
       ])
+    })
+  })
+
+  describe('work', () => {
+    it.each([
+      'weld',
+      'extinguish',
+      'extract',
+      'oxygen',
+      'hydraulics',
+    ] as const)('should make a sound for as long as the %s job gets done', (kind) => {
+      vi.stubGlobal('AudioContext', FakeAudioContext)
+      const sound = new SoundBoard()
+      sound.unlock()
+
+      sound.work(kind, 0.5)
+      const started = audioLog.started.length
+      const stopped = audioLog.stopped
+      sound.work(kind, 0.6)
+
+      expect(started).toBeGreaterThan(0)
+      expect(audioLog.started).toHaveLength(started)
+      expect(audioLog.stopped).toBe(stopped)
+    })
+
+    it('should stop the sound once nothing gets done, and switch it when the job changes', () => {
+      vi.stubGlobal('AudioContext', FakeAudioContext)
+      const sound = new SoundBoard()
+      sound.unlock()
+
+      sound.work('oxygen')
+      const oxygen = audioLog.started.length
+      sound.work('hydraulics')
+      expect(audioLog.stopped).toBe(oxygen)
+      expect(audioLog.started.length).toBeGreaterThan(oxygen)
+
+      const both = audioLog.started.length
+      sound.work(null)
+      expect(audioLog.stopped).toBe(both)
+    })
+
+    it('should spin the arm\'s motor up so its spin-down can take over at any moment, leaving no ramp scheduled to override it', () => {
+      vi.stubGlobal('AudioContext', FakeAudioContext)
+      const sound = new SoundBoard()
+      sound.unlock()
+
+      sound.work('extract')
+
+      const oscillators = latestContext().oscillators
+      expect(oscillators.some((oscillator) => oscillator.frequency.setTargetAtTime.mock.calls.length > 0)).toBe(true)
+      for (const oscillator of oscillators) {
+        expect(oscillator.frequency.exponentialRampToValueAtTime).not.toHaveBeenCalled()
+        expect(oscillator.frequency.linearRampToValueAtTime).not.toHaveBeenCalled()
+      }
+    })
+
+    it('should leave burning methane ice and pumping water to their own sounds', () => {
+      vi.stubGlobal('AudioContext', FakeAudioContext)
+      const sound = new SoundBoard()
+      sound.unlock()
+
+      sound.work('burn')
+      sound.work('pump')
+
+      expect(audioLog.started).toEqual([])
+    })
+
+    it('should cut the sound short when muted, start none while muted, and start again once unmuted', () => {
+      vi.stubGlobal('AudioContext', FakeAudioContext)
+      const sound = new SoundBoard()
+      sound.unlock()
+      sound.work('oxygen')
+      const oxygen = audioLog.started.length
+
+      sound.muted = true
+      expect(audioLog.stopped).toBe(oxygen)
+      sound.work('oxygen')
+      expect(audioLog.started).toHaveLength(oxygen)
+
+      sound.muted = false
+      sound.work('oxygen')
+      expect(audioLog.started).toHaveLength(oxygen * 2)
+    })
+  })
+
+  describe('vent', () => {
+    it('should keep one hiss going while the valve keeps turning, and start another once it has died away', () => {
+      vi.stubGlobal('AudioContext', FakeAudioContext)
+      const sound = new SoundBoard()
+      sound.unlock()
+      const vented: MissionEvent = {
+        kind: 'vented',
+        turn: 0.2,
+        pressure: 80,
+      }
+
+      sound.play(vented)
+      const hiss = audioLog.started.length
+      latestContext().currentTime = 0.1
+      sound.play(vented)
+      expect(audioLog.started).toHaveLength(hiss)
+
+      latestContext().currentTime = 10
+      sound.play(vented)
+      expect(audioLog.started).toHaveLength(hiss * 2)
+    })
+
+    it('should start each hiss from silence, setting its volume again after clearing what was scheduled', () => {
+      vi.stubGlobal('AudioContext', FakeAudioContext)
+      const sound = new SoundBoard()
+      sound.unlock()
+
+      sound.play({
+        kind: 'vented',
+        turn: 0.3,
+        pressure: 70,
+      })
+
+      const volume = latestContext().gains.find((gain) => gain.gain.linearRampToValueAtTime.mock.calls.length > 0)
+      const cleared = volume?.gain.cancelScheduledValues.mock.invocationCallOrder.at(-1) ?? Infinity
+      const set = volume?.gain.setValueAtTime.mock.invocationCallOrder.at(-1) ?? -Infinity
+      expect(set).toBeGreaterThan(cleared)
+      expect(volume?.gain.setValueAtTime.mock.lastCall).toEqual([
+        0,
+        0,
+      ])
+    })
+
+    it('should hold the hiss at a loudness that follows the turning\'s speed, however often the turns come', () => {
+      vi.stubGlobal('AudioContext', FakeAudioContext)
+
+      /**
+       * The loudness the hiss has risen to after a second and a half of steady turning.
+       * @param turnsPerSecond How fast the valve turns.
+       * @param updatesPerSecond How often the turning is reported.
+       */
+      function settled(turnsPerSecond: number, updatesPerSecond: number): number {
+        const sound = new SoundBoard()
+        sound.unlock()
+        const context = latestContext()
+        for (let i = 0; i < updatesPerSecond * 1.5; i++) {
+          context.currentTime = i / updatesPerSecond
+          sound.play({
+            kind: 'vented',
+            turn: (turnsPerSecond * Math.PI * 2) / updatesPerSecond,
+            pressure: 70,
+          })
+        }
+        const volume = context.gains.find((gain) => gain.gain.linearRampToValueAtTime.mock.calls.length >= updatesPerSecond)
+        const rise = volume?.gain.linearRampToValueAtTime.mock.lastCall?.[0]
+        return typeof rise === 'number' ? rise : 0
+      }
+
+      expect(settled(1, 60)).toBeGreaterThan(0)
+      expect(settled(0.5, 60) / settled(1, 60)).toBeCloseTo(0.5, 1)
+      expect(settled(1, 120) / settled(1, 60)).toBeCloseTo(1, 1)
+    })
+  })
+
+  describe('touch', () => {
+    it.each(FEELS)('should play the %s feel once unlocked', (feel) => {
+      vi.stubGlobal('AudioContext', FakeAudioContext)
+      const sound = new SoundBoard()
+      sound.unlock()
+
+      sound.touch(feel)
+
+      expect(audioLog.started.length).toBeGreaterThan(0)
+    })
+
+    it('should not play the same feel twice in a moment, so a fast drag doesn\'t buzz', () => {
+      vi.stubGlobal('AudioContext', FakeAudioContext)
+      const sound = new SoundBoard()
+      sound.unlock()
+
+      sound.touch('notch')
+      const notch = audioLog.started.length
+      sound.touch('notch')
+      expect(audioLog.started).toHaveLength(notch)
+
+      latestContext().currentTime = 1
+      sound.touch('notch')
+      expect(audioLog.started).toHaveLength(notch * 2)
     })
   })
 

@@ -135,6 +135,32 @@ Each entry: the rule, then one line on what broke and one on what now guards it,
 - **Guard:** `tests/components/displays/sonar_scope.test.ts`, "should draw nothing while it has no size, and draw again once it has one".
 - **Seen:** 2026-12-06
 
+### Audio
+
+#### Make a level fed by repeated input die away over the time between inputs, so it doesn't depend on how often they come
+
+- **Bug:** the vent valve's hiss rose to its loudest at any turning speed: each turn restarted a 20 ms rise and the fade began only after it, so turns reported every 17 ms left it no time to die away. A first fix still started the fade 30 ms after each turn, which tied the loudness to the frame rate. Caught by rendering the sounds offline and measuring them before they shipped.
+- **Guard:** `tests/audio/sound_board.test.ts`, "should hold the hiss at a loudness that follows the turning's speed, however often the turns come".
+- **Seen:** 2026-12-06
+
+#### Set an audio setting's value right after cancelling its scheduled changes: cancelling can drop it back to its default, full volume for a gain
+
+- **Bug:** each new vent hiss began at full volume, a click, because cancelling the scheduled volume changes also dropped the silence the loop started from, leaving the gain at its default of 1. Caught by rendering the sounds offline before they shipped.
+- **Guard:** `tests/audio/sound_board.test.ts`, "should start each hiss from silence, setting its volume again after clearing what was scheduled".
+- **Seen:** 2026-12-06
+
+#### Move an audio setting with a glide (setTargetAtTime) when a later change may have to take over: a ramp still under way overrides what is scheduled before its end
+
+- **Bug:** letting go of the mining arm within 0.45 s left its motor climbing to full pitch as it faded: the spin-down was scheduled before the spin-up's ramp ended, so the ramp won; caught by review.
+- **Guard:** `tests/audio/sound_board.test.ts`, "should spin the arm's motor up so its spin-down can take over at any moment, leaving no ramp scheduled to override it".
+- **Seen:** 2026-12-06
+
+#### Never leave the frame loop alone to stop a looping sound: a hidden tab stops animation frames but not sound
+
+- **Bug:** a held job's sound would have played on in a background tab, because only the frame loop told it to stop; caught by review.
+- **Guard:** `tests/components/screens/game_screen.test.ts`, "should stop the sound of a held job when the tab goes into the background, where frames stop but sound plays on".
+- **Seen:** 2026-12-06
+
 ### Tests
 
 #### Check a rule across every seed on the pure function, not by mounting a component per case

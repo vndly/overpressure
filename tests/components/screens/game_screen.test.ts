@@ -1,6 +1,8 @@
 import {describe, it, expect, vi, afterEach, beforeEach} from 'vitest'
 import {flushPromises, mount, type VueWrapper} from '@vue/test-utils'
 import App from '@/app.vue'
+import {SoundBoard} from '@/audio/sound_board'
+import ControlLever from '@/components/controls/control_lever.vue'
 import MissionReport from '@/components/hud/mission_report.vue'
 import RoomStrip from '@/components/hud/room_strip.vue'
 import ControlRoom from '@/components/rooms/control_room.vue'
@@ -363,6 +365,82 @@ describe('GameScreen', () => {
 
     await press('M')
     expect(button(wrapper, 'Mute').exists()).toBe(true)
+  })
+
+  it('should keep the sound of a held job going while it gets done, and stop it while blocked or paused', async () => {
+    const work = vi.spyOn(SoundBoard.prototype, 'work')
+    const wrapper = await openMission()
+    const mission = missionOf(wrapper)
+    await press('4')
+    await wait(3500)
+    mission.oxygen.level = 50
+
+    mission.hold({
+      kind: 'oxygen',
+    })
+    await wait(100)
+    expect(work).toHaveBeenLastCalledWith('oxygen', expect.any(Number))
+
+    mission.tripBreaker('oxygenGenerator')
+    await wait(100)
+    expect(work).toHaveBeenLastCalledWith(null, expect.any(Number))
+
+    mission.resetBreaker('oxygenGenerator')
+    await wait(100)
+    expect(work).toHaveBeenLastCalledWith('oxygen', expect.any(Number))
+
+    await press('p')
+    await wait(100)
+    expect(work).toHaveBeenLastCalledWith(null, expect.any(Number))
+  })
+
+  it('should stop the sound of a held job when the tab goes into the background, where frames stop but sound plays on', async () => {
+    const work = vi.spyOn(SoundBoard.prototype, 'work')
+    const wrapper = await openMission()
+    const mission = missionOf(wrapper)
+    await press('4')
+    await wait(3500)
+    mission.oxygen.level = 50
+    mission.hold({
+      kind: 'oxygen',
+    })
+    await wait(100)
+    expect(work).toHaveBeenLastCalledWith('oxygen', expect.any(Number))
+
+    await hideTab()
+
+    expect(work).toHaveBeenLastCalledWith(null)
+  })
+
+  it('should tell the hydraulic pump\'s sound how full the pressure is', async () => {
+    const work = vi.spyOn(SoundBoard.prototype, 'work')
+    const wrapper = await openMission()
+    const mission = missionOf(wrapper)
+    await press('4')
+    await wait(3500)
+    mission.hydraulics.pressure = 40
+
+    mission.hold({
+      kind: 'hydraulics',
+    })
+    await wait(50)
+
+    expect(work).toHaveBeenLastCalledWith('hydraulics', expect.closeTo(mission.hydraulics.pressure / 100))
+  })
+
+  it('should hand its sound board down, so the controls play their feel on it', async () => {
+    const touch = vi.spyOn(SoundBoard.prototype, 'touch')
+    const wrapper = await openMission()
+    await press('2')
+    await wait(3500)
+
+    const lever = wrapper.findAllComponents(ControlLever)[0]
+    await lever?.get('[role="slider"]').trigger('keydown', {
+      key: 'ArrowUp',
+    })
+
+    expect(lever).toBeDefined()
+    expect(touch).toHaveBeenCalled()
   })
 
   it('should turn the sound off and on from the strip', async () => {

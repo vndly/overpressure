@@ -9,7 +9,11 @@ src/
   main.ts, app.vue, router.ts     entry, root component (the name screen until the player gives a name, then the routes), routes (/ home, /play the mission; ?crew=N tries a bigger crew's balance)
   assets/styles.css               design tokens, the bundled fonts' faces, the reset and shared styles: console parts (.label-plate, .push-button, .screen-title), dialogs (.dialog, .dialog-card) and rooms (.room)
   assets/fonts/                   the bundled fonts (Saira Stencil One, Saira Semi Condensed, VT323), Latin-only woff2, each with its licence
-  audio/sound_board.ts            every sound, synthesised with the Web Audio API
+  audio/                          every sound, synthesised with the Web Audio API
+    sound_board.ts                plays them all: each mission event, the held job's loop while it gets done, and the controls' feel under the hand
+    sound_loop.ts                 a looping sound that fades in, follows a level and fades out
+    samples.ts                    the ready-made stretches some loops play: an arc's crackle, bubbles, pump strokes
+    sound_board_key.ts            the key the game screen hands its sound board down with, so the lever, crank wheel and wire puzzle play their own feel
   settings/player_name.ts         the player's name (at most 20 characters), kept in the browser's storage
   game/                           the simulation, free of Vue: Mission ties the systems together and steps at a fixed rate
     balance.ts                    every balancing value, scaled from one player (forgiving) to a full crew (demanding)

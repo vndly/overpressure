@@ -1,16 +1,24 @@
 import {describe, it, expect, vi, afterEach} from 'vitest'
 import {defineComponent, h} from 'vue'
 import {mount} from '@vue/test-utils'
+import type {ControlFeel, SoundBoard} from '@/audio/sound_board'
+import {SOUND_BOARD} from '@/audio/sound_board_key'
 import CrankWheel from '@/components/controls/crank_wheel.vue'
 
 /**
- * Mounts a crank wheel whose drawing is laid out as a 100 × 100 square at the top left of the screen, so its centre is at (50, 50)
+ * Mounts a crank wheel whose drawing is laid out as a 100 × 100 square at the top left of the screen, so its centre is at (50, 50).
+ * A sound board, when given, is handed down to it as the game screen hands down its own.
  */
-function mountWheel(disabled = false) {
+function mountWheel(disabled = false, sound: SoundBoard | null = null) {
   const wrapper = mount(CrankWheel, {
     props: {
       label: 'Power valve',
       disabled: disabled,
+    },
+    global: {
+      provide: sound === null ? {} : {
+        [SOUND_BOARD as symbol]: sound,
+      },
     },
   })
   vi.spyOn(wrapper.get('svg').element, 'getBoundingClientRect').mockReturnValue(new DOMRect(0, 0, 100, 100))
@@ -35,6 +43,54 @@ async function dragQuarterTurn(wrapper: ReturnType<typeof mountWheel>) {
   await drawing.trigger('pointerup', {
     pointerId: 1,
   })
+}
+
+/**
+ * Returns where on screen the wheel's rim is at an angle in degrees, clockwise from three o'clock
+ */
+function rimPoint(degrees: number): {clientX: number,
+  clientY: number} {
+  const radians = degrees * Math.PI / 180
+  return {
+    clientX: 50 + 50 * Math.cos(radians),
+    clientY: 50 + 50 * Math.sin(radians),
+  }
+}
+
+/**
+ * Takes hold of the wheel's rim at an angle in degrees, clockwise from three o'clock
+ */
+async function grabRim(wrapper: ReturnType<typeof mountWheel>, degrees: number) {
+  await wrapper.get('svg').trigger('pointerdown', {
+    pointerId: 1,
+    ...rimPoint(degrees),
+  })
+}
+
+/**
+ * Drags the pointer holding the wheel round its rim through each angle in turn, in degrees clockwise from three o'clock
+ */
+async function dragRim(wrapper: ReturnType<typeof mountWheel>, angles: number[]) {
+  for (const degrees of angles) {
+    await wrapper.get('svg').trigger('pointermove', {
+      pointerId: 1,
+      ...rimPoint(degrees),
+    })
+  }
+}
+
+/**
+ * Returns a stand-in sound board, and the feels it has been asked to play
+ */
+function fakeBoard(): {board: SoundBoard,
+  played: () => ControlFeel[]} {
+  const touch = vi.fn<(feel: ControlFeel) => void>()
+  return {
+    board: {
+      touch: touch,
+    } as unknown as SoundBoard,
+    played: () => touch.mock.calls.map(([feel]) => feel),
+  }
 }
 
 /**
@@ -218,6 +274,76 @@ describe('CrankWheel', () => {
     })
 
     expect(turns(wrapper)).toHaveLength(0)
+  })
+
+  describe('ratchet', () => {
+    it('should click once for every 15° turned, carrying what is left over to the next turn', async () => {
+      const {
+        board,
+        played,
+      } = fakeBoard()
+      const wrapper = mountWheel(false, board)
+
+      await grabRim(wrapper, 0)
+      await dragRim(wrapper, [10])
+      expect(played()).toEqual([])
+
+      await dragRim(wrapper, [20])
+      expect(played()).toEqual(['ratchet'])
+
+      // 5° left over and 20° more make 25°: one more click, with 10° left over
+      await dragRim(wrapper, [40])
+      expect(played()).toEqual([
+        'ratchet',
+        'ratchet',
+      ])
+    })
+
+    it('should count a turn either way towards the next click', async () => {
+      const {
+        board,
+        played,
+      } = fakeBoard()
+      const wrapper = mountWheel(false, board)
+
+      await grabRim(wrapper, 0)
+      await dragRim(wrapper, [
+        10,
+        0,
+      ])
+
+      expect(played()).toEqual(['ratchet'])
+    })
+
+    it('should click six times for a quarter turn, and carry the arrow keys\' steps over too', async () => {
+      const {
+        board,
+        played,
+      } = fakeBoard()
+      const wrapper = mountWheel(false, board)
+
+      await dragQuarterTurn(wrapper)
+      expect(played()).toHaveLength(6)
+
+      // 22.5° is one click with 7.5° left over; 22.5° back makes 30°, two more
+      await wrapper.trigger('keydown', {
+        key: 'ArrowRight',
+      })
+      expect(played()).toHaveLength(7)
+      await wrapper.trigger('keydown', {
+        key: 'ArrowLeft',
+      })
+      expect(played()).toHaveLength(9)
+      expect(new Set(played())).toEqual(new Set(['ratchet']))
+    })
+
+    it('should turn silently on a screen that hands down no sound board', async () => {
+      const wrapper = mountWheel()
+
+      await dragQuarterTurn(wrapper)
+
+      expect(turns(wrapper)).toHaveLength(1)
+    })
   })
 
   it('should give each wheel its own gradients, so two wheels on one screen keep their own shading', () => {

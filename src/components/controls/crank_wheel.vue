@@ -1,6 +1,7 @@
 <!-- A cast-iron crank wheel with a bakelite spinner knob near its rim, turned by dragging round its centre or with the arrow keys; it reports each turn, not a position -->
 <script setup lang="ts">
-import {computed, useId, useTemplateRef} from 'vue'
+import {computed, inject, useId, useTemplateRef} from 'vue'
+import {SOUND_BOARD} from '@/audio/sound_board_key'
 import {useHandwheelTurning, wheelPoint, type WheelPoint} from '@/components/controls/handwheel_turning'
 
 const props = withDefaults(defineProps<{
@@ -26,6 +27,12 @@ const KNOB_LEAN: WheelPoint = {
   y: -4,
 }
 
+// The ratchet clicks each time the wheel turns this much further, either way, in radians (15°)
+const RATCHET_STEP = Math.PI / 12
+
+// A turn this close to a whole number of ratchet steps counts as whole, so rounding error never holds back a click
+const RATCHET_TOLERANCE = 1e-9
+
 // The four lightening holes cast in the disc, as angles clockwise from twelve o'clock in degrees
 const HOLE_ANGLES = [
   45,
@@ -36,6 +43,23 @@ const HOLE_ANGLES = [
 
 const wheel = useTemplateRef<SVGSVGElement>('wheel')
 const drawingId = useId() // keeps this wheel's gradient ids apart from every other wheel's
+const sound = inject(SOUND_BOARD, null) // plays the ratchet's clicks; none on screens that hand down no board
+let ratchetTravel = 0 // how far the wheel has turned since the ratchet last clicked, either way, in radians
+
+/**
+ * Reports a turn, and clicks the ratchet once for each 15° the wheel has turned since its last click, carrying what is
+ * left over to the next turn
+ */
+function onTurn(delta: number) {
+  emit('turn', delta)
+  ratchetTravel += Math.abs(delta)
+  const clicks = Math.floor(ratchetTravel / RATCHET_STEP + RATCHET_TOLERANCE)
+  ratchetTravel = Math.max(0, ratchetTravel - clicks * RATCHET_STEP)
+  for (let i = 0; i < clicks; i++) {
+    sound?.touch('ratchet')
+  }
+}
+
 const {
   degrees,
   grabbed,
@@ -46,7 +70,7 @@ const {
 } = useHandwheelTurning({
   drawing: wheel,
   disabled: () => props.disabled,
-  onTurn: (delta) => emit('turn', delta),
+  onTurn: onTurn,
 })
 
 /** The lightening holes: kidney shapes between the hub and the rim, with rounded ends */

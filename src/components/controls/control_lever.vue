@@ -1,6 +1,8 @@
 <!-- A vertical lever in a quadrant slot: drag its grip, click the slot to jump it there, or use the arrow keys -->
 <script setup lang="ts">
-import {computed, ref, useTemplateRef, watch} from 'vue'
+import {computed, inject, ref, useTemplateRef, watch} from 'vue'
+import type {ControlFeel} from '@/audio/sound_board'
+import {SOUND_BOARD} from '@/audio/sound_board_key'
 
 /** A named setting engraved beside the slot, such as Ahead, Stop or Astern */
 interface LeverMark {
@@ -13,7 +15,7 @@ const props = withDefaults(defineProps<{
   label: string // the lever's name, engraved on the plate under it and read out to assistive technology
   min?: number // the setting at the bottom of the slot
   max?: number // the setting at the top of the slot
-  step?: number // how far one arrow-key press moves the handle
+  step?: number // how far one arrow-key press moves the handle, and the spacing of the detents it clicks through, from 0
   marks?: LeverMark[] // named settings engraved beside the slot
   actual?: number // where the machinery has really got to, shown by a brass pointer that may lag the handle
   disabled?: boolean // a locked lever: it neither moves nor reports
@@ -48,6 +50,7 @@ const keySettings: Record<string, (current: number) => number> = {
   End: () => props.max,
 }
 
+const sound = inject(SOUND_BOARD, null) // plays the handle's notches and stops; none on screens that hand down no board
 const quadrant = useTemplateRef<SVGSVGElement>('quadrant')
 const activePointerId = ref<number | null>(null) // the pointer dragging the grip, if any
 let grabOffset = 0 // the grip's centre minus where the pointer took hold of it, in drawing units
@@ -89,11 +92,52 @@ function pointerHeight(event: PointerEvent): number | null {
 }
 
 /**
- * Moves the handle to a setting, reporting it when it differs from the current one
+ * Returns a setting counted in detents from 0, rounding away the error that dividing by the step leaves
+ */
+function detentsTo(setting: number): number {
+  return Math.round(setting / props.step * 1000) / 1000
+}
+
+/**
+ * Returns whether the handle, moving between two settings, reaches a setting: passes it or ends on it, but doesn't
+ * start from it
+ */
+function reaches(setting: number, from: number, to: number): boolean {
+  const settled = settle(setting)
+  return to > from ? settled > from && settled <= to : settled < from && settled >= to
+}
+
+/**
+ * Returns what the hand feels as the handle moves between two settings: a stop on reaching an end or an engraved
+ * mark, a notch on reaching a detent, or nothing while it stays between two detents
+ */
+function feelOf(from: number, to: number): ControlFeel | null {
+  if (to === settle(props.min) || to === settle(props.max) || props.marks.some((mark) => reaches(mark.value, from, to))) {
+    return 'stop'
+  }
+
+  // Detents sit at every multiple of the step; rising, one is reached when the move's floor in detents goes up,
+  // falling, when its ceiling goes down
+  if (props.step > 0) {
+    const passed = to > from ? Math.floor(detentsTo(to)) > Math.floor(detentsTo(from)) : Math.ceil(detentsTo(to)) < Math.ceil(detentsTo(from))
+    if (passed) {
+      return 'notch'
+    }
+  }
+
+  return null
+}
+
+/**
+ * Moves the handle to a setting, reporting it when it differs from the current one, with one sound for the move
  */
 function moveTo(setting: number) {
   const settled = settle(setting)
   if (settled !== props.modelValue) {
+    const feel = feelOf(settle(props.modelValue), settled)
+    if (feel !== null) {
+      sound?.touch(feel)
+    }
     emit('update:modelValue', settled)
   }
 }

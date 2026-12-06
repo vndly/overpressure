@@ -68,6 +68,17 @@ export type MissionEvent =
     resource: ResourceKind}
   | {kind: 'burnt'}
   | {kind: 'pumped'}
+  | {kind: 'vented',
+    turn: number, // the part of the vent valve's turn that let steam out, in radians
+    pressure: number} // the steam pressure left after it
+  | {kind: 'arrived',
+    room: RoomId}
+  | {kind: 'taken',
+    tool: ToolId}
+  | {kind: 'returned',
+    tool: ToolId}
+  | {kind: 'restored',
+    system: SystemId}
   | {kind: 'ended',
     outcome: MissionOutcome}
 
@@ -352,6 +363,12 @@ export class Mission {
     }
   }
 
+  /** The held action, while nothing blocks it so it gets its work done; null otherwise */
+  get working(): HeldAction | null {
+    const held = this.holding
+    return held !== null && this.blocker(held) === null ? held : null
+  }
+
   /**
    * Whether the player is holding down a given action.
    * @param action The action to compare with the one held.
@@ -429,8 +446,16 @@ export class Mission {
    * @param radians The turn.
    */
   turnVentValve(radians: number): void {
-    if (this.canActIn('engine')) {
-      this.reactor.vent(radians)
+    if (!this.canActIn('engine')) {
+      return
+    }
+    const released = this.reactor.vent(radians)
+    if (released > 0) {
+      this.events.push({
+        kind: 'vented',
+        turn: (released / this.balance.ventPerTurn) * Math.PI * 2,
+        pressure: this.reactor.pressure,
+      })
     }
   }
 
@@ -482,9 +507,14 @@ export class Mission {
    * @param system The system to restore.
    */
   resetBreaker(system: SystemId): void {
-    if (this.canActIn(SYSTEM_ROOMS[system])) {
-      this.breakers.reset(system)
+    if (!this.canActIn(SYSTEM_ROOMS[system]) || this.breakers.isOn(system)) {
+      return
     }
+    this.breakers.reset(system)
+    this.events.push({
+      kind: 'restored',
+      system: system,
+    })
   }
 
   /**
@@ -492,7 +522,14 @@ export class Mission {
    * @param tool The tool.
    */
   takeTool(tool: ToolId): boolean {
-    return this.canActIn('damage') && this.crew.takeTool(tool, this.toolSlots)
+    if (!this.canActIn('damage') || !this.crew.takeTool(tool, this.toolSlots)) {
+      return false
+    }
+    this.events.push({
+      kind: 'taken',
+      tool: tool,
+    })
+    return true
   }
 
   /**
@@ -500,9 +537,14 @@ export class Mission {
    * @param tool The tool.
    */
   returnTool(tool: ToolId): void {
-    if (this.canActIn('damage')) {
-      this.crew.returnTool(tool)
+    if (!this.canActIn('damage') || !this.crew.tools.includes(tool)) {
+      return
     }
+    this.crew.returnTool(tool)
+    this.events.push({
+      kind: 'returned',
+      tool: tool,
+    })
   }
 
   // ==== Simulation ====
@@ -516,13 +558,19 @@ export class Mission {
       return
     }
     this.time += seconds
+    const wasWalking = this.crew.walking
     this.crew.step(seconds, this.balance.walkSecondsPerRoom)
     if (this.crew.walking) {
       this.holding = null
+    } else if (wasWalking) {
+      this.events.push({
+        kind: 'arrived',
+        room: this.crew.destination,
+      })
     }
 
     // Steady draws, and the systems drawing beyond their idle needs, which a breaker trip can hit
-    const working = this.holding !== null && this.blocker(this.holding) === null ? this.holding : null
+    const working = this.working
     const steering = this.helm.step(seconds, this.balance.leverSpeed * this.hydraulics.leverRate)
     const helmPowered = this.isPowered('helm')
     const thrust = helmPowered ? this.helm.actualThrust : 0
