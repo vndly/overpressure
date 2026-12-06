@@ -55,25 +55,6 @@ function mountRoom(mission: Mission) {
 }
 
 /**
- * Runs a mission for a while.
- * @param mission The mission.
- * @param seconds How long.
- */
-function run(mission: Mission, seconds: number): void {
-  for (let time = 0; time < seconds; time += Mission.STEP_SECONDS) {
-    mission.step(Mission.STEP_SECONDS)
-  }
-}
-
-/**
- * The bilge pump's push button.
- * @param wrapper The mounted room.
- */
-function pumpButton(wrapper: ReturnType<typeof mountRoom>) {
-  return wrapper.get('section[aria-label="Bilge pump"]').getComponent(HoldButton)
-}
-
-/**
  * Finds a compartment of the tool rack's cabinet by its name.
  * @param wrapper The mounted room.
  * @param label What pressing it does, such as 'Take the welder'.
@@ -99,6 +80,19 @@ function boardLamps(wrapper: ReturnType<typeof mountRoom>, roomName: string): st
   return entry.findAll('[role="img"]').map((lamp) => lamp.attributes('aria-label') ?? '')
 }
 
+/**
+ * How full the damage board's gauge glass for one room reads.
+ * @param wrapper The mounted room.
+ * @param roomName The room's name on the board.
+ */
+function boardWater(wrapper: ReturnType<typeof mountRoom>, roomName: string): number {
+  const entry = wrapper.findAll('.damage-board-room').find((candidate) => candidate.get(':scope > .label-plate').text() === roomName)
+  if (entry === undefined) {
+    throw new Error(`No board entry for ${roomName}`)
+  }
+  return Number(entry.get('[role="meter"][aria-label="Water"]').attributes('aria-valuenow'))
+}
+
 describe('DamageControl', () => {
   it('should hand a tool over from the rack and take it back', async () => {
     const mission = reactiveMission()
@@ -117,26 +111,27 @@ describe('DamageControl', () => {
     expect(rackButton(wrapper, 'Take the welder').exists()).toBe(true)
   })
 
-  it('should let a solo player carry both tools at once', async () => {
-    const mission = reactiveMission()
+  it.each([
+    1,
+    2,
+    3,
+    4,
+  ])('should hand over one tool at a time, the others shut out until it is put back, with a crew of %i', async (crewSize) => {
+    const mission = reactiveMission(crewSize)
     placePlayer(mission, 'damage')
     const wrapper = mountRoom(mission)
 
-    await rackButton(wrapper, 'Take the welder').trigger('click')
-    await rackButton(wrapper, 'Take the extinguisher').trigger('click')
+    await rackButton(wrapper, 'Take the pump').trigger('click')
 
-    expect(wrapper.text()).toContain('In hand: welder and extinguisher')
-  })
-
-  it('should not hand over another tool while the hands are full', async () => {
-    const mission = reactiveMission(4)
-    placePlayer(mission, 'damage')
-    const wrapper = mountRoom(mission)
-
-    await rackButton(wrapper, 'Take the extinguisher').trigger('click')
-
+    expect(wrapper.text()).toContain('In hand: pump')
     expect(rackButton(wrapper, 'Take the welder').attributes('disabled')).toBeDefined()
-    expect(rackButton(wrapper, 'Put back the extinguisher').attributes('disabled')).toBeUndefined()
+    expect(rackButton(wrapper, 'Take the extinguisher').attributes('disabled')).toBeDefined()
+    expect(rackButton(wrapper, 'Put back the pump').attributes('disabled')).toBeUndefined()
+
+    await rackButton(wrapper, 'Put back the pump').trigger('click')
+    await rackButton(wrapper, 'Take the extinguisher').trigger('click')
+
+    expect(mission.crew.tools).toEqual(['extinguisher'])
   })
 
   it('should not hand over a tool while the player is in another room', async () => {
@@ -149,75 +144,15 @@ describe('DamageControl', () => {
     expect(rackButton(wrapper, 'Take the welder').exists()).toBe(true)
   })
 
-  it('should pump the bilge for one press of the button, then go dark until it is let go and pressed again', async () => {
-    const mission = reactiveMission()
-    placePlayer(mission, 'damage')
-    mission.hull.flood = 50
-    const wrapper = mountRoom(mission)
+  it('should keep no pump of its own: the pump is a tool on the rack', () => {
+    const wrapper = mountRoom(reactiveMission())
 
-    pumpButton(wrapper).vm.$emit('hold-start')
-    await wrapper.vm.$nextTick()
-    expect(pumpButton(wrapper).props('lit')).toBe(true)
-
-    run(mission, mission.balance.bilgePressSeconds + 0.5)
-    await wrapper.vm.$nextTick()
-
-    expect(mission.hull.flood).toBeCloseTo(50 - mission.balance.pumpPerPress, 0)
-    expect(pumpButton(wrapper).props('lit')).toBe(false)
-    expect(Number(wrapper.get('[role="meter"][aria-label="Flooding"]').attributes('aria-valuenow'))).toBeCloseTo(mission.hull.flood)
-
-    pumpButton(wrapper).vm.$emit('hold-end')
-    pumpButton(wrapper).vm.$emit('hold-start')
-    await wrapper.vm.$nextTick()
-    expect(pumpButton(wrapper).props('lit')).toBe(true)
-  })
-
-  it('should jam the pump, darken it and offer the wires over it while its breaker is tripped', async () => {
-    const mission = reactiveMission()
-    placePlayer(mission, 'damage')
-    mission.hull.flood = 50
-    const wrapper = mountRoom(mission)
-    expect(pumpButton(wrapper).props('disabled')).toBe(false)
-
-    trip(mission, 'bilgePump')
-    await wrapper.vm.$nextTick()
-    pumpButton(wrapper).vm.$emit('hold-start')
-    run(mission, 0.5)
-    await wrapper.vm.$nextTick()
-
-    const panel = wrapper.get('section[aria-label="Bilge pump"]')
-    expect(pumpButton(wrapper).props('disabled')).toBe(true)
-    expect(panel.text()).toContain('No power')
-    expect(panel.get('.station-panel-body').attributes('inert')).toBeDefined()
-    expect(panel.find('.station-panel-cover').findComponent(WirePuzzle).exists()).toBe(true)
-    expect(mission.hull.flood).toBeGreaterThanOrEqual(50)
-  })
-
-  it.each([
-    'welder',
-    'bilgePump',
-  ] as const)('should mark the tool rack and pump row as holding a tripped breaker while the %s is out, so phones stack it', async (system) => {
-    const mission = reactiveMission()
-    const wrapper = mountRoom(mission)
-    expect(wrapper.classes()).not.toContain('has-tripped-pair')
-
-    trip(mission, system)
-    await wrapper.vm.$nextTick()
-    expect(wrapper.classes()).toContain('has-tripped-pair')
-
-    mission.breakers.reset(system)
-    await wrapper.vm.$nextTick()
-    expect(wrapper.classes()).not.toContain('has-tripped-pair')
-  })
-
-  it('should not stack the tool rack and pump row for a tripped damage board breaker', async () => {
-    const mission = reactiveMission()
-    const wrapper = mountRoom(mission)
-
-    trip(mission, 'damageBoard')
-    await wrapper.vm.$nextTick()
-
-    expect(wrapper.classes()).not.toContain('has-tripped-pair')
+    expect(wrapper.findAll('section').map((panel) => panel.attributes('aria-label'))).toEqual([
+      'Damage board',
+      'Tool rack',
+    ])
+    expect(wrapper.find('[aria-label="Flooding"]').exists()).toBe(false)
+    expect(wrapper.findComponent(HoldButton).exists()).toBe(false)
   })
 
   it('should keep the tool rack usable, with the welder\'s wires under it, while the welder breaker is tripped', async () => {
@@ -266,6 +201,28 @@ describe('DamageControl', () => {
     ])
   })
 
+  it('should show each room\'s water in its gauge glass on the board', async () => {
+    const mission = reactiveMission()
+    const wrapper = mountRoom(mission)
+    expect(boardWater(wrapper, 'Maintenance')).toBe(0)
+
+    mission.hull.water.maintenance = 24.4
+    mission.hull.water.mining = 7
+    await wrapper.vm.$nextTick()
+
+    expect(boardWater(wrapper, 'Maintenance')).toBe(24)
+    expect(boardWater(wrapper, 'Mining room')).toBe(7)
+    expect(boardWater(wrapper, 'Engine room')).toBe(0)
+    expect(wrapper.findAll('.damage-board-water').map((water) => (water.element as HTMLElement).style.getPropertyValue('--water-level'))).toEqual([
+      '0%',
+      '0%',
+      '0%',
+      '24.4%',
+      '7%',
+      '0%',
+    ])
+  })
+
   it('should list the rooms bow first, as the board and the room strip draw the boat', () => {
     const wrapper = mountRoom(reactiveMission())
 
@@ -290,6 +247,7 @@ describe('DamageControl', () => {
   it('should keep the board dark while it has no power', async () => {
     const mission = reactiveMission()
     mission.fireWatch.ignite('engine')
+    mission.hull.water.engine = 30
     const wrapper = mountRoom(mission)
 
     trip(mission, 'damageBoard')
@@ -300,6 +258,7 @@ describe('DamageControl', () => {
       'Leak, off',
       'Breaker, off',
     ])
+    expect(boardWater(wrapper, 'Engine room')).toBe(0)
     expect(wrapper.get('section[aria-label="Damage board"]').text()).toContain('No power')
   })
 })

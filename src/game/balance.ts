@@ -31,7 +31,7 @@ function scaled(solo: number, fullCrew: number): Scaled {
 const BALANCE_TABLE = {
   // ==== Crew ====
   walkSecondsPerRoom: scaled(0.6, 1.2), // time to walk from one room to the next
-  toolSlots: scaled(2, 1), // tools a crew member can carry at once (rounded down, so only a solo player carries two)
+  toolSlots: 1, // tools a crew member can carry at once, the same for every crew
   emergencyLampsOnStrip: scaled(1, 0), // at 1 (a solo crew only), the room strip lights rooms that have an emergency
 
   // ==== Movement ====
@@ -81,7 +81,6 @@ const BALANCE_TABLE = {
   sonarPingSeconds: 0.5, // the ping's energy is drawn over this time, which counts towards the load
   armDraw: 1.2, // energy per second while the arm extracts
   welderDraw: 1.5, // energy per second while welding
-  bilgePressEnergy: 2.4, // energy one press of the bilge pump draws, spread over the press
   oxygenDraw: 0.8, // energy per second while the oxygen generator runs with a full supply
   oxygenLateCostPerPercent: 0.02, // the generator's draw grows by this share for each percent of oxygen missing
   hydraulicPumpDraw: 1, // energy per second while the hydraulic pump runs
@@ -116,12 +115,12 @@ const BALANCE_TABLE = {
   hydraulicsPumpPerSecond: 8, // pressure the pump adds each second
 
   // ==== Flooding ====
-  floodPerLeakPerSecond: scaled(0.5, 0.9), // flood level each open leak adds each second
-  weldSeconds: scaled(3, 5), // seconds of welding to seal one leak
-  pumpPerPress: scaled(8, 5), // flood level one full press of the bilge pump removes
-  bilgePressSeconds: 1, // how long one press of the bilge pump runs before it must be let go and pressed again
+  floodPerLeakPerSecond: scaled(0.5, 0.9), // water each open leak lets into its room each second
+  weldSeconds: scaled(3, 5), // seconds of welding to seal one leak in a dry room
+  weldHalfSpeedWater: scaled(60, 30), // water in the leak's room at which welding goes at half speed
+  pumpPerSecond: scaled(4, 1.2), // water the carried pump takes out of its room each second; a full crew's only about holds one leak
   waterMassAtFull: 60, // tonnes of water aboard at a flood level of 100
-  floodWarning: 40, // flood level at which the flooding alarm lights
+  floodWarning: 40, // flood level (every room's water together) at which the flooding alarm lights
 
   // ==== Fires ====
   fireStartIntensity: 0.3, // a new fire's size, where 1 is fully grown

@@ -107,14 +107,17 @@ const levels = computed<Level[]>(() => {
       },
     },
     {
-      id: 'flood',
-      label: 'Flooding',
-      unit: '%',
+      id: 'water',
+      label: 'Water here',
+      unit: '',
       min: 0,
       max: 100,
-      read: () => mission.hull.flood,
+      // The room the player stands in; nothing to set while they walk between rooms
+      read: () => mission.here === null ? 0 : mission.hull.water[mission.here],
       write: (value) => {
-        mission.hull.flood = value
+        if (mission.here !== null) {
+          mission.hull.water[mission.here] = value
+        }
       },
     },
     {

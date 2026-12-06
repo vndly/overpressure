@@ -66,10 +66,10 @@ Each panel of a powered system has its breaker lamp beside its name. A tripped b
 ## Damage control
 
 - Damage board: shows the fires, leaks, tripped breakers and water level in every room
-- Tool rack: the welder, the extinguisher and the pump are kept here, each behind its own glass door in a cabinet, and carried to where they're needed; a taken tool leaves its door open. A player carries one tool at a time, so changing tools means a walk back to the cabinet
+- Tool rack: the welder, the extinguisher and the pump are kept here, each behind its own glass door in a cabinet (every door hinged on the same side), and carried to where they're needed; a taken tool leaves its door open. A player carries one tool at a time, so changing tools means a walk back to the cabinet
 - Flooding: each leak lets water into its own room. The water stays in that room (it doesn't spread to the rooms beside it) and stays after the leak is welded, until it is pumped out there. Each room shows its water level beside its fire and leak plates. Flood water counts as weight like cargo does, so leaks slow the sub too. The flooding alarm follows the water in all rooms together, and the sub floods when that total reaches full
 - Repair leaks by welding where the leak is. Uses energy only when used (hold to weld). Welding is never blocked, but it is slower the deeper the room's water (less so with one player)
-- Pump water out of the room it is in, with the pump carried there from the rack. Doesn't use energy. Each press of the pump button pumps for about a second, then it must be let go and pressed again
+- Pump water out of the room it is in, with the pump carried there from the rack. Doesn't use energy (hold to pump)
 - With a full crew a leak needs two players at once: one person pumping only holds an open leak's water steady, so one player welds while another pumps. With one player, water comes in more slowly and pumping gains on an open leak, so a solo player welds first, then walks back to change the welder for the pump
 - Put out fires where they burn. Active fires consume more oxygen (hold to put out fire)
 - Reset breakers (wire matching) on the panel of the system that tripped, in its room

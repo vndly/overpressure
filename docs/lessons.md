@@ -17,8 +17,14 @@ Each entry: the rule, then one line on what broke and one on what now guards it,
 #### Test a value that changes with crew size at every crew size, and choose rounding near a threshold on purpose
 
 - **Bug:** a crew of two got the solo-only room-strip lamps and both tools, because 1.67 rounded up to 2 and 0.67 passed a 0.5 threshold.
-- **Guard:** `tests/game/mission.test.ts`, "should light the room strip for a solo crew only" and "should let only a solo player carry both tools".
+- **Guard:** `tests/game/mission.test.ts`, "should light the room strip for a solo crew only" and "should let every player carry one tool at a time, whatever the crew size" (every crew carries one tool since 2026-12-06).
 - **Seen:** 2026-12-05
+
+#### End a held job when its work runs out, so a control that vanishes under the finger never stays held
+
+- **Bug:** the carried pump stayed held after it pumped a room dry and its plate vanished under the player's finger, so water coming back into that room would have been pumped with no press; caught by a test before it shipped. The first fix let go whenever the water ran out, even with a leak still refilling the room and the plate still under the finger; caught by review: a job ends when its control leaves the screen, not when its work pauses.
+- **Guard:** `tests/game/mission.test.ts`, "should let go once the room is pumped dry, so new water isn't pumped without a press" and "should keep pumping against an open leak, however often it catches up with the water".
+- **Seen:** 2026-12-06
 
 #### Compute anything shown on a bounded dial within the dial's range, in every direction of travel
 
@@ -81,7 +87,7 @@ Each entry: the rule, then one line on what broke and one on what now guards it,
 #### When a control or its name plate gets less width, check it at the narrowest width of each layout: a 360 px phone and a 1025 px desktop
 
 - **Bug:** a tripped breaker's wires, moved from a full-width breaker box into half-width panels, shrank to 18×13 px touch spots on phones in damage control and the engine room. Again when the alarm lamps took the right of the status panel's row: its eight gauges shrank on desktops narrower than about 1340 px and cut "Steam pressure" and "Hydraulics" to an ellipsis.
-- **Guard:** `tests/components/rooms/damage_control.test.ts` and `tests/components/rooms/engine_room.test.ts`, the tests that mark a row holding a tripped breaker so narrow screens stack it; checked by eye at 360 px (39×29 px spots). The status panel sets its gauges in two rows of four while it is too narrow for eight (a container query in `src/components/rooms/control_room.vue`); checked at 1025 and 1280 px with no plate cut short.
+- **Guard:** `tests/components/rooms/engine_room.test.ts`, the tests that mark a row holding a tripped breaker so narrow screens stack it; checked by eye at 360 px (39×29 px spots). Damage control's tool rack has spanned the room's width since its pump panel went (2026-12-06), so its wires do too. The status panel sets its gauges in two rows of four while it is too narrow for eight (a container query in `src/components/rooms/control_room.vue`); checked at 1025 and 1280 px with no plate cut short.
 - **Seen:** 2026-12-06
 
 ### Displays

@@ -2,6 +2,7 @@ import {describe, it, expect} from 'vitest'
 import {defineComponent, h} from 'vue'
 import {mount} from '@vue/test-utils'
 import ExtinguisherDrawing from '@/components/rooms/extinguisher_drawing.vue'
+import PumpDrawing from '@/components/rooms/pump_drawing.vue'
 import ToolCabinet from '@/components/rooms/tool_cabinet.vue'
 import WelderDrawing from '@/components/rooms/welder_drawing.vue'
 import type {ToolId} from '@/game/catalog'
@@ -39,11 +40,30 @@ describe('ToolCabinet', () => {
 
     const welder = compartment(wrapper, 'Take the welder')
     const extinguisher = compartment(wrapper, 'Take the extinguisher')
+    const pump = compartment(wrapper, 'Take the pump')
+    expect(wrapper.findAll('button')).toHaveLength(3)
     expect(welder.findComponent(WelderDrawing).exists()).toBe(true)
     expect(extinguisher.findComponent(ExtinguisherDrawing).exists()).toBe(true)
     expect(extinguisher.find('.extinguisher-flame').exists()).toBe(true)
+    expect(pump.findComponent(PumpDrawing).exists()).toBe(true)
     expect(wrapper.findAll('text')).toHaveLength(0)
     expect(wrapper.find('.tool-cabinet-door.is-open').exists()).toBe(false)
+  })
+
+  it('should hinge every door on the right, shut or swung open', () => {
+    const shut = mountCabinet()
+    const open = mountCabinet([
+      'welder',
+      'extinguisher',
+      'pump',
+    ])
+
+    const hinges = shut.findAll('.tool-cabinet-hinge').map((hinge) => hinge.attributes('x'))
+    const swung = open.findAll('.tool-cabinet-door.is-open .tool-cabinet-glass').map((glass) => glass.attributes('points'))
+    expect(hinges).toHaveLength(6)
+    expect(new Set(hinges)).toEqual(new Set(['109.5']))
+    expect(swung).toHaveLength(3)
+    expect(new Set(swung)).toEqual(new Set(['111 9, 95 3, 95 182, 111 176']))
   })
 
   it('should ask for a tool when its compartment is pressed', async () => {

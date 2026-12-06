@@ -1,22 +1,16 @@
-<!-- Damage control: the damage board, the tool rack's glass cabinet and the bilge pump -->
+<!-- Damage control: the damage board and the tool rack's glass cabinet -->
 <script setup lang="ts">
 import {computed} from 'vue'
-import AnalogDial from '@/components/controls/analog_dial.vue'
-import HoldButton from '@/components/controls/hold_button.vue'
 import IndicatorLamp from '@/components/controls/indicator_lamp.vue'
 import RoomHazards from '@/components/rooms/room_hazards.vue'
 import SystemPanel from '@/components/rooms/system_panel.vue'
 import ToolCabinet from '@/components/rooms/tool_cabinet.vue'
 import {ROOM_NAMES, ROOM_SHORT_NAMES, ROOMS_BOW_TO_STERN, TOOL_NAMES} from '@/game/catalog'
-import type {HeldAction, Mission} from '@/game/mission'
+import type {Mission} from '@/game/mission'
 
 const props = defineProps<{
   mission: Mission // the mission aboard
 }>()
-
-const PUMP: HeldAction = {
-  kind: 'pump',
-}
 
 /** Whether the damage board has power */
 const boardLive = computed(() => props.mission.isPowered('damageBoard'))
@@ -29,18 +23,22 @@ const boardRooms = computed(() => {
     fire: mission.fireWatch.fires.some((fire) => fire.room === room),
     leak: mission.hull.leaks.some((leak) => leak.room === room),
     breaker: mission.breakers.trippedIn(room).length > 0,
+    water: mission.hull.water[room],
   }))
 })
 
 /** Whether the player's hands are full */
 const handsFull = computed(() => props.mission.crew.tools.length >= props.mission.toolSlots)
 
-/** Whether the tool rack's or the pump's breaker is tripped, so phones give that row's wires the full width */
-const pairTripped = computed(() => !props.mission.breakers.isOn('welder') || !props.mission.breakers.isOn('bilgePump'))
+/** What the player carries, as the rack's note names it */
+const inHand = computed(() => {
+  const tool = props.mission.crew.tools[0]
+  return tool === undefined ? 'nothing' : TOOL_NAMES[tool].toLowerCase()
+})
 </script>
 
 <template>
-  <div class="room damage-control" :class="{'has-tripped-pair': pairTripped}">
+  <div class="room damage-control">
     <RoomHazards :mission="mission" room="damage" class="room-hazards-area" />
     <SystemPanel
       :mission="mission"
@@ -53,10 +51,29 @@ const pairTripped = computed(() => !props.mission.breakers.isOn('welder') || !pr
         <li v-for="entry in boardRooms" :key="entry.room" class="damage-board-room">
           <span class="label-plate damage-board-name">{{ ROOM_NAMES[entry.room] }}</span>
           <span class="label-plate damage-board-short" aria-hidden="true">{{ ROOM_SHORT_NAMES[entry.room] }}</span>
-          <div class="damage-board-lamps">
-            <IndicatorLamp :state="boardLive && entry.fire ? 'blink' : 'off'" color="red" label="Fire" />
-            <IndicatorLamp :state="boardLive && entry.leak ? 'blink' : 'off'" color="white" label="Leak" />
-            <IndicatorLamp :state="boardLive && entry.breaker ? 'on' : 'off'" color="amber" label="Breaker" />
+          <div class="damage-board-gauges">
+            <div class="damage-board-lamps">
+              <IndicatorLamp :state="boardLive && entry.fire ? 'blink' : 'off'" color="red" label="Fire" />
+              <IndicatorLamp :state="boardLive && entry.leak ? 'blink' : 'off'" color="white" label="Leak" />
+              <IndicatorLamp :state="boardLive && entry.breaker ? 'on' : 'off'" color="amber" label="Breaker" />
+            </div>
+            <!-- The room's water in a little gauge glass, on the same scale as the depth meter in the room; empty
+                 while the board has no power -->
+            <span
+              class="damage-board-glass"
+              role="meter"
+              aria-label="Water"
+              aria-valuemin="0"
+              aria-valuemax="100"
+              :aria-valuenow="boardLive ? Math.round(entry.water) : 0"
+            >
+              <span
+                class="damage-board-water"
+                :style="{
+                  '--water-level': `${boardLive ? Math.min(100, entry.water) : 0}%`,
+                }"
+              ></span>
+            </span>
           </div>
         </li>
       </ol>
@@ -69,42 +86,13 @@ const pairTripped = computed(() => !props.mission.breakers.isOn('welder') || !pr
       hand-controls
     >
       <ToolCabinet
+        class="damage-tools-cabinet"
         :in-hand="mission.crew.tools"
         :hands-full="handsFull"
         @take="mission.takeTool($event)"
         @put-back="mission.returnTool($event)"
       />
-      <p class="room-note">
-        In hand: {{ mission.crew.tools.length === 0 ? 'nothing' : mission.crew.tools.map((tool) => TOOL_NAMES[tool].toLowerCase()).join(' and ') }}
-      </p>
-    </SystemPanel>
-    <SystemPanel
-      :mission="mission"
-      system="bilgePump"
-      title="Bilge pump"
-      class="damage-pump-panel"
-      :dark="!mission.isPowered('bilgePump')"
-    >
-      <div class="damage-pump">
-        <div class="damage-pump-button">
-          <HoldButton
-            label="Pump"
-            :disabled="mission.blocker(PUMP) !== null"
-            :lit="mission.isHolding(PUMP)"
-            @hold-start="mission.hold(PUMP)"
-            @hold-end="mission.release()"
-          />
-        </div>
-        <AnalogDial
-          :value="mission.hull.flood"
-          :min="0"
-          :max="100"
-          label="Flooding"
-          unit="%"
-          :danger-above="mission.balance.floodWarning"
-        />
-      </div>
-      <p v-if="mission.blocker(PUMP) !== null" class="room-note">{{ mission.blocker(PUMP) }}</p>
+      <p class="room-note damage-tools-note">In hand: {{ inHand }}</p>
     </SystemPanel>
   </div>
 </template>
@@ -112,10 +100,10 @@ const pairTripped = computed(() => !props.mission.breakers.isOn('welder') || !pr
 <style scoped>
 .damage-control {
   grid-template-areas:
-    'hazards hazards'
-    'board board'
-    'tools pump';
-  grid-template-columns: minmax(14rem, 20rem) minmax(20rem, 1fr);
+    'hazards'
+    'board'
+    'tools';
+  grid-template-columns: minmax(0, 1fr);
 }
 
 .damage-board-panel {
@@ -126,11 +114,7 @@ const pairTripped = computed(() => !props.mission.breakers.isOn('welder') || !pr
   grid-area: tools;
 }
 
-.damage-pump-panel {
-  grid-area: pump;
-}
-
-/* The boat's compartments from bow to stern, three lamps each */
+/* The boat's compartments from bow to stern, three lamps and a gauge glass each */
 .damage-board {
   display: grid;
   grid-template-columns: repeat(6, minmax(0, 1fr));
@@ -151,17 +135,43 @@ const pairTripped = computed(() => !props.mission.breakers.isOn('welder') || !pr
   display: none;
 }
 
+.damage-board-gauges {
+  display: flex;
+  align-items: stretch;
+  gap: 0.375rem;
+}
+
 .damage-board-lamps {
   display: grid;
   gap: 0.25rem;
 }
 
-.damage-pump {
-  display: grid;
-  grid-template-columns: 8rem minmax(0, 15rem);
-  align-items: center;
-  justify-content: center;
-  gap: 1.5rem;
+/* The gauge glass beside the lamps, filling from the bottom */
+.damage-board-glass {
+  position: relative;
+  flex: none;
+  width: 0.625rem;
+  border: 0.0625rem solid var(--color-steel-dark);
+  border-radius: 0.125rem;
+  background: var(--color-plate);
+  overflow: hidden;
+}
+
+.damage-board-water {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  height: var(--water-level);
+  background: var(--color-flood-water);
+  box-shadow: inset 0 0.0625rem 0 var(--color-flood-water-light);
+}
+
+/* The three-door cabinet, centred under the board at the size its drawings were made for */
+.damage-tools-cabinet {
+  width: 100%;
+  max-width: 28rem;
+  margin: 0 auto;
 }
 
 .damage-control .room-note {
@@ -169,30 +179,11 @@ const pairTripped = computed(() => !props.mission.breakers.isOn('welder') || !pr
   opacity: 0.8;
 }
 
-/* Narrow screens: board, then the tools beside the pump */
-@media (max-width: 64rem) {
-  .damage-control {
-    grid-template-areas:
-      'hazards hazards'
-      'board board'
-      'tools pump';
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
+.damage-tools-note {
+  text-align: center;
 }
 
-/* Phones and small tablets: half the width leaves a tripped breaker's wires too small to touch, so the
-   tools and the pump stack while either breaker is out */
-@media (max-width: 40rem) {
-  .damage-control.has-tripped-pair {
-    grid-template-areas:
-      'hazards hazards'
-      'board board'
-      'tools tools'
-      'pump pump';
-  }
-}
-
-/* Phones: the board in two rows of three compartments under short names, and a slimmer pump */
+/* Phones: the board in two rows of three compartments under short names, each glass a bar under its lamps */
 @media (max-width: 30rem) {
   .damage-board {
     grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -213,9 +204,22 @@ const pairTripped = computed(() => !props.mission.breakers.isOn('welder') || !pr
     display: inline-block;
   }
 
-  .damage-pump {
-    grid-template-columns: 4.5rem minmax(0, 5.5rem);
-    gap: 0.5rem;
+  .damage-board-gauges {
+    flex-direction: column;
+    gap: 0.25rem;
+  }
+
+  .damage-board-glass {
+    width: 100%;
+    height: 0.5rem;
+  }
+
+  .damage-board-water {
+    top: 0;
+    right: auto;
+    width: var(--water-level);
+    height: auto;
+    box-shadow: inset -0.0625rem 0 0 var(--color-flood-water-light);
   }
 }
 </style>

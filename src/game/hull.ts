@@ -1,8 +1,8 @@
 /**
- * The pressure hull: its strength, the leaks in it and the water they let in.
+ * The pressure hull: its strength, the leaks in it and the water they let into each room.
  */
 import type {Balance} from '@/game/balance'
-import type {RoomId} from '@/game/catalog'
+import {ROOMS_BOW_TO_STERN, type RoomId} from '@/game/catalog'
 
 /** An open seam letting water into a room */
 export interface Leak {
@@ -12,12 +12,20 @@ export interface Leak {
 }
 
 /**
- * Hull strength, open leaks and the flood level. The hull weakens below the depth limit and in collisions;
- * leaks fill the bilge until it is pumped out; at a flood level of 100 the boat is lost.
+ * Hull strength, open leaks and the water in each room. The hull weakens below the depth limit and in collisions;
+ * each leak fills its own room, and the water stays there until it is pumped out of that room. Every room's
+ * water together is the flood level; at 100 the boat is lost.
  */
 export class Hull {
   strength = 100 // from 0 (crushed) to 100
-  flood = 0 // water aboard, from 0 to 100
+  water: Record<RoomId, number> = {
+    control: 0,
+    pilot: 0,
+    engine: 0,
+    maintenance: 0,
+    mining: 0,
+    damage: 0,
+  } // water standing in each room, on the flood level's scale
   leaks: Leak[] = [] // open leaks, oldest first
   private nextLeakId = 1 // the id the next leak gets
   private readonly balance: Balance // the mission's balance values
@@ -28,6 +36,11 @@ export class Hull {
    */
   constructor(balance: Balance) {
     this.balance = balance
+  }
+
+  /** Water aboard, from 0 to 100: every room's water together */
+  get flood(): number {
+    return ROOMS_BOW_TO_STERN.reduce((total, room) => total + this.water[room], 0)
   }
 
   /** Tonnes of water aboard */
@@ -58,7 +71,7 @@ export class Hull {
   }
 
   /**
-   * Welds a leak for one step. Returns true when the leak is sealed and gone.
+   * Welds a leak for one step, slower the deeper the water in its room. Returns true when the leak is sealed and gone.
    * @param leakId The leak being welded.
    * @param seconds The length of the step.
    */
@@ -67,7 +80,8 @@ export class Hull {
     if (leak === undefined) {
       return false
     }
-    leak.weldSeconds += seconds
+    // Welding never stops, but at the half-speed water level it goes at half speed
+    leak.weldSeconds += seconds / (1 + this.water[leak.room] / this.balance.weldHalfSpeedWater)
     if (leak.weldSeconds < this.balance.weldSeconds) {
       return false
     }
@@ -76,22 +90,25 @@ export class Hull {
   }
 
   /**
-   * Pumps water out of the bilge.
-   * @param presses Presses of the bilge pump, where 1 is one full press.
+   * Pumps water out of one room for one step.
+   * @param room The room the pump is in.
+   * @param seconds The length of the step.
    */
-  pump(presses: number): void {
-    this.flood = Math.max(0, this.flood - presses * this.balance.pumpPerPress)
+  pump(room: RoomId, seconds: number): void {
+    this.water[room] = Math.max(0, this.water[room] - this.balance.pumpPerSecond * seconds)
   }
 
   /**
-   * Lets water in through every open leak for one step, and weakens the hull while it is below the
-   * depth limit. Returns true when the depth opened a new seam this step; the caller decides where.
+   * Lets water into each leak's room for one step, until the boat is full, and weakens the hull while it is
+   * below the depth limit. Returns true when the depth opened a new seam this step; the caller decides where.
    * @param seconds The length of the step.
    * @param depth The boat's depth in metres.
    * @param leakRoll A number in [0, 1) drawn for this step's chance of a seam opening.
    */
   step(seconds: number, depth: number, leakRoll: number): boolean {
-    this.flood = Math.min(100, this.flood + this.leaks.length * this.balance.floodPerLeakPerSecond * seconds)
+    for (const leak of this.leaks) {
+      this.water[leak.room] += Math.max(0, Math.min(this.balance.floodPerLeakPerSecond * seconds, 100 - this.flood))
+    }
     const below = depth - this.balance.depthLimit
     if (below <= 0) {
       return false

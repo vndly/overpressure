@@ -141,7 +141,7 @@ describe('RoomHazards', () => {
     expect(button.props('lit')).toBe(false)
   })
 
-  it('should take the leak off the list once it is welded shut', async () => {
+  it('should take the leak off the list once it is welded shut, leaving the water it let in', async () => {
     const mission = reactiveMission()
     mission.crew.tools.push('welder')
     mission.hull.openLeak('pilot')
@@ -155,10 +155,68 @@ describe('RoomHazards', () => {
     expect(meter.value).toBeGreaterThan(0.4)
     expect(meter.value).toBeLessThan(0.6)
 
-    run(mission, mission.balance.weldSeconds / 2 + 0.1)
+    run(mission, mission.balance.weldSeconds / 2 + 0.2)
     await wrapper.vm.$nextTick()
 
     expect(mission.hull.leaks).toHaveLength(0)
+    expect(wrapper.find('meter.is-weld').exists()).toBe(false)
+    expect(wrapper.findAll('li').map((item) => item.find('[role="img"]').attributes('aria-label'))).toEqual(['Water, flashing'])
+  })
+
+  it('should show the room\'s water after its fires and leaks, with how deep it stands', () => {
+    const mission = reactiveMission()
+    mission.hull.water.pilot = 25
+    mission.hull.water.engine = 50
+    mission.hull.openLeak('pilot')
+    mission.fireWatch.ignite('pilot')
+
+    const wrapper = mountHazards(mission)
+
+    expect(wrapper.findAll('li').map((item) => item.find('[role="img"]').attributes('aria-label'))).toEqual([
+      'Fire, flashing',
+      'Leak, flashing',
+      'Water, flashing',
+    ])
+    expect(wrapper.findAllComponents(HoldButton).map((button) => button.props('label'))).toEqual([
+      'Spray',
+      'Weld',
+      'Pump',
+    ])
+    const meter = wrapper.get('meter.is-pump').element as HTMLMeterElement
+    expect(meter.value).toBeCloseTo(0.25)
+  })
+
+  it('should block pumping and say to fetch the pump while it is not in hand', () => {
+    const mission = reactiveMission()
+    mission.crew.tools.push('welder')
+    mission.hull.water.pilot = 25
+
+    const wrapper = mountHazards(mission)
+
+    expect(wrapper.getComponent(HoldButton).props('disabled')).toBe(true)
+    expect(wrapper.get('.room-note').text()).toBe('Fetch the pump from damage control')
+  })
+
+  it('should pump while the button is held, and take the water off the list once the room is dry', async () => {
+    const mission = reactiveMission()
+    mission.crew.tools.push('pump')
+    mission.hull.water.pilot = mission.balance.pumpPerSecond * 2
+    const wrapper = mountHazards(mission)
+    const button = wrapper.getComponent(HoldButton)
+    expect(button.props('disabled')).toBe(false)
+    expect(wrapper.find('.room-note').exists()).toBe(false)
+
+    button.vm.$emit('hold-start')
+    run(mission, 1)
+    await wrapper.vm.$nextTick()
+
+    expect(button.props('lit')).toBe(true)
+    expect((wrapper.get('meter.is-pump').element as HTMLMeterElement).value).toBeCloseTo(mission.balance.pumpPerSecond / 100, 1)
+
+    run(mission, 1.2)
+    await wrapper.vm.$nextTick()
+
+    expect(mission.hull.water.pilot).toBe(0)
     expect(wrapper.find('ul').exists()).toBe(false)
   })
 })

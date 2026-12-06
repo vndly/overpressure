@@ -228,6 +228,8 @@ describe('Mission', () => {
       walk(mission, 'damage')
       expect(mission.takeTool('welder')).toBe(true)
       walk(mission, 'engine')
+      // Pumped dry, so the weld takes its plain time
+      mission.hull.water.engine = 0
 
       mission.hold({
         kind: 'weld',
@@ -238,6 +240,32 @@ describe('Mission', () => {
       expect(mission.hull.leaks).toHaveLength(0)
       expect(mission.holding).toBeNull()
       expect(mission.takeEvents().some((event) => event.kind === 'sealed')).toBe(true)
+    })
+
+    it('should weld slower while water stands deep in the leak\'s room', () => {
+      const dry = testMission()
+      const deep = testMission()
+      for (const mission of [
+        dry,
+        deep,
+      ]) {
+        const leak = mission.hull.openLeak('engine')
+        walk(mission, 'damage')
+        mission.takeTool('welder')
+        walk(mission, 'engine')
+        mission.hold({
+          kind: 'weld',
+          leakId: leak.id,
+        })
+      }
+      dry.hull.water.engine = 0
+      deep.hull.water.engine = deep.balance.weldHalfSpeedWater
+
+      run(dry, dry.balance.weldSeconds + 0.2)
+      run(deep, deep.balance.weldSeconds + 0.2)
+
+      expect(dry.hull.leaks).toHaveLength(0)
+      expect(deep.hull.leaks).toHaveLength(1)
     })
 
     it('should put out a fire with the extinguisher', () => {
@@ -343,78 +371,149 @@ describe('Mission', () => {
 
       expect(fire.size).toBeLessThan(mission.balance.fireStartIntensity)
     })
-  })
 
-  describe('bilge pump', () => {
-    const PUMP = {
-      kind: 'pump',
-    } as const
-
-    it('should pump only from damage control, with power, while there is water', () => {
-      const mission = testMission()
-      mission.hull.flood = 30
-
-      expect(mission.blocker(PUMP)).toBe('Only from damage control')
-      walk(mission, 'damage')
-      expect(mission.blocker(PUMP)).toBeNull()
-      mission.hull.flood = 0
-      expect(mission.blocker(PUMP)).toBe('The bilge is dry')
-      mission.hull.flood = 30
-      mission.tripBreaker('bilgePump')
-      expect(mission.blocker(PUMP)).toBe('Bilge pump breaker tripped')
-    })
-
-    it('should pump one press worth for a press, then stop until pressed again', () => {
+    it('should pump water out during a blackout', () => {
       const mission = testMission()
       walk(mission, 'damage')
-      mission.takeEvents()
-      mission.hull.flood = 30
+      mission.takeTool('pump')
+      mission.hull.water.damage = 30
+      mission.grid.battery = 0
+      mission.grid.blackout = true
 
-      mission.hold(PUMP)
-      run(mission, mission.balance.bilgePressSeconds * 2)
+      mission.hold({
+        kind: 'pump',
+      })
+      run(mission, 1)
 
-      expect(mission.hull.flood).toBeCloseTo(30 - mission.balance.pumpPerPress)
-      expect(mission.isHolding(PUMP)).toBe(false)
-      expect(mission.takeEvents().filter((event) => event.kind === 'pumped')).toHaveLength(1)
-
-      mission.hold(PUMP)
-      run(mission, mission.balance.bilgePressSeconds * 2)
-
-      expect(mission.hull.flood).toBeCloseTo(30 - mission.balance.pumpPerPress * 2)
+      expect(mission.hull.water.damage).toBeLessThan(30)
     })
 
-    it('should stop the press when let go early', () => {
-      const mission = testMission()
-      walk(mission, 'damage')
-      mission.hull.flood = 30
-
-      mission.hold(PUMP)
-      run(mission, mission.balance.bilgePressSeconds / 2)
-      mission.release()
-      run(mission, mission.balance.bilgePressSeconds)
-
-      expect(mission.hull.flood).toBeCloseTo(30 - mission.balance.pumpPerPress / 2, 0)
-      expect(mission.hull.flood).toBeGreaterThan(30 - mission.balance.pumpPerPress)
-    })
-
-    it('should draw energy from the battery while it pumps', () => {
+    it('should draw nothing from the battery while pumping', () => {
       const idle = testMission()
       const pumping = testMission()
-      walk(idle, 'damage')
-      walk(pumping, 'damage')
       for (const mission of [
         idle,
         pumping,
       ]) {
-        mission.hull.flood = 30
+        walk(mission, 'damage')
+        mission.takeTool('pump')
+        mission.hull.water.damage = 30
         mission.grid.battery = 50
       }
 
-      pumping.hold(PUMP)
-      run(idle, pumping.balance.bilgePressSeconds * 2)
-      run(pumping, pumping.balance.bilgePressSeconds * 2)
+      pumping.hold({
+        kind: 'pump',
+      })
+      run(idle, 2)
+      run(pumping, 2)
 
-      expect(idle.grid.battery - pumping.grid.battery).toBeCloseTo(pumping.balance.bilgePressEnergy, 0)
+      expect(pumping.hull.water.damage).toBeLessThan(30)
+      expect(pumping.grid.battery).toBeCloseTo(idle.grid.battery)
+    })
+  })
+
+  describe('pump', () => {
+    const PUMP = {
+      kind: 'pump',
+    } as const
+
+    it('should pump only with the pump in hand, in a room with water', () => {
+      const mission = testMission()
+      mission.hull.water.maintenance = 30
+      walk(mission, 'maintenance')
+
+      expect(mission.blocker(PUMP)).toBe('Fetch the pump from damage control')
+      walk(mission, 'damage')
+      expect(mission.takeTool('pump')).toBe(true)
+      expect(mission.blocker(PUMP)).toBe('The room is dry')
+      walk(mission, 'maintenance')
+      expect(mission.blocker(PUMP)).toBeNull()
+      mission.hull.water.maintenance = 0
+      expect(mission.blocker(PUMP)).toBe('The room is dry')
+    })
+
+    it('should pump the room the player stands in for as long as the button is held, and stop on release', () => {
+      const mission = testMission()
+      walk(mission, 'damage')
+      mission.takeTool('pump')
+      walk(mission, 'maintenance')
+      mission.hull.water.maintenance = 30
+      mission.hull.water.engine = 10
+
+      mission.hold(PUMP)
+      run(mission, 2)
+
+      expect(mission.hull.water.maintenance).toBeCloseTo(30 - mission.balance.pumpPerSecond * 2, 0)
+      expect(mission.hull.water.engine).toBe(10)
+      expect(mission.isHolding(PUMP)).toBe(true)
+
+      mission.release()
+      const left = mission.hull.water.maintenance
+      run(mission, 1)
+
+      expect(mission.hull.water.maintenance).toBe(left)
+    })
+
+    it('should let go once the room is pumped dry, so new water isn\'t pumped without a press', () => {
+      const mission = testMission()
+      walk(mission, 'damage')
+      mission.takeTool('pump')
+      mission.hull.water.damage = 1
+
+      mission.hold(PUMP)
+      run(mission, 1)
+
+      expect(mission.hull.water.damage).toBe(0)
+      expect(mission.holding).toBeNull()
+    })
+
+    it('should keep pumping against an open leak, however often it catches up with the water', () => {
+      const mission = testMission()
+      walk(mission, 'damage')
+      mission.takeTool('pump')
+      mission.hull.openLeak('damage')
+      mission.hull.water.damage = 1
+
+      mission.hold(PUMP)
+      run(mission, 3)
+
+      expect(mission.isHolding(PUMP)).toBe(true)
+      expect(mission.hull.water.damage).toBeLessThan(mission.balance.floodPerLeakPerSecond)
+    })
+
+    it('should hiss once for each second of pumping', () => {
+      const mission = testMission()
+      walk(mission, 'damage')
+      mission.takeTool('pump')
+      mission.hull.water.damage = 50
+      mission.takeEvents()
+
+      mission.hold(PUMP)
+      run(mission, 2.5)
+
+      expect(mission.takeEvents().filter((event) => event.kind === 'pumped')).toHaveLength(3)
+    })
+
+    it('should hold an open leak about steady for one person pumping in a full crew, and gain on it alone', () => {
+      const pumped = [
+        1,
+        MAX_CREW,
+      ].map((crewSize) => {
+        const mission = testMission(crewSize)
+        walk(mission, 'damage')
+        mission.takeTool('pump')
+        walk(mission, 'maintenance')
+        mission.hull.openLeak('maintenance')
+        mission.hull.water.maintenance = 20
+
+        mission.hold(PUMP)
+        run(mission, 5)
+        return mission.hull.water.maintenance
+      })
+
+      expect(pumped[0]).toBeLessThan(5)
+      expect(pumped[1]).toBeGreaterThan(15)
+      expect(pumped[1]).toBeLessThan(20)
     })
   })
 
@@ -483,7 +582,8 @@ describe('Mission', () => {
       crushed.step(Mission.STEP_SECONDS)
 
       const flooded = testMission()
-      flooded.hull.flood = 100
+      flooded.hull.water.engine = 60
+      flooded.hull.water.mining = 40
       flooded.step(Mission.STEP_SECONDS)
 
       expect(suffocated.outcome).toEqual({
@@ -666,6 +766,31 @@ describe('Mission', () => {
       ]))
     })
 
+    it('should warn of water standing in a room, even once its leak is welded', () => {
+      const mission = testMission()
+      mission.hull.water.maintenance = 5
+
+      expect(mission.emergencies).toContainEqual({
+        kind: 'water',
+        severity: 'warning',
+        room: 'maintenance',
+        message: 'Water in maintenance',
+      })
+      expect(mission.roomsWithEmergencies).toEqual(new Set(['maintenance']))
+    })
+
+    it('should sound the flooding alarm on the water in every room together', () => {
+      const mission = testMission()
+      mission.hull.water.engine = mission.balance.floodWarning / 2
+      mission.hull.water.mining = mission.balance.floodWarning / 2
+
+      expect(mission.emergencies.map((emergency) => emergency.kind)).toContain('flooding')
+
+      mission.hull.water.mining = 0
+
+      expect(mission.emergencies.map((emergency) => emergency.kind)).not.toContain('flooding')
+    })
+
     it('should rate broken things critical and gauges in their warning zone a warning', () => {
       const mission = testMission()
       mission.fireWatch.ignite('engine')
@@ -702,10 +827,18 @@ describe('Mission', () => {
       expect(testMission(MAX_CREW).stripShowsEmergencies).toBe(false)
     })
 
-    it('should let only a solo player carry both tools', () => {
-      expect(testMission(1).toolSlots).toBe(2)
-      expect(testMission(2).toolSlots).toBe(1)
-      expect(testMission(MAX_CREW).toolSlots).toBe(1)
+    it('should let every player carry one tool at a time, whatever the crew size', () => {
+      for (let crewSize = 1; crewSize <= MAX_CREW; crewSize++) {
+        const mission = testMission(crewSize)
+        walk(mission, 'damage')
+
+        expect(mission.toolSlots).toBe(1)
+        expect(mission.takeTool('welder')).toBe(true)
+        expect(mission.takeTool('pump')).toBe(false)
+        mission.returnTool('welder')
+        expect(mission.takeTool('pump')).toBe(true)
+        expect(mission.crew.tools).toEqual(['pump'])
+      }
     })
   })
 

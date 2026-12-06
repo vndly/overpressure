@@ -3,6 +3,7 @@
 <script setup lang="ts">
 import {useId} from 'vue'
 import ExtinguisherDrawing from '@/components/rooms/extinguisher_drawing.vue'
+import PumpDrawing from '@/components/rooms/pump_drawing.vue'
 import WelderDrawing from '@/components/rooms/welder_drawing.vue'
 import {TOOLS, type ToolId} from '@/game/catalog'
 
@@ -23,18 +24,11 @@ const emit = defineEmits<{
   'put-back': [tool: ToolId] // the player wants to put a tool they carry back
 }>()
 
-/** The doors: the welder's hinged on the left, the extinguisher's on the right, so they open away from each other */
-const DOORS: Record<ToolId, Door> = {
-  welder: {
-    hinge: 9,
-    open: '9 9, 25 3, 25 182, 9 176',
-    latch: 104,
-  },
-  extinguisher: {
-    hinge: 111,
-    open: '111 9, 95 3, 95 182, 111 176',
-    latch: 16,
-  },
+/** Every door is hinged on the right, so they all open the same way */
+const DOOR: Door = {
+  hinge: 111,
+  open: '111 9, 95 3, 95 182, 111 176',
+  latch: 16,
 }
 
 const cabinetId = useId() // keeps this cabinet's gradient and clip ids apart from every other drawing's
@@ -131,7 +125,8 @@ function press(tool: ToolId): void {
         />
         <path d="M 7 8 H 113" class="tool-cabinet-inside-lip" />
 
-        <!-- What the tool hangs on: a hook for the welder's shield, a bracket behind the extinguisher's valve -->
+        <!-- What the tool hangs on: a hook for the welder's shield or the pump's handle, a bracket behind the
+             extinguisher's valve -->
         <g v-if="tool === 'welder'">
           <rect
             x="57"
@@ -143,6 +138,17 @@ function press(tool: ToolId): void {
           />
           <circle cx="60" cy="23.5" r="1.4" class="tool-cabinet-brass-dark" />
         </g>
+        <g v-else-if="tool === 'pump'">
+          <rect
+            x="56"
+            y="16"
+            width="6"
+            height="9"
+            rx="1.2"
+            class="tool-cabinet-brass"
+          />
+          <circle cx="59" cy="19.5" r="1.4" class="tool-cabinet-brass-dark" />
+        </g>
         <g v-else>
           <path d="M 45.5 37.5 H 64.5 V 46 H 59.5 V 52 H 50.5 V 46 H 45.5 Z" class="tool-cabinet-brass" />
           <circle cx="48.5" cy="40.5" r="1.2" class="tool-cabinet-brass-dark" />
@@ -151,14 +157,15 @@ function press(tool: ToolId): void {
 
         <g v-if="!isTaken(tool)" class="tool-cabinet-tool" transform="translate(9 12) scale(0.85)">
           <WelderDrawing v-if="tool === 'welder'" />
+          <PumpDrawing v-else-if="tool === 'pump'" />
           <ExtinguisherDrawing v-else />
         </g>
 
         <!-- The glass door: swung open while the tool is out, shut with its latch and hinges otherwise -->
         <g v-if="isTaken(tool)" class="tool-cabinet-door is-open">
-          <polygon :points="DOORS[tool].open" class="tool-cabinet-glass is-open" />
-          <polygon :points="DOORS[tool].open" class="tool-cabinet-door-frame" />
-          <path :d="`M ${DOORS[tool].hinge + (tool === 'welder' ? 6 : -6)} 30 V 140`" class="tool-cabinet-reflection-line" />
+          <polygon :points="DOOR.open" class="tool-cabinet-glass is-open" />
+          <polygon :points="DOOR.open" class="tool-cabinet-door-frame" />
+          <path :d="`M ${DOOR.hinge - 6} 30 V 140`" class="tool-cabinet-reflection-line" />
         </g>
         <g v-else class="tool-cabinet-door">
           <rect
@@ -180,7 +187,7 @@ function press(tool: ToolId): void {
             class="tool-cabinet-door-frame"
           />
           <rect
-            :x="DOORS[tool].hinge - 1.5"
+            :x="DOOR.hinge - 1.5"
             y="26"
             width="3"
             height="10"
@@ -188,7 +195,7 @@ function press(tool: ToolId): void {
             class="tool-cabinet-hinge"
           />
           <rect
-            :x="DOORS[tool].hinge - 1.5"
+            :x="DOOR.hinge - 1.5"
             y="150"
             width="3"
             height="10"
@@ -196,7 +203,7 @@ function press(tool: ToolId): void {
             class="tool-cabinet-hinge"
           />
           <rect
-            :x="DOORS[tool].latch - 3"
+            :x="DOOR.latch - 3"
             y="84"
             width="6"
             height="16"
@@ -204,7 +211,7 @@ function press(tool: ToolId): void {
             class="tool-cabinet-brass"
           />
           <circle
-            :cx="DOORS[tool].latch"
+            :cx="DOOR.latch"
             cy="92"
             r="2.4"
             class="tool-cabinet-knob"
@@ -216,10 +223,10 @@ function press(tool: ToolId): void {
 </template>
 
 <style scoped>
-/* Two compartments side by side, the cabinet standing a little off the panel */
+/* A compartment for each tool side by side, the cabinet standing a little off the panel */
 .tool-cabinet {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   border-radius: 0.25rem;
   box-shadow: 0 0.25rem 0.625rem var(--color-shadow);
 }
@@ -239,7 +246,7 @@ function press(tool: ToolId): void {
   cursor: not-allowed;
 }
 
-/* Keyboard focus, drawn inside the frame so the two compartments' rings don't overlap */
+/* Keyboard focus, drawn inside the frame so neighbouring compartments' rings don't overlap */
 .tool-cabinet-slot:focus-visible {
   outline: 0.1875rem solid var(--color-text);
   outline-offset: -0.375rem;

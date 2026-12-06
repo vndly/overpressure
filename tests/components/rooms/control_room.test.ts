@@ -263,11 +263,11 @@ describe('ControlRoom', () => {
     const mission = reactiveMission()
     const wrapper = mountRoom(mission)
 
-    trip(mission, 'bilgePump')
+    trip(mission, 'welder')
     await wrapper.vm.$nextTick()
 
     expect(soundingAlarms(wrapper)).toEqual(['Breaker, alarm'])
-    expect(messages(wrapper)).toEqual(['Bilge pump breaker tripped'])
+    expect(messages(wrapper)).toEqual(['Welder breaker tripped'])
   })
 
   it('should zero the gauges and empty the list while the status panel has no power, leaving the alarm lamps lit', async () => {

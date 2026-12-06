@@ -90,6 +90,18 @@ describe('DevPanel', () => {
     expect(wrapper.get('output[for="dev-level-depth"]').text()).toBe('300 m')
   })
 
+  it('should set the water in the room the player stands in, and nowhere else', async () => {
+    const mission = reactiveMission()
+    const wrapper = mountPanel(mission)
+
+    await wrapper.get('#dev-level-water').setValue('35')
+
+    expect(mission.hull.water.control).toBe(35)
+    expect(mission.hull.flood).toBe(35)
+    expect(wrapper.get('output[for="dev-level-water"]').text()).toBe('35')
+    expect(wrapper.get('label[for="dev-level-water"]').text()).toBe('Water here')
+  })
+
   it('should load a unit of cargo', async () => {
     const mission = reactiveMission()
     const wrapper = mountPanel(mission)

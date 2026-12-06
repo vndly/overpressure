@@ -178,7 +178,7 @@ Each entry: the idea, the date, why it was cut, and what was chosen instead. Gro
 
 - **Date:** 2026-12-06
 - **Why cut:** the user wanted a button that pumps like a pump: press, let go, press again.
-- **Instead:** each press pumps for about a second, then the button must be let go and pressed again.
+- **Instead:** each press pumps for about a second, then the button must be let go and pressed again (the carried pump that replaced it on 2026-12-06 is held down instead).
 
 ### Other ping buttons: the bakelite button with "Ping" on it (the old look), a bakelite cap in a green glass ring, a cap that is all green lens
 
@@ -216,11 +216,23 @@ Each entry: the idea, the date, why it was cut, and what was chosen instead. Gro
 - **Why cut:** the user wants the drawings to speak for themselves.
 - **Instead:** the extinguisher's label shows only a fire, it has no tag, and the cabinet has no plates.
 
-### A carried pump that pumps while held, like the welder
+### Press, let go, press again for the carried pump
 
 - **Date:** 2026-12-06
-- **Why cut:** the user kept the bilge pump's press, let go, press again for the carried pump.
-- **Instead:** each press pumps for about a second, then the button must be let go and pressed again.
+- **Why cut:** chosen at first, then the user wanted the pump to work like welding.
+- **Instead:** the pump works for as long as its button is held.
+
+### Other pump tools: a semi-rotary wing pump, a stirrup pump, a diaphragm pump
+
+- **Date:** 2026-12-06
+- **Why cut:** passed over in the pump review (https://claude.ai/artifact/Cq5psSQLcdygVwptyu27wf).
+- **Instead:** a deck piston pump: a brass barrel on a cast foot, a T-handle and a coiled hose, hanging on a hook.
+
+### Tool cabinet doors opening away from each other
+
+- **Date:** 2026-12-06
+- **Why cut:** the user wanted every door to open from the same side.
+- **Instead:** all three doors are hinged on the right.
 
 ### A carried pump that uses energy, with its own breaker on the cabinet panel or sharing the welder's
 
@@ -283,6 +295,12 @@ Each entry: the idea, the date, why it was cut, and what was chosen instead. Gro
 - **Date:** 2026-12-06
 - **Why cut:** passed over; the user wanted pumping to hold an open leak steady with a full crew and gain on it alone.
 - **Instead:** with a full crew one person pumping holds the water steady while another welds; a solo player's pumping gains on it.
+
+### Other ways to show a room's water: a sight-glass plate, water drawn rising in the room
+
+- **Date:** 2026-12-06
+- **Why cut:** passed over in the pump review (https://claude.ai/artifact/Cq5psSQLcdygVwptyu27wf).
+- **Instead:** a water plate beside the fire and leak plates, with a depth meter and the Pump button.
 
 ### A flooding alarm per room, or water shown only on the damage board
 

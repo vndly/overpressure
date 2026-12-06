@@ -82,6 +82,7 @@ export type EmergencyKind =
   | 'oxygen'
   | 'hydraulics'
   | 'flooding'
+  | 'water'
   | 'fuel'
   | 'battery'
 
@@ -119,6 +120,7 @@ export interface MissionOptions {
  */
 export class Mission {
   static readonly STEP_SECONDS = 1 / 30 // the simulation's fixed step
+  static readonly PUMP_STROKE_SECONDS = 1 // the pump hisses once per stroke, this often while it is held
   readonly balance: Balance // the values for this crew size
   readonly crewSize: number // how many players the balance is set for
   readonly map: MissionMap // the seabed
@@ -140,7 +142,7 @@ export class Mission {
   holding: HeldAction | null = null // what the player is holding down, if anything
   extractSeconds = 0 // work done on the deposit the arm is on
   extractDepositId: number | null = null // the deposit the arm is on
-  pressSeconds = 0 // how long the current press of the bilge pump has run
+  pumpSeconds = 0 // how long the pump has run since it was last pressed
   outcome: MissionOutcome | null = null // set once the mission is over
   private events: MissionEvent[] = [] // what happened since the screens last asked
   private readonly random: Random // every random roll
@@ -192,7 +194,7 @@ export class Mission {
 
   /** How many tools the player can carry */
   get toolSlots(): number {
-    return Math.floor(this.balance.toolSlots)
+    return this.balance.toolSlots
   }
 
   /** How many wires a breaker's reset puzzle has */
@@ -253,6 +255,11 @@ export class Mission {
     if (this.hull.flood >= this.balance.floodWarning) {
       list.push(this.emergency('flooding', 'warning', 'damage', 'Flooding'))
     }
+    for (const room of ROOMS_BOW_TO_STERN) {
+      if (this.hull.water[room] > 0) {
+        list.push(this.emergency('water', 'warning', room, `Water in ${ROOM_IN_SENTENCE[room]}`))
+      }
+    }
     if (this.grid.blackout) {
       list.push(this.emergency('battery', 'critical', 'engine', 'Battery flat: every system is off'))
     } else if (this.grid.battery < this.balance.batteryWarning) {
@@ -306,9 +313,13 @@ export class Mission {
       case 'hydraulics':
         return this.roomBlocker('maintenance') ?? this.powerBlocker('hydraulicPump')
           ?? (this.hydraulics.pressure >= 100 ? 'The pressure is full' : null)
-      case 'pump':
-        return this.roomBlocker('damage') ?? this.powerBlocker('bilgePump')
-          ?? (this.hull.flood <= 0 ? 'The bilge is dry' : null)
+      case 'pump': {
+        const room = this.here
+        if (room === null) {
+          return 'Walking between rooms'
+        }
+        return this.toolBlocker('pump') ?? (this.hull.water[room] <= 0 ? 'The room is dry' : null)
+      }
       case 'burn':
         if (this.cargo.units.methane <= 0) {
           return 'No methane ice in the hold'
@@ -387,13 +398,12 @@ export class Mission {
 
   /**
    * Starts holding a control down; it works on every step until released, whenever nothing blocks it.
-   * A press of the bilge pump stops on its own after a while and must be let go and pressed again.
    * @param action What the control does.
    */
   hold(action: HeldAction): void {
     if (this.outcome === null) {
       this.holding = action
-      this.pressSeconds = 0
+      this.pumpSeconds = 0
     }
   }
 
@@ -635,14 +645,13 @@ export class Mission {
         return this.oxygen.generatorDraw
       case 'hydraulics':
         return this.balance.hydraulicPumpDraw
-      case 'pump':
-        return this.balance.bilgePressEnergy / this.balance.bilgePressSeconds
       case 'weld':
         return this.balance.welderDraw
       case 'extract':
         return this.balance.armDraw
       case 'burn':
       case 'extinguish':
+      case 'pump':
         return 0
     }
   }
@@ -657,14 +666,13 @@ export class Mission {
         return 'oxygenGenerator'
       case 'hydraulics':
         return 'hydraulicPump'
-      case 'pump':
-        return 'bilgePump'
       case 'weld':
         return 'welder'
       case 'extract':
         return 'miningArm'
       case 'burn':
       case 'extinguish':
+      case 'pump':
         return null
     }
   }
@@ -715,20 +723,25 @@ export class Mission {
   }
 
   /**
-   * Runs the current press of the bilge pump for one step, letting go once the press has run its course.
+   * Pumps water out of the room the player stands in for one step, hissing at the start of each stroke. Lets go
+   * once the room is dry with no leak left to refill it, as its water plate then leaves the screen under the
+   * player's finger, so water coming back later isn't pumped without a new press.
    * @param seconds The length of the step.
    */
   private pump(seconds: number): void {
-    const pressLength = this.balance.bilgePressSeconds
-    if (this.pressSeconds === 0) {
+    const room = this.here
+    if (room === null) {
+      return
+    }
+    const strokesBefore = Math.ceil(this.pumpSeconds / Mission.PUMP_STROKE_SECONDS)
+    this.pumpSeconds += seconds
+    if (Math.ceil(this.pumpSeconds / Mission.PUMP_STROKE_SECONDS) > strokesBefore) {
       this.events.push({
         kind: 'pumped',
       })
     }
-    const run = Math.min(seconds, pressLength - this.pressSeconds)
-    this.hull.pump(run / pressLength)
-    this.pressSeconds += run
-    if (this.pressSeconds >= pressLength) {
+    this.hull.pump(room, seconds)
+    if (this.hull.water[room] <= 0 && !this.hull.leaks.some((leak) => leak.room === room)) {
       this.holding = null
     }
   }

@@ -1,4 +1,4 @@
-<!-- Fires and leaks in the room the player stands in, each with the tool job that deals with it -->
+<!-- Fires, leaks and standing water in the room the player stands in, each with the tool job that deals with it -->
 <script setup lang="ts">
 import {computed} from 'vue'
 import HoldButton from '@/components/controls/hold_button.vue'
@@ -11,17 +11,36 @@ const props = defineProps<{
   room: RoomId // the room the player stands in
 }>()
 
-/** A fire or a leak in this room, with the job that deals with it */
+/** A fire, a leak or standing water in this room, with the job that deals with it */
 interface Hazard {
   key: string // unique among the room's hazards
   name: string // what it is
   action: HeldAction // the job that deals with it
   verb: string // the job's button text
-  gauge: number // for a fire its size, for a leak how much has been welded; from 0 to 1
+  gauge: number // for a fire its size, for a leak how much has been welded, for water its depth; from 0 to 1
   gaugeLabel: string // what the gauge shows
 }
 
-/** The room's fires, then its leaks */
+/** The room's water, while there is any: the boat floods when every room's water together reaches 100 */
+const water = computed((): Hazard[] => {
+  const depth = props.mission.hull.water[props.room]
+  return depth > 0
+    ? [
+      {
+        key: 'water',
+        name: 'Water',
+        action: {
+          kind: 'pump',
+        },
+        verb: 'Pump',
+        gauge: depth / 100,
+        gaugeLabel: 'Depth',
+      },
+    ]
+    : []
+})
+
+/** The room's fires, then its leaks, then its water */
 const hazards = computed(() => [
   ...props.mission.fireWatch.fires.filter((fire) => fire.room === props.room).map((fire): Hazard => ({
     key: `fire-${fire.id}`,
@@ -45,6 +64,7 @@ const hazards = computed(() => [
     gauge: leak.weldSeconds / props.mission.balance.weldSeconds,
     gaugeLabel: 'Welded',
   })),
+  ...water.value,
 ])
 </script>
 
@@ -84,7 +104,7 @@ const hazards = computed(() => [
   gap: 0.75rem;
 }
 
-/* A red-edged warning plate per fire or leak */
+/* A red-edged warning plate per fire, leak or water */
 .room-hazards-item {
   display: flex;
   flex: 1 1 18rem;
@@ -119,7 +139,7 @@ const hazards = computed(() => [
   flex: 1;
 }
 
-/* A fire's size reads in red, a weld's progress in green */
+/* A fire's size reads in red, a weld's progress in green, the water's depth in sea blue */
 .room-hazards-gauge meter.is-extinguish::-webkit-meter-optimum-value {
   background: var(--color-alarm);
 }
@@ -136,11 +156,19 @@ const hazards = computed(() => [
   background: var(--color-ok);
 }
 
+.room-hazards-gauge meter.is-pump::-webkit-meter-optimum-value {
+  background: var(--color-flood-water);
+}
+
+.room-hazards-gauge meter.is-pump::-moz-meter-bar {
+  background: var(--color-flood-water);
+}
+
 .room-hazards-button {
   width: 4.5rem;
 }
 
-/* Phones: a tighter plate, so a fire or leak takes less of the screen */
+/* Phones: a tighter plate, so a fire, leak or water takes less of the screen */
 @media (max-width: 30rem) {
   .room-hazards {
     gap: 0.5rem;
