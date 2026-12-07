@@ -1,6 +1,10 @@
-<!-- A console panel bolted to the bulkhead: painted steel with an engraved name plate, holding one station's controls -->
+<!-- A console panel bolted to the bulkhead: steel in worn wrinkle paint with an engraved name plate, holding one station's controls -->
 <script setup lang="ts">
-defineProps<{
+import {onBeforeUnmount, onMounted, ref} from 'vue'
+import {controlSpots, holdWear, paintTexture, type WearHold} from '@/components/rooms/panel_paint'
+import {TEXTURE_TILE_SIZE} from '@/components/rooms/panel_wear'
+
+const props = defineProps<{
   title: string // engraved on the panel's name plate
   dark?: boolean // true dims the panel when its system has no power
 }>()
@@ -11,10 +15,78 @@ defineSlots<{
   cover?(): unknown // laid over the controls, centred, such as a tripped breaker's wires
   foot?(): unknown // under the controls, centred
 }>()
+
+const SMALLEST_WORN = 8 // CSS pixels: a panel narrower or shorter than this, not yet laid out, keeps its flat paint
+
+const panel = ref<HTMLElement | null>(null)
+const finish = ref<Record<string, string>>({}) // the worn paint's pictures, as the custom properties its background reads
+let hold: WearHold | null = null // the wear picture it shows
+let resizes: ResizeObserver | null = null // repaints the wear when the panel changes size
+let frame = 0 // the frame the next painting waits for
+let painting = 0 // counts paintings, so one overtaken by a newer one, or by the panel going, is dropped
+
+/**
+ * Paints the panel's worn paint for its size and the controls on it, then lays it under the rivets.
+ */
+async function paint(): Promise<void> {
+  const element = panel.value
+  if (element === null || element.offsetWidth < SMALLEST_WORN || element.offsetHeight < SMALLEST_WORN) {
+    return
+  }
+  const turn = ++painting
+  const [
+    texture,
+    wear,
+  ] = await Promise.all([
+    paintTexture(),
+    holdWear(element.offsetWidth, element.offsetHeight, controlSpots(element), props.title),
+  ])
+  if (turn !== painting) {
+    wear.release()
+    return
+  }
+  hold?.release()
+  hold = wear
+  const properties: Record<string, string> = {}
+  if (texture !== null) {
+    properties['--panel-texture'] = `url("${texture}")`
+    properties['--panel-texture-size'] = `${TEXTURE_TILE_SIZE}px`
+  }
+  if (wear.layers !== null) {
+    properties['--panel-wear'] = wear.layers
+  }
+  finish.value = properties
+}
+
+/**
+ * Paints on the next frame, once however many changes come before it.
+ */
+function schedulePaint(): void {
+  cancelAnimationFrame(frame)
+  frame = requestAnimationFrame(() => {
+    void paint()
+  })
+}
+
+onMounted(() => {
+  schedulePaint()
+  if (typeof ResizeObserver !== 'undefined' && panel.value !== null) {
+    resizes = new ResizeObserver(schedulePaint)
+    resizes.observe(panel.value)
+  }
+})
+
+onBeforeUnmount(() => {
+  painting++
+  cancelAnimationFrame(frame)
+  resizes?.disconnect()
+  hold?.release()
+  hold = null
+})
 </script>
 
 <template>
-  <section class="station-panel" :class="{'is-dark': dark}" :aria-label="title">
+  <section ref="panel" class="station-panel" :class="{'is-dark': dark}" :style="finish" :aria-label="title">
     <div class="station-panel-head">
       <h2 class="label-plate station-panel-title">{{ title }}</h2>
       <slot name="plate" />
@@ -35,7 +107,8 @@ defineSlots<{
 </template>
 
 <style scoped>
-/* Painted steel with a bevel and a rivet in each corner */
+/* Steel in worn wrinkle paint, with a bevel and a rivet in each corner: the rivets over the wear, the wear over the
+   wrinkle, the wrinkle over the paint's colour; flat paint until the wear is painted, or where it can't be */
 .station-panel {
   position: relative;
   display: flex;
@@ -49,6 +122,8 @@ defineSlots<{
     radial-gradient(circle at calc(100% - 0.5rem) 0.5rem, var(--color-panel-shadow) 0.1875rem, transparent 0.25rem),
     radial-gradient(circle at 0.5rem calc(100% - 0.5rem), var(--color-panel-shadow) 0.1875rem, transparent 0.25rem),
     radial-gradient(circle at calc(100% - 0.5rem) calc(100% - 0.5rem), var(--color-panel-shadow) 0.1875rem, transparent 0.25rem),
+    var(--panel-wear, none),
+    var(--panel-texture, none) 0 0 / var(--panel-texture-size, auto) repeat,
     var(--color-panel);
   box-shadow:
     inset 0 1px 0 var(--color-panel-highlight),

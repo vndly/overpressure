@@ -1,0 +1,369 @@
+import {describe, it, expect, vi, afterEach} from 'vitest'
+import {controlSpots} from '@/components/rooms/panel_paint'
+import type {ControlSpot} from '@/components/rooms/panel_wear'
+
+const WHEEL: ControlSpot = {
+  kind: 'wheel',
+  x: 10,
+  y: 10,
+  width: 20,
+  height: 20,
+}
+
+/**
+ * A stand-in 2D context that takes every drawing call, handing back pixels where a picture is made from them.
+ */
+function drawingContext(): CanvasRenderingContext2D {
+  const context: object = new Proxy({}, {
+    get: (_, property) => (...args: unknown[]) => {
+      if (property === 'createImageData') {
+        const width = Number(args[0])
+        const height = Number(args[1])
+        return {
+          data: new Uint8ClampedArray(width * height * 4),
+          width: width,
+          height: height,
+        }
+      }
+      return context
+    },
+    set: () => true,
+  })
+  return context as CanvasRenderingContext2D
+}
+
+/**
+ * Lets canvases draw and turn into pictures, each picture at an address of its own.
+ * @returns The addresses made and freed.
+ */
+function enableDrawing(): {made: string[],
+  freed: string[]} {
+  const made: string[] = []
+  const freed: string[] = []
+  vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(drawingContext())
+  vi.spyOn(HTMLCanvasElement.prototype, 'toBlob').mockImplementation((callback: BlobCallback) => {
+    callback(new Blob(['png']))
+  })
+  vi.spyOn(URL, 'createObjectURL').mockImplementation(() => {
+    const url = `blob:panel/${made.length + 1}`
+    made.push(url)
+    return url
+  })
+  vi.spyOn(URL, 'revokeObjectURL').mockImplementation((url: string) => {
+    freed.push(url)
+  })
+  return {
+    made: made,
+    freed: freed,
+  }
+}
+
+/**
+ * Lays an element out at a box on screen.
+ * @param element The element.
+ * @param left Its left side.
+ * @param top Its top.
+ * @param width Its width.
+ * @param height Its height.
+ */
+function layOut(element: Element, left: number, top: number, width: number, height: number): void {
+  vi.spyOn(element, 'getBoundingClientRect').mockReturnValue(new DOMRect(left, top, width, height))
+}
+
+/**
+ * The painting module afresh, with nothing painted or kept yet.
+ */
+async function freshPaint() {
+  vi.resetModules()
+  return await import('@/components/rooms/panel_paint')
+}
+
+describe('panel_paint', () => {
+  afterEach(() => {
+    vi.restoreAllMocks()
+  })
+
+  describe('controlSpots', () => {
+    it('should find a panel\'s wheels, levers and buttons by their drawings, measured from the panel\'s corner', () => {
+      const panel = document.createElement('section')
+      panel.innerHTML = `
+        <div class="valve-wheel"><svg class="wheel-drawing"></svg><span>Vent valve</span></div>
+        <div class="control-lever"><svg class="lever-drawing"></svg></div>
+        <div class="hold-button"><svg class="button-drawing"></svg></div>
+        <div class="analog-dial"><svg class="dial-drawing"></svg></div>
+      `
+      Object.defineProperty(panel, 'offsetWidth', {
+        value: 600,
+      })
+      layOut(panel, 100, 50, 600, 260)
+      layOut(panel.querySelector('.wheel-drawing') ?? panel, 240, 90, 140, 140)
+      layOut(panel.querySelector('.lever-drawing') ?? panel, 520, 70, 40, 180)
+      layOut(panel.querySelector('.button-drawing') ?? panel, 600, 100, 60, 60)
+
+      expect(controlSpots(panel)).toEqual([
+        {
+          kind: 'wheel',
+          x: 140,
+          y: 40,
+          width: 140,
+          height: 140,
+        },
+        {
+          kind: 'lever',
+          x: 420,
+          y: 20,
+          width: 40,
+          height: 180,
+        },
+        {
+          kind: 'button',
+          x: 500,
+          y: 50,
+          width: 60,
+          height: 60,
+        },
+      ])
+    })
+
+    it('should measure in the panel\'s own pixels while the room is drawn magnified', () => {
+      const panel = document.createElement('section')
+      panel.innerHTML = '<div class="crank-wheel"><svg class="crank-drawing"></svg></div>'
+      Object.defineProperty(panel, 'offsetWidth', {
+        value: 300,
+      })
+      layOut(panel, 0, 0, 600, 400)
+      layOut(panel.querySelector('.crank-drawing') ?? panel, 100, 60, 200, 200)
+
+      expect(controlSpots(panel)).toEqual([
+        {
+          kind: 'wheel',
+          x: 50,
+          y: 30,
+          width: 100,
+          height: 100,
+        },
+      ])
+    })
+
+    it('should leave out a control that is not laid out', () => {
+      const panel = document.createElement('section')
+      panel.innerHTML = '<div class="ping-button"><svg class="ping-drawing"></svg></div>'
+      layOut(panel, 0, 0, 300, 200)
+
+      expect(controlSpots(panel)).toEqual([])
+    })
+  })
+
+  describe('paintTexture', () => {
+    it('should give no picture where the browser cannot draw, so the panel keeps its flat paint', async () => {
+      vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(null)
+
+      const {
+        paintTexture,
+      } = await freshPaint()
+
+      expect(await paintTexture()).toBeNull()
+    })
+
+    it('should paint the wrinkle tile once and hand the same picture to every panel', async () => {
+      const {
+        made,
+      } = enableDrawing()
+      const {
+        paintTexture,
+      } = await freshPaint()
+
+      const first = await paintTexture()
+      const second = await paintTexture()
+
+      expect(first).toBe('blob:panel/1')
+      expect(second).toBe(first)
+      expect(made).toHaveLength(1)
+    })
+  })
+
+  describe('holdWear', () => {
+    it('should give no picture where the browser cannot draw', async () => {
+      vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(null)
+      const {
+        holdWear,
+      } = await freshPaint()
+
+      const hold = await holdWear(40, 30, [WHEEL], 'Undrawable')
+
+      expect(hold.layers).toBeNull()
+      hold.release()
+    })
+
+    it('should draw a panel\'s wear once for its size, and again for a new size', async () => {
+      const {
+        made,
+      } = enableDrawing()
+      const {
+        holdWear,
+      } = await freshPaint()
+
+      const first = await holdWear(40, 30, [WHEEL], 'Reactor')
+      const again = await holdWear(40, 30, [WHEEL], 'Reactor')
+      const resized = await holdWear(48, 30, [WHEEL], 'Reactor')
+
+      expect(first.layers).toBe('url("blob:panel/1") 0px 0px / 40px 30px no-repeat')
+      expect(again.layers).toBe(first.layers)
+      expect(resized.layers).toBe('url("blob:panel/2") 0px 0px / 48px 30px no-repeat')
+      expect(made).toHaveLength(2)
+      first.release()
+      again.release()
+      resized.release()
+    })
+
+    it('should draw again when the panel\'s controls have moved', async () => {
+      const {
+        made,
+      } = enableDrawing()
+      const {
+        holdWear,
+      } = await freshPaint()
+
+      await holdWear(40, 30, [WHEEL], 'Steam')
+      await holdWear(40, 30, [
+        {
+          ...WHEEL,
+          x: 14,
+        },
+      ], 'Steam')
+
+      expect(made).toHaveLength(2)
+    })
+
+    it('should spread a big panel\'s painting over several frames, so entering a room never stalls the game', async () => {
+      enableDrawing()
+      const frames: FrameRequestCallback[] = []
+      vi.spyOn(window, 'requestAnimationFrame').mockImplementation((callback: FrameRequestCallback) => {
+        frames.push(callback)
+        return frames.length
+      })
+      let clock = 0
+      vi.spyOn(performance, 'now').mockImplementation(() => {
+        clock += 1
+        return clock
+      })
+      const {
+        holdWear,
+      } = await freshPaint()
+
+      let painted = false
+      const painting = holdWear(300, 120, [WHEEL], 'Big panel').then((hold) => {
+        painted = true
+        return hold
+      })
+      let framesGone = 0
+      for (let i = 0; i < 2000 && !painted; i++) {
+        for (let tick = 0; tick < 20; tick++) {
+          await Promise.resolve()
+        }
+        for (const frame of frames.splice(0)) {
+          frame(clock)
+          framesGone++
+        }
+      }
+      const hold = await painting
+
+      expect(framesGone).toBeGreaterThan(1)
+      expect(hold.layers).toBe([
+        'url("blob:panel/1") 0px 0px / 192px 120px no-repeat',
+        'url("blob:panel/2") 192px 0px / 108px 120px no-repeat',
+      ].join(', '))
+      hold.release()
+    })
+
+    it('should work the rubbed and worn paint out once per CSS pixel on a sharp screen, keeping the work a quarter as big', async () => {
+      const sizes: string[] = []
+      const context = drawingContext()
+      vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockImplementation(function (this: HTMLCanvasElement) {
+        sizes.push(`${this.width}x${this.height}`)
+        return context
+      })
+      vi.spyOn(HTMLCanvasElement.prototype, 'toBlob').mockImplementation((callback: BlobCallback) => {
+        callback(new Blob(['png']))
+      })
+      vi.spyOn(URL, 'createObjectURL').mockReturnValue('blob:panel/1')
+      vi.spyOn(window, 'devicePixelRatio', 'get').mockReturnValue(2)
+      const {
+        holdWear,
+      } = await freshPaint()
+
+      const hold = await holdWear(60, 40, [WHEEL], 'Sharp screen')
+
+      expect(sizes).toEqual([
+        '120x80',
+        '15x10',
+        '60x40',
+        '120x80',
+      ])
+      hold.release()
+    })
+
+    it('should cut a big panel\'s wear into pieces at most 192 CSS pixels a side, laid edge to edge, so making each never stalls a frame', async () => {
+      const made: string[] = []
+      vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(drawingContext())
+      vi.spyOn(HTMLCanvasElement.prototype, 'toBlob').mockImplementation(function (this: HTMLCanvasElement, callback: BlobCallback) {
+        made.push(`${this.width}x${this.height}`)
+        callback(new Blob(['png']))
+      })
+      let count = 0
+      vi.spyOn(URL, 'createObjectURL').mockImplementation(() => {
+        count++
+        return `blob:panel/${count}`
+      })
+      const {
+        holdWear,
+      } = await freshPaint()
+
+      const hold = await holdWear(500, 300, [WHEEL], 'Chart table')
+
+      expect(made).toEqual([
+        '192x192',
+        '192x192',
+        '116x192',
+        '192x108',
+        '192x108',
+        '116x108',
+      ])
+      expect(hold.layers).toBe([
+        'url("blob:panel/1") 0px 0px / 192px 192px no-repeat',
+        'url("blob:panel/2") 192px 0px / 192px 192px no-repeat',
+        'url("blob:panel/3") 384px 0px / 116px 192px no-repeat',
+        'url("blob:panel/4") 0px 192px / 192px 108px no-repeat',
+        'url("blob:panel/5") 192px 192px / 192px 108px no-repeat',
+        'url("blob:panel/6") 384px 192px / 116px 108px no-repeat',
+      ].join(', '))
+      hold.release()
+    })
+
+    it('should keep the pictures of panels left behind, freeing the oldest only past its limit and never one in use', async () => {
+      const {
+        made, freed,
+      } = enableDrawing()
+      const {
+        holdWear, WEAR_PICTURES_KEPT,
+      } = await freshPaint()
+
+      const kept = await holdWear(20, 20, [], 'Panel in use')
+      for (let i = 0; i < WEAR_PICTURES_KEPT + 2; i++) {
+        const hold = await holdWear(20, 20, [], `Panel ${i}`)
+        hold.release()
+      }
+      await new Promise((resolve) => setTimeout(resolve, 0))
+
+      expect(made).toHaveLength(WEAR_PICTURES_KEPT + 3)
+      expect(freed).toEqual([
+        'blob:panel/2',
+        'blob:panel/3',
+        'blob:panel/4',
+      ])
+      expect(kept.layers).toContain('blob:panel/1')
+      expect(freed).not.toContain('blob:panel/1')
+      kept.release()
+    })
+  })
+})

@@ -18,6 +18,11 @@
   --color-panel-shadow: rgba(66, 71, 75, 1); /* recesses, bevels, rivet shade */
   --color-panel-highlight: rgba(152, 158, 162, 1); /* top bevels */
 
+  /* The panels' paint worn by use and damp: steel showing through, rust weeping from rivets and chips, grime */
+  --color-bare-steel: rgba(168, 172, 172, 1);
+  --color-rust: rgba(122, 62, 30, 1);
+  --color-grime: rgba(38, 33, 27, 1);
+
   /* Instruments */
   --color-dial: rgba(232, 226, 206, 1); /* cream dial faces */
   --color-ink: rgba(30, 29, 26, 1); /* numerals, ticks and needles on dials */

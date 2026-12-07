@@ -436,6 +436,18 @@ Each entry: the idea, the date, why it was cut, and what was chosen instead. Gro
 - **Why cut:** nothing uses it yet; volumes tracked without a rule would be made-up numbers to keep in step.
 - **Instead:** cargo has a weight only, and the hold is capped by weight. Passed over: a volume per resource tracked as data only, and a hold that fills by volume or weight, whichever runs out first.
 
+### A breach's size shown by name ("Crack", "Leak", "Breach"), with the "Welded" gauge kept
+
+- **Date:** 2026-12-07
+- **Why cut:** passed over; three named steps say less than a gauge, and the fire plate already shows a hazard's size as a gauge that shrinks while it is dealt with.
+- **Instead:** a leak's plate shows its size on a "Size" gauge, larger the harder the hit, that shrinks to nothing as it is welded.
+
+### Fixed breach sizes for leaks no hit caused
+
+- **Date:** 2026-12-07
+- **Why cut:** passed over; going far below the depth limit would cost no more per leak than going just below it.
+- **Instead:** a mine always opens the largest breach, and a seam opened by depth is larger the farther below the limit the boat is.
+
 ## Sound
 
 ### Other takes of the game's sounds and of the new footsteps

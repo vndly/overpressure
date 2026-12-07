@@ -1,8 +1,19 @@
-- the harder the collision, the bigger the breach on the hull, so the longer it takes to weld and the faster the water enters
-- allow to set sonar to auto-mode
+NEW PROMPT:
+
+recently we added some cool effects to the panels (scratches, wear, etc). but the rooms background are still dull. they have the plates pattern but all the plates look the same. create an artifact with alternatives to apply similar effects to the background. the artifact we used for the panels is this one: https://claude.ai/artifact/HKv48mGmWQYrHWVLYtxdoR
+
+---
+
+NEW HULL MECHANIC:
+
+claude --resume 54297aeb-1d78-4e07-a485-363d2e83a192
+
+---
+
 - find reasons to enter in red night light (Emergency lighting) mode in the submarine. dim amber bulkhead lamps that come on below the battery warning mark, while the gauges still work, or with a manual switch that trades readability for power
 - if the reactor shuts down until someone restarts it by hand; this replaces the timer
-- when the oxygen level enters the red mark, the whole screen starts to blur (to simulate oxygen depravation for the players). the more it goes lower, the more it blurs. also, when oxygen is slow, they walk slow, they pump slower, they weld slower, etc
+- when the oxygen level enters the red mark, the whole screen starts to blur (to simulate oxygen depravation for the players) but still readeable. the lower it goes, the more it blurs. also, when oxygen is slow, they walk slow, they pump slower, they weld slower, etc
+- move the camera view to the navigation room. the mining room should be "blind"
 
 - rename "methane ice" to just "methane". find alternatives for other resources. can we convert all into fuel?
 - if you're holding the welder of extinguisher you move slower
@@ -13,18 +24,16 @@
 - in the mining room, allow to dump cargo to make the submarine lighter
 - the price per ton per resources should be higher in propotion to the number of players
 - what each element in the sonar represents? what is a mine?
+- allow to set sonar to auto-mode
 
 ---
 
 - create new maps
 - The player creating the game is the captain. It's the one that selects the missions, spends money, etc
 - how to make the rooms more balanced so there is the same amount of work to do in each of them
+- translate the game to spanish and french
 
-### Hull fatigue
-
-- Earlier wording: "time below the depth limit lowers the hull's maximum for the rest of the mission". Hull strength never heals today, so a lower maximum would do nothing
-- Now: time below the depth limit raises the depth limit for the rest of the mission; the red mark moves up the dial and the danger band up the chart
-- Variant: keep the lower maximum and pair it with a one-use repair stop on a hand-built map that restores strength only up to that ceiling
+---
 
 - If a mission is completed, the cargo can be sold. The money can be used to:
   - Increase size of cargo

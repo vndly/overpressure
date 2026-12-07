@@ -25,7 +25,7 @@ export function tokenColor(name: string): string {
  * understand reads as opaque black.
  * @param color The colour.
  */
-function colorChannels(color: string): [number, number, number, number] {
+export function colorChannels(color: string): [number, number, number, number] {
   const text = color.trim()
   const hex = /^#([0-9a-f]{3,4}|[0-9a-f]{6}|[0-9a-f]{8})$/i.exec(text)?.[1]
   if (hex !== undefined) {
