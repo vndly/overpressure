@@ -9,6 +9,26 @@
 - disable planel which breakers are tripped
 - add difficulty level when starting a match (for playtesting)
 - allow to set sonar to auto-mode
+- The player creating the game is the captain. It's the one that selects the missions, spends money, etc
 
 - metal sound while walking
 - artifact to test all sounds with alternatives
+
+- If a mission is completed, the cargo can be sold. The money can be used to:
+  - Increase size of cargo
+  - Improve hull to allow to go deeper
+  - Improve fuel tanks (to go longer)
+  - Improve batteries (max energy capacity)
+  - Improve sonar (uses less energy, higher range)
+  - Improve engine
+  - Improve oxygen pump
+  - Improve hydraulic pump
+  - Improve battery
+  - Improve tools (extinguisher, pump, welder)
+  - Increase fuel capacity
+  - Faster travel between rooms
+  - Use less energy in some systems
+  - Automation (a small pump in every room that slowly drains its water on its own, auto-oxygen)
+  - Better cooling
+  - Faster mining
+  - Buy an automatic crew member

@@ -81,24 +81,3 @@ Each panel of a powered system has its breaker lamp beside its name. A tripped b
 ## Depth
 
 - Below the depth limit the hull loses health every second, faster the deeper you go, with a warning (creaking, a red gauge) in the last 10% before the limit. Each second below the limit also has a chance to open a leak
-
-# Future
-
-- Add more complexity to the maps:
-  - Animals that patrol and can damage the submarine
-  - Currents that move the submarine away from its path
-- The player creating the game is the captain. It's the one that selects the missions, spends money, etc
-- If lost, the submarine can surface and get a GPS position to know where you are
-- The more tasks players are assigned to, the more money they get when selling the cargo
-- Multiplayer: each player is a crew member in their own room
-- If a mission is completed, the cargo can be sold. The money can be used to:
-  - Increase size of cargo
-  - Improve hull to allow to go deeper
-  - Improve fuel tanks (to go longer)
-  - Improve batteries (max energy capacity)
-  - Improve sonar (uses less energy)
-  - Faster travel between rooms
-  - Use less energy in some systems
-  - Automation (a small pump in every room that slowly drains its water on its own, auto-oxygen)
-  - Better cooling
-  - Faster mining

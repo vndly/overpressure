@@ -1,0 +1,4 @@
+- Add more complexity to the maps:
+  - Animals that patrol and can damage the submarine
+  - Currents that move the submarine away from its path
+- If lost, the submarine can surface and get a GPS position to know where you are
