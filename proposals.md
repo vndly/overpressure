@@ -2,17 +2,6 @@
 
 ## New rooms
 
-### 3. Radio room
-
-- **Where:** bow
-- **The job:** tune a dial through synthesised static until the signal locks; the bulletin prints on a ticker tape, so it works with the sound muted (the game's sounds are synthesised, with no voices). Only works shallow, with the antenna buoy reeled out. The buoy snags and tears if the pilot speeds up or dives before it is reeled in, linking radio and pilot
-- **The bulletins:** one per mission, a quote that holds until docking (for example "cobalt premium this trip", rather than "cobalt up this hour", which doesn't fit a ten-minute mission), strong enough that cobalt or manganese can rival gold, and set against an obvious other route so the player weighs payoff against fuel and risk. Broadcasts can also carry wreck bearings, fuel buoy positions and hazard warnings
-- **Why it earns a room:** gives a reason to change course mid-mission; pairs with the Future "surface for a GPS fix"
-- **Cost of the bow:** every walk to damage control gets longer, and bow collisions hit the foremost room
-- **Could be a panel instead:** in the control room, if bulletins stay its only job
-- **Solo vs crew:** a wider tuning window solo
-- **Pairs with:** wrecks (general idea 4), fuel buoy (general idea 9), winch bay (room 6), Future surfacing
-
 ### 6. Winch bay
 
 - **Where:** aft of mining

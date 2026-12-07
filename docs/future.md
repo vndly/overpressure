@@ -2,3 +2,4 @@
   - Animals that patrol and can damage the submarine
   - Currents that move the submarine away from its path
 - If lost, the submarine can surface and get a GPS position to know where you are
+- receive instructions by radio. they come and need to be decypher. the submarine receives a special signal and it has to surface in order to get the radio message
