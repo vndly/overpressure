@@ -132,6 +132,64 @@ describe('StationPanel', () => {
       wrapper.unmount()
     })
 
+    it('should repaint a resized panel once its size settles, not on every frame of a drag', async () => {
+      let made = 0
+      vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(drawingContext())
+      vi.spyOn(HTMLCanvasElement.prototype, 'toBlob').mockImplementation((callback: BlobCallback) => {
+        callback(new Blob(['png']))
+      })
+      vi.spyOn(URL, 'createObjectURL').mockImplementation(() => {
+        made++
+        return `blob:panel/${made}`
+      })
+      let width = 120
+      vi.spyOn(HTMLElement.prototype, 'offsetWidth', 'get').mockImplementation(() => width)
+      vi.spyOn(HTMLElement.prototype, 'offsetHeight', 'get').mockReturnValue(80)
+      const resized: ResizeObserverCallback[] = []
+      vi.stubGlobal('ResizeObserver', class {
+        /**
+         * Keeps the callback, to call it as the panel is resized.
+         * @param callback Called on every resize.
+         */
+        constructor(callback: ResizeObserverCallback) {
+          resized.push(callback)
+        }
+
+        /** Watches nothing: the test calls the callback itself */
+        observe(): void {}
+
+        /** Stops nothing */
+        disconnect(): void {}
+      })
+      const {
+        panel,
+      } = await freshModules()
+      const wrapper = mount(panel, {
+        props: {
+          title: 'Reactor',
+        },
+      })
+      await vi.waitFor(() => {
+        expect(wrapper.get('section').attributes('style') ?? '').toContain('120px 80px')
+      })
+      const madeBefore = made
+
+      for (let frame = 1; frame <= 10; frame++) {
+        width = 120 + frame * 4
+        for (const callback of resized) {
+          callback([], {} as ResizeObserver)
+        }
+        await new Promise((resolve) => setTimeout(resolve, 20))
+      }
+      await vi.waitFor(() => {
+        expect(wrapper.get('section').attributes('style') ?? '').toContain('160px 80px')
+      })
+
+      expect(made - madeBefore).toBe(1)
+      wrapper.unmount()
+      vi.unstubAllGlobals()
+    })
+
     it('should keep its flat paint where the browser cannot draw', async () => {
       vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(null)
       vi.spyOn(HTMLElement.prototype, 'offsetWidth', 'get').mockReturnValue(120)

@@ -117,6 +117,15 @@ function pixelRatio(): number {
 }
 
 /**
+ * The radius of the panels' rounded corners in CSS pixels, half a rem as the panel draws them, which is also how far
+ * in its rivets sit; it grows with the browser's font size.
+ */
+function panelCorner(): number {
+  const rem = Number.parseFloat(getComputedStyle(document.documentElement).fontSize)
+  return (Number.isFinite(rem) && rem > 0 ? rem : 16) / 2
+}
+
+/**
  * Reads the worn paint's colours from the tokens.
  */
 function palette(): Palette {
@@ -261,11 +270,13 @@ async function drawTexture(ratio: number): Promise<string | null> {
  */
 export async function holdWear(width: number, height: number, controls: ControlSpot[], name: string): Promise<WearHold> {
   const ratio = pixelRatio()
+  const corner = panelCorner()
   const key = [
     name,
     width,
     height,
     ratio,
+    corner,
     ...controls.map((spot) => [
       spot.kind,
       spot.x,
@@ -277,11 +288,11 @@ export async function holdWear(width: number, height: number, controls: ControlS
   let kept = wearPictures.get(key)
   if (kept === undefined) {
     kept = {
-      pieces: inTurn(() => drawWear(width, height, controls, name, ratio)),
+      pieces: inTurn(() => drawWear(width, height, controls, name, corner, ratio)),
       users: 0,
     }
   } else {
-    // Back to the end of the line: the most recently used are freed last
+    // Back to the end of the line: the most recently taken or shown are freed last
     wearPictures.delete(key)
   }
   wearPictures.set(key, kept)
@@ -299,6 +310,11 @@ export async function holdWear(width: number, height: number, controls: ControlS
       if (!released) {
         released = true
         held.users--
+        // Shown until now, so back to the end of the line: freed after the pictures shown less recently
+        if (wearPictures.get(key) === held) {
+          wearPictures.delete(key)
+          wearPictures.set(key, held)
+        }
         freeUnused()
       }
     },
@@ -336,14 +352,14 @@ function freePieces(pieces: Piece[] | null): void {
 }
 
 /**
- * Cuts a painted wear canvas into pieces at most PIECE_SIZE CSS pixels a side and turns each into a picture, a frame
- * apart when need be: turning the whole canvas into one picture at once would stall the game.
- * @param canvas The painted canvas.
+ * Paints a panel's wear a piece at a time, each at most PIECE_SIZE CSS pixels a side, and turns each into a picture,
+ * a frame apart when need be: painting the whole panel and turning it into one picture at once stalls the game.
  * @param width The panel's width, in CSS pixels.
  * @param height Its height.
  * @param ratio Device pixels per CSS pixel.
+ * @param paint Paints the panel's wear, in CSS pixels, onto a piece's canvas moved so it shows its own part.
  */
-async function piecesOf(canvas: HTMLCanvasElement, width: number, height: number, ratio: number): Promise<Piece[] | null> {
+async function piecesOf(width: number, height: number, ratio: number, paint: (ctx: CanvasRenderingContext2D) => void): Promise<Piece[] | null> {
   const pieces: Piece[] = []
   for (let y = 0; y < height; y += PIECE_SIZE) {
     for (let x = 0; x < width; x += PIECE_SIZE) {
@@ -355,7 +371,8 @@ async function piecesOf(canvas: HTMLCanvasElement, width: number, height: number
         freePieces(pieces)
         return null
       }
-      piece.ctx.drawImage(canvas, -Math.round(x * ratio), -Math.round(y * ratio))
+      piece.ctx.setTransform(ratio, 0, 0, ratio, -x * ratio, -y * ratio)
+      paint(piece.ctx)
       const url = await pictureOf(piece.canvas)
       if (url === null) {
         freePieces(pieces)
@@ -380,61 +397,68 @@ async function piecesOf(canvas: HTMLCanvasElement, width: number, height: number
  * @param height Its height.
  * @param controls Where its controls are.
  * @param name Names the panel.
+ * @param corner The radius of the panel's rounded corners, in CSS pixels.
  * @param ratio Device pixels per CSS pixel.
  */
-async function drawWear(width: number, height: number, controls: ControlSpot[], name: string, ratio: number): Promise<Piece[] | null> {
-  const surface = blankCanvas(width * ratio, height * ratio)
-  if (surface === null) {
+async function drawWear(
+  width: number,
+  height: number,
+  controls: ControlSpot[],
+  name: string,
+  corner: number,
+  ratio: number,
+): Promise<Piece[] | null> {
+  const wear = panelWear(width, height, controls, name, corner)
+  const colors = palette()
+  const grime = await grimeOf(wear, width, height, colors)
+  const surface = await surfaceOf(wear, controls, width, height, ratio, colors)
+  if (grime === null || surface === null) {
     return null
   }
-  const {
-    canvas, ctx,
-  } = surface
-  const wear = panelWear(width, height, controls, name)
-  const colors = palette()
-  await drawGrime(ctx, wear, width, height, ratio, colors)
-  await drawSurface(ctx, wear, controls, width, height, ratio, colors)
-  await breathe()
-  ctx.setTransform(ratio, 0, 0, ratio, 0, 0)
-  for (const bloom of wear.blooms) {
-    const glow = ctx.createRadialGradient(bloom.x, bloom.y, 1, bloom.x, bloom.y, bloom.radius)
-    glow.addColorStop(0, colorWithAlpha(colors.rust, bloom.alpha))
-    glow.addColorStop(1, colorWithAlpha(colors.rust, 0))
-    ctx.fillStyle = glow
-    ctx.fillRect(bloom.x - bloom.radius, bloom.y - bloom.radius, bloom.radius * 2, bloom.radius * 2)
+  const tones: Record<Streak['tone'], string> = {
+    rust: colors.rust,
+    washed: colors.light,
+    stain: colors.grime,
   }
-  for (const streak of wear.streaks) {
-    const tones: Record<Streak['tone'], string> = {
-      rust: colors.rust,
-      washed: colors.light,
-      stain: colors.grime,
+  return await piecesOf(width, height, ratio, (ctx) => {
+    // Both worked out coarser than the picture, so smoothed as they are laid on
+    ctx.imageSmoothingEnabled = true
+    ctx.imageSmoothingQuality = 'low'
+    ctx.drawImage(grime, 0, 0, grime.width * GRIME_STEP, grime.height * GRIME_STEP)
+    ctx.drawImage(surface, 0, 0, width, height)
+    for (const bloom of wear.blooms) {
+      const glow = ctx.createRadialGradient(bloom.x, bloom.y, 1, bloom.x, bloom.y, bloom.radius)
+      glow.addColorStop(0, colorWithAlpha(colors.rust, bloom.alpha))
+      glow.addColorStop(1, colorWithAlpha(colors.rust, 0))
+      ctx.fillStyle = glow
+      ctx.fillRect(bloom.x - bloom.radius, bloom.y - bloom.radius, bloom.radius * 2, bloom.radius * 2)
     }
-    drawStreak(ctx, streak, tones[streak.tone])
-  }
-  for (const chip of wear.chips) {
-    drawChip(ctx, chip, colors)
-  }
-  for (const scratch of wear.scratches) {
-    drawScratch(ctx, scratch, colors)
-  }
-  return await piecesOf(canvas, width, height, ratio)
+    for (const streak of wear.streaks) {
+      drawStreak(ctx, streak, tones[streak.tone])
+    }
+    for (const chip of wear.chips) {
+      drawChip(ctx, chip, colors)
+    }
+    for (const scratch of wear.scratches) {
+      drawScratch(ctx, scratch, colors)
+    }
+  })
 }
 
 /**
- * Paints the grime, worked out coarse and smoothed as it is laid on the panel.
- * @param ctx The panel's wear canvas.
+ * Works the grime out coarse, one point every GRIME_STEP CSS pixels, as a small canvas to be smoothed over the panel;
+ * null where the browser can't paint.
  * @param wear The panel's wear.
  * @param width The panel's width, in CSS pixels.
  * @param height Its height.
- * @param ratio Device pixels per CSS pixel.
  * @param colors The worn paint's colours.
  */
-async function drawGrime(ctx: CanvasRenderingContext2D, wear: PanelWear, width: number, height: number, ratio: number, colors: Palette): Promise<void> {
+async function grimeOf(wear: PanelWear, width: number, height: number, colors: Palette): Promise<HTMLCanvasElement | null> {
   const across = Math.ceil(width / GRIME_STEP)
   const down = Math.ceil(height / GRIME_STEP)
   const coarse = blankCanvas(across, down)
   if (coarse === null) {
-    return
+    return null
   }
   const [
     red,
@@ -453,17 +477,13 @@ async function drawGrime(ctx: CanvasRenderingContext2D, wear: PanelWear, width: 
     }
   }
   coarse.ctx.putImageData(image, 0, 0)
-  await breathe()
-  ctx.imageSmoothingEnabled = true
-  ctx.imageSmoothingQuality = 'high'
-  ctx.drawImage(coarse.canvas, 0, 0, across * GRIME_STEP * ratio, down * GRIME_STEP * ratio)
+  return coarse.canvas
 }
 
 /**
- * Paints the paint rubbed smooth and thin round the controls, and worn through to the steel there and along the
- * edges, worked out point by point only where the paint may be worn, at most once per CSS pixel, and smoothed as it
- * is laid on the panel.
- * @param ctx The panel's wear canvas.
+ * Works out the paint rubbed smooth and thin round the controls, and worn through to the steel there and along the
+ * edges, point by point only where the paint may be worn, at most once per CSS pixel, as a canvas to be smoothed over
+ * the panel; null where the browser can't paint.
  * @param wear The panel's wear.
  * @param controls Where the panel's controls are.
  * @param width The panel's width, in CSS pixels.
@@ -471,21 +491,20 @@ async function drawGrime(ctx: CanvasRenderingContext2D, wear: PanelWear, width: 
  * @param ratio Device pixels per CSS pixel.
  * @param colors The worn paint's colours.
  */
-async function drawSurface(
-  ctx: CanvasRenderingContext2D,
+async function surfaceOf(
   wear: PanelWear,
   controls: ControlSpot[],
   width: number,
   height: number,
   ratio: number,
   colors: Palette,
-): Promise<void> {
+): Promise<HTMLCanvasElement | null> {
   const fineness = Math.min(ratio, SURFACE_PIXELS_PER_CSS_PIXEL)
   const pixelWidth = Math.max(1, Math.round(width * fineness))
   const pixelHeight = Math.max(1, Math.round(height * fineness))
   const layer = blankCanvas(pixelWidth, pixelHeight)
   if (layer === null) {
-    return
+    return null
   }
   // Laid in this order, each over the ones before
   const layers = [
@@ -509,10 +528,7 @@ async function drawSurface(
     }
   }
   layer.ctx.putImageData(image, 0, 0)
-  await breathe()
-  ctx.imageSmoothingEnabled = true
-  ctx.imageSmoothingQuality = 'high'
-  ctx.drawImage(layer.canvas, 0, 0, pixelWidth * ratio / fineness, pixelHeight * ratio / fineness)
+  return layer.canvas
 }
 
 /**

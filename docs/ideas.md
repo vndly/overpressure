@@ -1,9 +1,3 @@
-NEW PROMPT:
-
-recently we added some cool effects to the panels (scratches, wear, etc). but the rooms background are still dull. they have the plates pattern but all the plates look the same. create an artifact with alternatives to apply similar effects to the background. the artifact we used for the panels is this one: https://claude.ai/artifact/HKv48mGmWQYrHWVLYtxdoR
-
----
-
 NEW HULL MECHANIC:
 
 claude --resume 54297aeb-1d78-4e07-a485-363d2e83a192

@@ -216,6 +216,22 @@ describe('panel_paint', () => {
       resized.release()
     })
 
+    it('should draw again when the root font size changes, as the panel\'s corners and rivets move with it', async () => {
+      const {
+        made,
+      } = enableDrawing()
+      const {
+        holdWear,
+      } = await freshPaint()
+
+      await holdWear(40, 30, [WHEEL], 'Fuel')
+      document.documentElement.style.fontSize = '20px'
+      await holdWear(40, 30, [WHEEL], 'Fuel')
+      document.documentElement.style.removeProperty('font-size')
+
+      expect(made).toHaveLength(2)
+    })
+
     it('should draw again when the panel\'s controls have moved', async () => {
       const {
         made,
@@ -295,7 +311,6 @@ describe('panel_paint', () => {
       const hold = await holdWear(60, 40, [WHEEL], 'Sharp screen')
 
       expect(sizes).toEqual([
-        '120x80',
         '15x10',
         '60x40',
         '120x80',
@@ -338,6 +353,27 @@ describe('panel_paint', () => {
         'url("blob:panel/6") 384px 192px / 116px 108px no-repeat',
       ].join(', '))
       hold.release()
+    })
+
+    it('should free last the picture a panel showed until just now, however long ago it was painted', async () => {
+      const {
+        freed,
+      } = enableDrawing()
+      const {
+        holdWear, WEAR_PICTURES_KEPT,
+      } = await freshPaint()
+
+      const shownLongest = await holdWear(20, 20, [], 'Shown longest')
+      for (let i = 0; i < WEAR_PICTURES_KEPT - 1; i++) {
+        const hold = await holdWear(20, 20, [], `Panel ${i}`)
+        hold.release()
+      }
+      shownLongest.release()
+      const oneMore = await holdWear(20, 20, [], 'One more')
+      oneMore.release()
+      await new Promise((resolve) => setTimeout(resolve, 0))
+
+      expect(freed).toEqual(['blob:panel/2'])
     })
 
     it('should keep the pictures of panels left behind, freeing the oldest only past its limit and never one in use', async () => {

@@ -3,6 +3,7 @@ import {panelWear, wornSpans, wrinkleTile, wrinkleTileSteps, type ControlSpot, t
 
 const WIDTH = 600 // a panel's size, as the engine room's lays out on a desktop
 const HEIGHT = 260
+const CORNER = 8 // the panel's corner radius, half a rem at the browser's usual 16 px
 
 const WHEEL: ControlSpot = {
   kind: 'wheel',
@@ -75,7 +76,7 @@ function wornPanels(): PanelWear[] {
   return NAMES.map((name) => panelWear(WIDTH, HEIGHT, [
     WHEEL,
     LEVER,
-  ], name))
+  ], name, CORNER))
 }
 
 describe('panel_wear', () => {
@@ -178,8 +179,8 @@ describe('panel_wear', () => {
 
   describe('panelWear', () => {
     it('should wear the same panel the same way every time', () => {
-      const first = panelWear(WIDTH, HEIGHT, [WHEEL], 'Reactor')
-      const second = panelWear(WIDTH, HEIGHT, [WHEEL], 'Reactor')
+      const first = panelWear(WIDTH, HEIGHT, [WHEEL], 'Reactor', CORNER)
+      const second = panelWear(WIDTH, HEIGHT, [WHEEL], 'Reactor', CORNER)
 
       expect(second.chips).toEqual(first.chips)
       expect(second.scratches).toEqual(first.scratches)
@@ -188,8 +189,8 @@ describe('panel_wear', () => {
     })
 
     it('should wear each panel its own way', () => {
-      const reactor = panelWear(WIDTH, HEIGHT, [WHEEL], 'Reactor')
-      const steam = panelWear(WIDTH, HEIGHT, [WHEEL], 'Steam')
+      const reactor = panelWear(WIDTH, HEIGHT, [WHEEL], 'Reactor', CORNER)
+      const steam = panelWear(WIDTH, HEIGHT, [WHEEL], 'Steam', CORNER)
 
       expect(steam.chips).not.toEqual(reactor.chips)
     })
@@ -220,7 +221,7 @@ describe('panel_wear', () => {
     })
 
     it('should run every streak downwards, with rust weeping from the rivets', () => {
-      const wear = panelWear(WIDTH, HEIGHT, [WHEEL], 'Reactor')
+      const wear = panelWear(WIDTH, HEIGHT, [WHEEL], 'Reactor', CORNER)
 
       expect(wear.streaks.length).toBeGreaterThan(0)
       expect(wear.streaks.every((streak) => streak.length > 0)).toBe(true)
@@ -247,8 +248,34 @@ describe('panel_wear', () => {
       ])
     })
 
+    it('should weep rust from the rivets wherever they sit, half a rem in, at a bigger font size too', () => {
+      const wear = panelWear(WIDTH, HEIGHT, [WHEEL], 'Reactor', 10)
+
+      expect(wear.blooms.map((bloom) => [
+        bloom.x,
+        bloom.y,
+      ])).toEqual([
+        [
+          10,
+          10,
+        ],
+        [
+          WIDTH - 10,
+          10,
+        ],
+        [
+          10,
+          HEIGHT - 10,
+        ],
+        [
+          WIDTH - 10,
+          HEIGHT - 10,
+        ],
+      ])
+    })
+
     it('should scratch round a wheel as it turns: every arc centred on the wheel', () => {
-      const wear = panelWear(WIDTH, HEIGHT, [WHEEL], 'Reactor')
+      const wear = panelWear(WIDTH, HEIGHT, [WHEEL], 'Reactor', CORNER)
       const arcs = wear.scratches.filter((scratch) => scratch.shape === 'arc')
 
       expect(arcs.length).toBeGreaterThan(0)
@@ -263,7 +290,7 @@ describe('panel_wear', () => {
       let byLever = 0
       let upAndDown = 0
       for (const name of NAMES) {
-        const wear = panelWear(WIDTH, HEIGHT, [LEVER], name)
+        const wear = panelWear(WIDTH, HEIGHT, [LEVER], name, CORNER)
         for (const scratch of wear.scratches) {
           if (scratch.shape === 'curve' && distanceToControl(scratch.x1, scratch.y1, LEVER) < 12) {
             byLever++
@@ -310,7 +337,7 @@ describe('panel_wear', () => {
     })
 
     it('should rub the paint thin round a control and leave it whole far from any', () => {
-      const wear = panelWear(WIDTH, HEIGHT, [WHEEL], 'Reactor')
+      const wear = panelWear(WIDTH, HEIGHT, [WHEEL], 'Reactor', CORNER)
 
       expect(wear.surfaceAt(WHEEL.x + WHEEL.width + 4, WHEEL.y + WHEEL.height / 2).rub).toBeGreaterThan(0.1)
       expect(wear.surfaceAt(520, 130)).toEqual({
@@ -337,7 +364,7 @@ describe('panel_wear', () => {
     })
 
     it('should leave a panel with no size untouched', () => {
-      const wear = panelWear(0, 0, [WHEEL], 'Reactor')
+      const wear = panelWear(0, 0, [WHEEL], 'Reactor', CORNER)
 
       expect(wear.chips).toEqual([])
       expect(wear.scratches).toEqual([])

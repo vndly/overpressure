@@ -17,12 +17,14 @@ defineSlots<{
 }>()
 
 const SMALLEST_WORN = 8 // CSS pixels: a panel narrower or shorter than this, not yet laid out, keeps its flat paint
+const SETTLE_MS = 200 // a resized panel is repainted once it has kept its size this long, not on every frame of a drag
 
 const panel = ref<HTMLElement | null>(null)
 const finish = ref<Record<string, string>>({}) // the worn paint's pictures, as the custom properties its background reads
 let hold: WearHold | null = null // the wear picture it shows
-let resizes: ResizeObserver | null = null // repaints the wear when the panel changes size
+let resizes: ResizeObserver | null = null // repaints the wear once the panel has changed size
 let frame = 0 // the frame the next painting waits for
+let settling = 0 // the wait for a resized panel to keep its size
 let painting = 0 // counts paintings, so one overtaken by a newer one, or by the panel going, is dropped
 
 /**
@@ -68,10 +70,19 @@ function schedulePaint(): void {
   })
 }
 
+/**
+ * Paints once the panel has kept its new size a moment: each painting takes several frames, so painting every size
+ * a window drag passes through would pile the work up.
+ */
+function paintWhenSettled(): void {
+  window.clearTimeout(settling)
+  settling = window.setTimeout(schedulePaint, SETTLE_MS)
+}
+
 onMounted(() => {
   schedulePaint()
   if (typeof ResizeObserver !== 'undefined' && panel.value !== null) {
-    resizes = new ResizeObserver(schedulePaint)
+    resizes = new ResizeObserver(paintWhenSettled)
     resizes.observe(panel.value)
   }
 })
@@ -79,6 +90,7 @@ onMounted(() => {
 onBeforeUnmount(() => {
   painting++
   cancelAnimationFrame(frame)
+  window.clearTimeout(settling)
   resizes?.disconnect()
   hold?.release()
   hold = null

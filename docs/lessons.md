@@ -135,6 +135,24 @@ Each entry: the rule, then one line on what broke and one on what now guards it,
 - **Guard:** `tests/components/displays/sonar_scope.test.ts`, "should draw nothing while it has no size, and draw again once it has one".
 - **Seen:** 2026-12-06
 
+#### Spread canvas work done while the game runs over frames, skip work a newer request overtakes, and time it in the browser at a 2× pixel density
+
+- **Bug:** the panels' worn paint was worked out pixel by pixel in one go as a room opened, then turned into one big picture: entering the control room stalled the game for about half a second at 1× and over a second at 2×. A canvas draws lazily, so everything drawn on a big one was paid for at once when it was turned into a picture (`toBlob`), 36–80 ms. Caught in the browser before it shipped. Then review found that a window drag queued a full painting for every size it passed through, so the right one came seconds late.
+- **Guard:** `src/components/rooms/panel_paint.ts` waits for the next frame whenever painting has used 8 ms of it, works out only the stretches near an edge or a control, the soft wear once per CSS pixel, and paints and pictures each piece of at most 192 CSS pixels on its own canvas; `src/components/rooms/station_panel.vue` repaints a resized panel once its size has held for 200 ms. Tests: `tests/components/rooms/panel_paint.test.ts`, "should spread a big panel's painting over several frames…", "…once per CSS pixel on a sharp screen…" and "should cut a big panel's wear into pieces…"; `tests/components/rooms/panel_wear.test.ts`, "wornSpans"; `tests/components/rooms/station_panel.test.ts`, "should repaint a resized panel once its size settles…"; checked in the browser at 2×: no painting step over 12 ms.
+- **Seen:** 2026-12-07
+
+#### A cache that frees the least recently used counts letting go as use
+
+- **Bug:** the panels' wear pictures were reordered only when taken, so a picture shown until a room was left was freed before pictures painted later but long out of sight, and walking back repainted it; caught by review.
+- **Guard:** `release` in `src/components/rooms/panel_paint.ts` moves the picture to the end of the line; `tests/components/rooms/panel_paint.test.ts`, "should free last the picture a panel showed until just now…".
+- **Seen:** 2026-12-07
+
+#### Line a drawing up with CSS in the CSS's own unit: a rem is not always 16 px
+
+- **Bug:** the panels' wear put the rust blooms and the corner wear 8 px in, while the panel draws its rivets and corners at 0.5rem, so a larger browser font size moved the rivets off their rust; caught by review.
+- **Guard:** the wear takes the panel's corner as half the root font size (`src/components/rooms/panel_paint.ts`); `tests/components/rooms/panel_wear.test.ts`, "should weep rust from the rivets wherever they sit…"; `tests/components/rooms/panel_paint.test.ts`, "should draw again when the root font size changes…".
+- **Seen:** 2026-12-07
+
 ### Audio
 
 #### Make a level fed by repeated input die away over the time between inputs, so it doesn't depend on how often they come

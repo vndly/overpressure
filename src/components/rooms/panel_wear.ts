@@ -20,8 +20,6 @@ const FINISH = {
 
 export const TEXTURE_TILE_SIZE = 256 // the wrinkle tile's size on the page, in CSS pixels
 const PATTERN = 1 // which wear of many; the same for every panel, each panel's name sets its own
-const CORNER_RADIUS = 8 // the panel's 0.5rem corners
-const RIVET_INSET = 8 // a rivet's centre from the panel's sides, as the panel draws it
 const EDGE_REACH = 26 // the furthest in from an edge the paint is worn
 const RUB_REACH = 30 // the furthest from a control the paint is rubbed thin
 const TILE_ROWS_A_STEP = 4 // rows of the wrinkle tile worked out between pauses: few, as the first run is slow
@@ -257,8 +255,9 @@ export function* wrinkleTileSteps(pixels: number): Generator<undefined, Float32A
  * @param y Down.
  * @param width The panel's width.
  * @param height Its height.
+ * @param corner The radius of the panel's rounded corners.
  */
-function edgeAt(x: number, y: number, width: number, height: number): {distance: number,
+function edgeAt(x: number, y: number, width: number, height: number, corner: number): {distance: number,
   wear: number} {
   const across = Math.min(x, width - x)
   const down = Math.min(y, height - y)
@@ -267,12 +266,12 @@ function edgeAt(x: number, y: number, width: number, height: number): {distance:
   if (down < across) {
     wear = height - y < y ? 1.35 : 0.7
   }
-  if (across < CORNER_RADIUS * 3 && down < CORNER_RADIUS * 3) {
+  if (across < corner * 3 && down < corner * 3) {
     wear = 1.5
   }
-  if (across < CORNER_RADIUS && down < CORNER_RADIUS) {
+  if (across < corner && down < corner) {
     return {
-      distance: CORNER_RADIUS - Math.hypot(CORNER_RADIUS - across, CORNER_RADIUS - down),
+      distance: corner - Math.hypot(corner - across, corner - down),
       wear: wear,
     }
   }
@@ -355,8 +354,10 @@ export function wornSpans(y: number, width: number, height: number, controls: Co
  * @param height Its height.
  * @param controls Where its controls are.
  * @param name Names the panel, so each panel wears its own way, and the same way every time.
+ * @param corner The radius of the panel's rounded corners, in CSS pixels, which is also how far its rivets sit in
+ * from its sides: half a rem.
  */
-export function panelWear(width: number, height: number, controls: ControlSpot[], name: string): PanelWear {
+export function panelWear(width: number, height: number, controls: ControlSpot[], name: string, corner: number): PanelWear {
   const random = new Random(seedOf(`${name}-${PATTERN}`))
   const noiseRandom = new Random(seedOf(`${name}-${PATTERN}-noise`))
   const noise = latticeNoise(97, 89, noiseRandom)
@@ -418,7 +419,7 @@ export function panelWear(width: number, height: number, controls: ControlSpot[]
     }
 
     // Paint worn off the edges: first thinned, then through to the steel, in patches
-    const edge = edgeAt(x, y, width, height)
+    const edge = edgeAt(x, y, width, height, corner)
     if (edge.distance < EDGE_REACH) {
       const hug = Math.exp(-edge.distance / (2.5 + 6 * FINISH.edges))
       const patchy = Math.min(1, Math.max(0, (fbm(x, y, 0.11) - 0.5) * 2.2 + 0.5))
@@ -444,7 +445,7 @@ export function panelWear(width: number, height: number, controls: ControlSpot[]
   const grimeAt = (x: number, y: number): number => {
     const {
       distance,
-    } = edgeAt(x, y, width, height)
+    } = edgeAt(x, y, width, height, corner)
     const low = (y / height) ** 1.7
     const cloud = fbm(x, y, 0.018)
     const smear = fbm(x, y * 0.25, 0.06)
@@ -471,7 +472,7 @@ export function panelWear(width: number, height: number, controls: ControlSpot[]
   }
 
   return {
-    ...rustAndWater(width, height, random),
+    ...rustAndWater(width, height, corner, random),
     chips: chipsOf(width, height, reaches, random),
     scratches: scratchesOf(width, height, reaches, random),
     surfaceAt: surfaceAt,
@@ -484,28 +485,29 @@ export function panelWear(width: number, height: number, controls: ControlSpot[]
  * where they washed the grime away, darker where they stained it.
  * @param width The panel's width.
  * @param height Its height.
+ * @param inset How far the rivets' centres sit in from the panel's sides.
  * @param random Where the wear comes from.
  */
-function rustAndWater(width: number, height: number, random: Random): {streaks: Streak[],
+function rustAndWater(width: number, height: number, inset: number, random: Random): {streaks: Streak[],
   blooms: Bloom[]} {
   const blooms: Bloom[] = []
   const streaks: Streak[] = []
   const rivets: [number, number][] = [
     [
-      RIVET_INSET,
-      RIVET_INSET,
+      inset,
+      inset,
     ],
     [
-      width - RIVET_INSET,
-      RIVET_INSET,
+      width - inset,
+      inset,
     ],
     [
-      RIVET_INSET,
-      height - RIVET_INSET,
+      inset,
+      height - inset,
     ],
     [
-      width - RIVET_INSET,
-      height - RIVET_INSET,
+      width - inset,
+      height - inset,
     ],
   ]
   for (const [
