@@ -2,18 +2,6 @@
 
 ## New rooms
 
-### 2. Cargo hold
-
-- **Where:** aft of mining
-- **The job:** a chiller switch draws power all the time; with it off, methane ice slowly turns to gas: cargo is lost and fire risk in the hold rises. A frost lamp on the chiller fades as the hold warms (a status readout, not a how-to). A jettison lever dumps one kind of cargo, chosen on a rotary bin selector (methane ice, manganese, cobalt, gold), under a hinged guard lifted first so nothing goes overboard by accident
-- **Mining's panel:** the mining room keeps a compact load dial; the manifest, chiller and jettison move aft
-- **Not the rejected second heat gauge:** the chiller is an on/off choice that costs power, not a gauge someone brings down
-- **Why it earns a room:** makes the methane "insurance" cost something; jettison is a real money-vs-survival choice
-- **Open question:** methane ice is already the weakest cargo (15 for 3 t against gold's 300 for 12 t) and scarce (5 deposits on Kestrel trench); the chiller weakens it further. Its payoff may need raising, or a second use (charges, room 4)
-- **Could be a panel instead:** in the mining room, beside its cargo panel
-- **Solo vs crew:** ice turns to gas slower solo
-- **Pairs with:** methane ice, charges (room 4), ballast (room 1)
-
 ### 3. Radio room
 
 - **Where:** bow
