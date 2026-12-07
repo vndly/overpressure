@@ -7,6 +7,7 @@ import ExtinguisherDrawing from '@/components/rooms/extinguisher_drawing.vue'
 import PumpDrawing from '@/components/rooms/pump_drawing.vue'
 import WelderDrawing from '@/components/rooms/welder_drawing.vue'
 import {ROOM_NAMES, ROOM_SHORT_NAMES, ROOMS_BOW_TO_STERN, TOOL_NAMES, type RoomId, type ToolId} from '@/game/catalog'
+import {CrewMember} from '@/game/crew_member'
 import type {Mission} from '@/game/mission'
 
 const props = defineProps<{
@@ -26,7 +27,6 @@ type FigurePose = 'stand' | 'stride' | 'pass'
 
 const devTools = import.meta.env.DEV // whether the strip offers the dev drawer: only on the dev server
 const stillFigure = prefersReducedMotion() // with less motion asked for, the figure glides without striding
-const STEPS_PER_SECOND = 7 // how often the walking figure changes step
 
 /** The figure's limbs in each pose, facing the stern (right), in a 12 × 18 box */
 const FIGURE_LIMBS: Record<FigurePose, string[]> = {
@@ -69,7 +69,7 @@ const figurePose = computed<FigurePose>(() => {
   if (!props.mission.crew.walking || stillFigure) {
     return 'stand'
   }
-  return Math.floor(props.mission.time * STEPS_PER_SECOND) % 2 === 0 ? 'stride' : 'pass'
+  return Math.floor(props.mission.time * CrewMember.STEPS_PER_SECOND) % 2 === 0 ? 'stride' : 'pass'
 })
 
 /** Whether the figure faces the bow (left): only while walking towards it */

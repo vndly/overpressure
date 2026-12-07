@@ -1,5 +1,3 @@
-- instead of tilting to dive, just use ballast control. so the heading gauge disapperas. and if the player. rename "pitch" to something else. so if the player rises or dives, the submarine just moves vertically up and down respectively (without having to move forwar/backwards). if the submarine has a leak and water is entering, it should affect the submarine and it should react as it's diving.
-- if the submarine is filling its ballast to dive or there is a leak (in both cases, water is entering the submarine), it should become heavier (we should track how heavy is the submarine, also taking into acocunt filling/emptying the cargo, spending fuel, etc), and the havier it is, the harder is to move. and the lighter it is, the easier is to move
 - how to make the rooms more balanced so there is the same amount of work to do in each of them
 - how to perform long tax during the night and keep the context low
 - if the oxygen is low people walk slower any other ideas
@@ -20,6 +18,7 @@
 - create new maps
 - if the reactor shuts down until someone restarts it by hand; this replaces the timer
 - the price per ton per resources should be higher in propotion to the number of players
+- when the oxygen level enters the red mark, the whole screen starts to blur (to simulate oxygen depravation for the players). the more it goes lower, the more it blurs.
 
 - If a mission is completed, the cargo can be sold. The money can be used to:
   - Increase size of cargo

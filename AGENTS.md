@@ -12,7 +12,7 @@ src/
   audio/                          every sound, synthesised with the Web Audio API
     sound_board.ts                plays them all: each mission event, the held job's loop while it gets done, and the controls' feel under the hand
     sound_loop.ts                 a looping sound that fades in, follows a level and fades out
-    samples.ts                    the ready-made stretches some loops play: an arc's crackle, bubbles, pump strokes
+    samples.ts                    the ready-made stretches some sounds play: an arc's crackle, bubbles, stone crunching under the arm
     sound_board_key.ts            the key the game screen hands its sound board down with, so the lever, crank wheel and wire puzzle play their own feel
   settings/player_name.ts         the player's name (at most 20 characters), kept in the browser's storage
   game/                           the simulation, free of Vue: Mission ties the systems together and steps at a fixed rate

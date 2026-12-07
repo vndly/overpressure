@@ -8,6 +8,7 @@ import {ROOMS_BOW_TO_STERN, type RoomId, type ToolId} from '@/game/catalog'
  * A walk can be redirected halfway.
  */
 export class CrewMember {
+  static readonly STEPS_PER_SECOND = 7 // how often the walking figure changes step; a foot lands on every other change, as it strides
   position: number // where along the boat they are: the index of a room from the bow, fractional while walking
   destination: RoomId // the room they are in or walking to
   tools: ToolId[] = [] // tools in hand

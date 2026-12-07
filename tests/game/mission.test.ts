@@ -129,6 +129,34 @@ describe('Mission', () => {
         },
       ])
     })
+
+    it('should land a foot on each stride of the walking figure, left and right in turn, and none standing', () => {
+      const mission = testMission()
+      const footsteps = () => mission.takeEvents().filter((event) => event.kind === 'footstep')
+
+      // Five rooms at 0.6 s each: a foot as the walk sets off on a stride (the figure strides when the mission clock,
+      // counted in sevenths of a second, is even), then one every 2/7 s until the arrival 3 s later
+      mission.walkTo('damage')
+      run(mission, 3.5)
+      const landed = footsteps()
+      expect(landed).toHaveLength(11)
+      expect(landed.map((event) => event.kind === 'footstep' ? event.foot : null)).toEqual([
+        'left',
+        'right',
+        'left',
+        'right',
+        'left',
+        'right',
+        'left',
+        'right',
+        'left',
+        'right',
+        'left',
+      ])
+
+      run(mission, 2)
+      expect(footsteps()).toEqual([])
+    })
   })
 
   describe('takeTool', () => {

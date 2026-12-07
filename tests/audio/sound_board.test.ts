@@ -77,6 +77,14 @@ const EVENTS: MissionEvent[] = [
     pressure: 60,
   },
   {
+    kind: 'footstep',
+    foot: 'left',
+  },
+  {
+    kind: 'footstep',
+    foot: 'right',
+  },
+  {
     kind: 'arrived',
     room: 'engine',
   },
@@ -134,7 +142,9 @@ function fakeNode(kind: string) {
   return {
     type: '',
     buffer: null,
+    curve: null,
     loop: false,
+    playbackRate: fakeParam(),
     frequency: fakeParam(),
     gain: fakeParam(),
     Q: fakeParam(),
@@ -191,6 +201,20 @@ class FakeAudioContext {
    */
   createBiquadFilter() {
     return fakeNode('filter')
+  }
+
+  /**
+   * A reverb, which the board uses for the steel room's echo.
+   */
+  createConvolver() {
+    return fakeNode('echo')
+  }
+
+  /**
+   * A saturator.
+   */
+  createWaveShaper() {
+    return fakeNode('shaper')
   }
 
   /**
@@ -541,14 +565,16 @@ describe('SoundBoard', () => {
       expect(audioLog.started).toEqual([])
 
       sound.creak('near')
+      const oneCreak = [...audioLog.started]
+      expect(oneCreak.length).toBeGreaterThan(0)
       sound.creak('near')
-      expect(audioLog.started).toEqual(['oscillator'])
+      expect(audioLog.started).toEqual(oneCreak)
 
       latestContext().currentTime = 10
       sound.creak('below')
       expect(audioLog.started).toEqual([
-        'oscillator',
-        'oscillator',
+        ...oneCreak,
+        ...oneCreak,
       ])
     })
   })

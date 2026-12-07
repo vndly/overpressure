@@ -1,7 +1,7 @@
 /**
  * The game's sounds, synthesised with the Web Audio API so the prototype needs no audio files.
  */
-import {bubbles, crackle, knocks} from '@/audio/samples'
+import {bubbles, crackle, crunch} from '@/audio/samples'
 import {SoundLoop, type LoopParts} from '@/audio/sound_loop'
 import type {ToolId} from '@/game/catalog'
 import type {HeldAction, MissionEvent} from '@/game/mission'
@@ -13,7 +13,7 @@ export type ControlFeel = 'notch' | 'stop' | 'ratchet' | 'seated' | 'refused'
 type WorkSound = 'weld' | 'extinguish' | 'extract' | 'oxygen' | 'hydraulics'
 
 /** A ready-made stretch of sound, made the first time it is needed */
-type SampleKind = 'crackle' | 'bubbles' | 'knocks'
+type SampleKind = 'crackle' | 'bubbles' | 'crunch'
 
 /** Wires a loop's sources into the volume control it is given, and says how the loop moves */
 type LoopBuilder = (context: AudioContext, volume: GainNode) => Omit<LoopParts, 'volume'>
@@ -37,11 +37,8 @@ const WORK_SOUNDS: readonly WorkSound[] = [
 const SAMPLE_SECONDS: Record<SampleKind, number> = {
   crackle: 3,
   bubbles: 3,
-  knocks: 1,
+  crunch: 2,
 }
-
-/** The pump strokes in one stretch of the hydraulic pump's knocking, so its strokes come this often a second */
-const PUMP_STROKES = 4
 
 /** A steel plate's overtones, as multiples of its lowest pitch: crowded and out of tune, which is what makes metal clang */
 const STEEL_PLATE: readonly number[] = [
@@ -55,7 +52,7 @@ const STEEL_PLATE: readonly number[] = [
   3.5,
 ]
 
-/** A hollow steel cylinder's overtones: wide apart, so it rings almost like a bell */
+/** A hollow steel cylinder's overtones, which a free steel bar shares: wide apart, so it rings almost like a bell */
 const STEEL_CYLINDER: readonly number[] = [
   1,
   2.76,
@@ -84,6 +81,18 @@ const VENT_FADE_SECONDS = 0.15 // how quickly the vent's hiss dies away once the
 const VENT_VOLUME_PER_RADIAN = 0.35 // how much each radian of venting feeds the hiss; a brisk turn holds it near full
 const VENT_MAX_VOLUME = 0.5 // the hiss at its loudest
 const VENT_RISE_SECONDS = 0.005 // how long the hiss takes to rise to what a turn feeds it, so the rise never clicks
+const STEEL_ROOM_SECONDS = 0.9 // how long the steel room's echo rings on
+const STEEL_ROOM_LEVEL = 0.55 // how loud the steel room's echo is against the sound itself
+
+/** The hull's low ringing modes, in hertz, that colour the steel room's echo */
+const HULL_MODES: readonly number[] = [
+  97,
+  143,
+  231,
+  388,
+  611,
+  947,
+]
 
 /**
  * Whether a held job has a sound of its own.
@@ -105,9 +114,62 @@ function makeSample(kind: SampleKind, length: number, sampleRate: number): Float
       return crackle(length, sampleRate)
     case 'bubbles':
       return bubbles(length, sampleRate)
-    case 'knocks':
-      return knocks(length, sampleRate, PUMP_STROKES)
+    case 'crunch':
+      return crunch(length, sampleRate)
   }
+}
+
+/**
+ * The echo of a narrow steel passage in the pressure hull, as a convolver plays it: a quick, dark tail with the hull's
+ * low modes ringing in it, a little apart in each ear.
+ * @param context The audio context.
+ */
+function steelRoomEcho(context: BaseAudioContext): AudioBuffer {
+  const rate = context.sampleRate
+  const length = Math.round(rate * STEEL_ROOM_SECONDS)
+  const buffer = context.createBuffer(2, length, rate)
+  for (let channel = 0; channel < 2; channel++) {
+    const samples = buffer.getChannelData(channel)
+    let dark = 0 // the noise, smoothed so the tail sounds dark
+    for (let i = 0; i < length; i++) {
+      const time = i / rate
+      dark += 0.25 * ((Math.random() * 2 - 1) - dark)
+      let ringing = 0
+      for (const [
+        index,
+        mode,
+      ] of HULL_MODES.entries()) {
+        ringing += Math.sin(2 * Math.PI * mode * (1 + 0.003 * channel) * time + index) * Math.exp(-time / (0.12 + 0.04 * index))
+      }
+      // The first few milliseconds stay silent, so the echo comes just after the sound
+      samples[i] = time < 0.004 ? 0 : dark * Math.exp(-time / 0.16) * 0.9 + ringing * 0.05
+    }
+  }
+  return buffer
+}
+
+/**
+ * A gentle saturator, which rounds a wave off into a rasp the harder it is driven.
+ * @param context The audio context.
+ * @param amount 0 for clean, up to about 50 for hard.
+ */
+function shaperNode(context: BaseAudioContext, amount: number): WaveShaperNode {
+  const shaper = context.createWaveShaper()
+  const curve = new Float32Array(1024)
+  for (let i = 0; i < curve.length; i++) {
+    const x = (i / (curve.length - 1)) * 2 - 1
+    curve[i] = ((1 + amount) * x) / (1 + amount * Math.abs(x))
+  }
+  shaper.curve = curve
+  return shaper
+}
+
+/**
+ * A random factor around 1, so a sound played over and over never repeats exactly.
+ * @param spread How far either way it may go, as a share.
+ */
+function vary(spread: number): number {
+  return 1 + (Math.random() * 2 - 1) * spread
 }
 
 /**
@@ -176,14 +238,16 @@ function wobble(context: BaseAudioContext, param: AudioParam, rate: number, dept
 }
 
 /**
- * Plays a sound for each mission event, the hull's creak near the depth limit, the alarm bell, the held job getting
- * done and the feel of the controls under the hand. Nothing plays until `unlock` runs from a user gesture, as
- * browsers require.
+ * Plays a sound for each mission event (the walk's footsteps among them), the hull's creak near the depth limit, the
+ * alarm klaxon, the held job getting done and the feel of the controls under the hand. Nothing plays until `unlock`
+ * runs from a user gesture, as browsers require.
  */
 export class SoundBoard {
   private silenced = false // true silences everything
   private context: AudioContext | null = null // created on the first user gesture
   private master: GainNode | null = null // every sound goes through it
+  private steelRoom: GainNode | null = null // sends a sound to the master both as it is and through the steel room's echo
+  private echoing = false // true while a sound being played goes through the steel room
   private noise: AudioBuffer | null = null // a second of white noise, reused by every noisy sound
   private readonly samples = new Map<SampleKind, AudioBuffer>() // the ready-made stretches made so far
   private nextCreakAt = 0 // context time before which the hull won't creak again
@@ -234,6 +298,12 @@ export class SoundBoard {
     for (let i = 0; i < length; i++) {
       samples[i] = Math.random() * 2 - 1
     }
+    const echo = this.context.createConvolver()
+    echo.buffer = steelRoomEcho(this.context)
+    echo.connect(gainNode(this.context, STEEL_ROOM_LEVEL)).connect(this.master)
+    this.steelRoom = this.context.createGain()
+    this.steelRoom.connect(this.master)
+    this.steelRoom.connect(echo)
   }
 
   /**
@@ -243,6 +313,7 @@ export class SoundBoard {
     void this.context?.close()
     this.context = null
     this.master = null
+    this.steelRoom = null
     this.samples.clear()
     this.workLoop = null
     this.workSound = null
@@ -256,31 +327,19 @@ export class SoundBoard {
   play(event: MissionEvent): void {
     switch (event.kind) {
       case 'ping':
-        this.tone(1320, 'sine', 0.5, {
-          attack: 0.005,
-          decay: 1.4,
-        })
-        this.tone(1320, 'sine', 0.12, {
-          attack: 0.005,
-          decay: 1,
-        }, 0.45)
+        this.ping()
         return
       case 'collision':
-        this.thud(Math.min(1, event.speed / 5))
+        this.clang(Math.min(1, event.speed / 5))
         return
       case 'mine':
         this.boom()
         return
       case 'burst':
-        this.hiss(1.6, 1800, 0.6)
-        this.thud(0.6)
+        this.steamBurst()
         return
       case 'breaker':
-        this.hiss(0.05, 3000, 0.7)
-        this.tone(90, 'square', 0.15, {
-          attack: 0.001,
-          decay: 0.08,
-        })
+        this.fuseBlow()
         return
       case 'leak':
         this.hiss(0.9, 900, 0.35)
@@ -289,25 +348,13 @@ export class SoundBoard {
         this.whoosh()
         return
       case 'sealed':
+        this.seamCooling()
+        return
       case 'extinguished':
-        this.tone(660, 'triangle', 0.2, {
-          attack: 0.01,
-          decay: 0.15,
-        })
-        this.tone(880, 'triangle', 0.2, {
-          attack: 0.01,
-          decay: 0.25,
-        }, 0.12)
+        this.embersOut()
         return
       case 'extracted':
-        this.tone(220, 'triangle', 0.35, {
-          attack: 0.002,
-          decay: 0.5,
-        })
-        this.tone(331, 'triangle', 0.2, {
-          attack: 0.002,
-          decay: 0.4,
-        })
+        this.clawClamp()
         return
       case 'burnt':
         this.tone(70, 'sine', 0.4, {
@@ -316,21 +363,24 @@ export class SoundBoard {
         })
         return
       case 'pumped':
-        this.hiss(0.9, 400, 0.15)
+        this.plungerStroke()
         return
       case 'vented':
         this.vent(event.turn, event.pressure)
+        return
+      case 'footstep':
+        this.footstep(event.foot)
         return
       case 'arrived':
         this.hatch()
         return
       case 'taken':
-        this.cabinetOpen()
+        this.glassPanel(false, 0)
         this.clink(event.tool, 0.2)
         return
       case 'returned':
         this.clink(event.tool, 0)
-        this.cabinetShut(0.22)
+        this.glassPanel(true, 0.22)
         return
       case 'restored':
         this.breakerClose()
@@ -371,19 +421,25 @@ export class SoundBoard {
     this.lastTouches[feel] = now
     switch (feel) {
       case 'notch':
-        this.crack(2600, 0.3, 0.012, 0, 2.5)
-        this.tone(950, 'sine', 0.05, {
+        // A steel ball snicking into its detent
+        this.crack(5200, 0.22, 0.006, 0, 3)
+        this.ring(2400, STEEL_CYLINDER.slice(0, 3), 0.025, 0.05)
+        this.tone(600, 'sine', 0.04, {
           attack: 0.001,
-          decay: 0.025,
+          decay: 0.015,
         })
         return
       case 'stop':
-        this.crack(1500, 0.23, 0.035, 0, 1.2)
-        this.tone(170, 'sine', 0.15, {
+        // The grip landing on a rubber-padded stop: a heavy, damped clunk
+        this.tone(110, 'sine', 0.18, {
           attack: 0.002,
-          decay: 0.07,
-        })
-        this.crack(3300, 0.09, 0.01, 0.004, 2)
+          decay: 0.09,
+        }, 0, 80)
+        this.noiseBurst(500, 0.4, {
+          attack: 0.002,
+          decay: 0.05,
+        }, 'lowpass', 0.7)
+        this.crack(900, 0.15, 0.03, 0, 1)
         return
       case 'ratchet':
         this.crack(3600 * (0.95 + 0.1 * Math.random()), 0.25, 0.008, 0, 4)
@@ -405,21 +461,15 @@ export class SoundBoard {
   }
 
   /**
-   * Rings the alarm bell, for a new emergency.
+   * Sounds the dive klaxon, two rasping blasts, for a new emergency.
    */
   alarm(): void {
-    this.tone(988, 'square', 0.12, {
-      attack: 0.005,
-      decay: 0.18,
-    })
-    this.tone(784, 'square', 0.12, {
-      attack: 0.005,
-      decay: 0.25,
-    }, 0.2)
+    this.klaxonBlast(0, 0.34)
+    this.klaxonBlast(0.46, 0.34)
   }
 
   /**
-   * Lets the hull creak now and then while the boat is near or below its depth limit.
+   * Lets the hull's frames groan now and then while the boat is near or below its depth limit.
    * @param state How deep the boat is against its limit.
    */
   creak(state: 'safe' | 'near' | 'below'): void {
@@ -428,33 +478,31 @@ export class SoundBoard {
       return
     }
     this.nextCreakAt = context.currentTime + (state === 'below' ? 1.5 : 4) + Math.random() * 2
-    const output = this.output()
-    if (output === null) {
-      return
-    }
-    const oscillator = context.createOscillator()
-    const filter = context.createBiquadFilter()
-    const gain = context.createGain()
-    const now = context.currentTime
-    oscillator.type = 'sawtooth'
-    oscillator.frequency.setValueAtTime(55 + Math.random() * 30, now)
-    oscillator.frequency.linearRampToValueAtTime(38 + Math.random() * 20, now + 0.9)
-    filter.type = 'lowpass'
-    filter.frequency.value = 260
-    filter.Q.value = 8
-    gain.gain.setValueAtTime(0, now)
-    gain.gain.linearRampToValueAtTime(state === 'below' ? 0.5 : 0.3, now + 0.25)
-    gain.gain.linearRampToValueAtTime(0, now + 1)
-    oscillator.connect(filter).connect(gain).connect(output)
-    oscillator.start(now)
-    oscillator.stop(now + 1.05)
+    this.frameGroan(state === 'below')
   }
 
   /**
-   * Where sounds go, or null while muted or before the context exists.
+   * Where sounds go: the master, or the steel room while a sound is played through it; null while muted or before the
+   * context exists.
    */
   private output(): GainNode | null {
-    return this.silenced ? null : this.master
+    if (this.silenced) {
+      return null
+    }
+    return this.echoing ? this.steelRoom : this.master
+  }
+
+  /**
+   * Plays a sound through the steel room's echo as well as straight out, as if heard in a narrow steel passage.
+   * @param play Plays the sound.
+   */
+  private inSteelRoom(play: () => void): void {
+    this.echoing = true
+    try {
+      play()
+    } finally {
+      this.echoing = false
+    }
   }
 
   /**
@@ -590,46 +638,43 @@ export class SoundBoard {
   }
 
   /**
-   * The mining arm cutting: its motor spinning up into a whine that labours under the load, over the grinding of the
-   * cutter in rock, and spinning down when it stops.
+   * The mining arm cutting: a hydraulic ram pressing its grinding head into the rock, the oil's deep drone and its
+   * valve's whine rising as it builds up, over a slow crunch of stone, both sinking when it stops.
    */
   private armLoop(): SoundLoop | null {
-    const noise = this.noise
-    if (noise === null) {
+    const stone = this.sample('crunch')
+    if (stone === null) {
       return null
     }
     return this.startLoop((context, volume) => {
-      // Spinning up glides toward full speed rather than ramping to it by a set time: a ramp still under way would
-      // override the spin-down of a quick tap, while a glide hands over to it at once
+      // Building up glides toward full rather than ramping to it by a set time: a ramp still under way would override
+      // the wind-down of a quick tap, while a glide hands over to it at once
       const now = context.currentTime
-      const motor = oscillatorNode(context, 'sawtooth', 45)
-      motor.frequency.setValueAtTime(45, now)
-      motor.frequency.setTargetAtTime(150, now, 0.15)
-      motor.connect(filterNode(context, 'bandpass', 900, 0.9)).connect(gainNode(context, 0.5)).connect(volume)
-      const whine = oscillatorNode(context, 'square', 90)
-      whine.frequency.setValueAtTime(90, now)
-      whine.frequency.setTargetAtTime(300, now, 0.15)
-      whine.connect(filterNode(context, 'lowpass', 1200)).connect(gainNode(context, 0.1)).connect(volume)
-      const grind = loopedNode(context, noise)
-      const grit = gainNode(context, 0.5)
-      grind.connect(filterNode(context, 'bandpass', 650, 1.8)).connect(grit).connect(gainNode(context, 0.8)).connect(volume)
+      const drone = oscillatorNode(context, 'sawtooth', 40)
+      drone.frequency.setValueAtTime(40, now)
+      drone.frequency.setTargetAtTime(68, now, 0.2)
+      drone.connect(filterNode(context, 'lowpass', 260, 1.5)).connect(gainNode(context, 0.55)).connect(volume)
+      const whine = oscillatorNode(context, 'sine', 300)
+      whine.frequency.setValueAtTime(300, now)
+      whine.frequency.setTargetAtTime(540, now, 0.25)
+      whine.connect(gainNode(context, 0.06)).connect(volume)
+      const crunching = loopedNode(context, stone)
+      crunching.connect(filterNode(context, 'lowpass', 1800, 0.7)).connect(gainNode(context, 0.9)).connect(volume)
       return {
         sources: [
-          motor,
+          drone,
           whine,
-          grind,
-          wobble(context, motor.frequency, 3.1, 5),
-          wobble(context, whine.frequency, 3.1, 10),
-          wobble(context, grit.gain, 19, 0.4, 'square'),
-          wobble(context, grit.gain, 7.3, 0.2),
+          crunching,
+          wobble(context, drone.frequency, 0.7, 3),
+          wobble(context, whine.frequency, 0.7, 12),
         ],
-        release: 0.45,
+        release: 0.5,
         windDown: (at, seconds) => {
-          motor.frequency.setTargetAtTime(40, at, seconds / 3)
-          whine.frequency.setTargetAtTime(80, at, seconds / 3)
+          drone.frequency.setTargetAtTime(32, at, seconds / 3)
+          whine.frequency.setTargetAtTime(220, at, seconds / 3)
         },
       }
-    }, 0.5, 0.08)
+    }, 0.2, 0.1)
   }
 
   /**
@@ -669,47 +714,57 @@ export class SoundBoard {
   }
 
   /**
-   * The hydraulic pump running: its motor's drone, the knock of each piston stroke, and a whine that climbs and
-   * strains harder as the pressure builds.
+   * The hydraulic pump running: a rotary vane pump's smooth whine, dropping and straining harder as the pressure
+   * builds, over its motor's hum, the oil gurgling with air while the pressure is low.
    */
   private hydraulicPumpLoop(): SoundLoop | null {
-    const strokes = this.sample('knocks')
-    if (strokes === null) {
+    const air = this.sample('bubbles')
+    const noise = this.noise
+    if (air === null || noise === null) {
       return null
     }
     return this.startLoop((context, volume) => {
-      const motor = oscillatorNode(context, 'sawtooth', 48)
-      motor.connect(filterNode(context, 'lowpass', 380)).connect(gainNode(context, 0.45)).connect(volume)
-      const whine = oscillatorNode(context, 'triangle', 360)
-      const whineFilter = filterNode(context, 'bandpass', 360, 6)
-      whine.connect(whineFilter).connect(gainNode(context, 0.25)).connect(volume)
-      const knocking = loopedNode(context, strokes)
-      const knockVolume = gainNode(context, 0.6)
-      knocking.connect(filterNode(context, 'lowpass', 900)).connect(knockVolume).connect(volume)
+      const now = context.currentTime
+      const vanes = oscillatorNode(context, 'sawtooth', 120)
+      vanes.frequency.setValueAtTime(120, now)
+      vanes.frequency.setTargetAtTime(250, now, 0.12)
+      const vaneFilter = filterNode(context, 'bandpass', 750, 3)
+      const strain = gainNode(context, 0.2)
+      vanes.connect(vaneFilter).connect(strain).connect(volume)
+      vanes.connect(filterNode(context, 'lowpass', 300, 0.7)).connect(gainNode(context, 0.18)).connect(volume)
+      const hum = oscillatorNode(context, 'triangle', 100)
+      hum.connect(gainNode(context, 0.08)).connect(volume)
+      const gurgle = loopedNode(context, air)
+      gurgle.playbackRate.value = 1.8
+      const gurgling = gainNode(context, 0.45)
+      gurgle.connect(filterNode(context, 'bandpass', 1500, 0.8)).connect(gurgling).connect(volume)
+      const swish = loopedNode(context, noise)
+      swish.connect(filterNode(context, 'bandpass', 1200, 2)).connect(gainNode(context, 0.08)).connect(volume)
       let steeredLevel = -1 // the level last steered to, so a level that barely moved sets nothing
       return {
         sources: [
-          motor,
-          whine,
-          knocking,
+          vanes,
+          hum,
+          gurgle,
+          swish,
+          wobble(context, vanes.frequency, 5, 1.5),
         ],
-        release: 0.35,
+        release: 0.4,
         steer: (level, at) => {
           if (Math.abs(level - steeredLevel) < 0.01) {
             return
           }
           steeredLevel = level
-          const pitch = 360 + 300 * level
-          whine.frequency.setTargetAtTime(pitch, at, 0.2)
-          whineFilter.frequency.setTargetAtTime(pitch, at, 0.2)
-          knockVolume.gain.setTargetAtTime(0.6 + 0.5 * level, at, 0.2)
+          vanes.frequency.setTargetAtTime(250 - 45 * level, at, 0.25)
+          vaneFilter.frequency.setTargetAtTime(750 - 130 * level, at, 0.25)
+          strain.gain.setTargetAtTime(0.2 + 0.22 * level, at, 0.25)
+          gurgling.gain.setTargetAtTime(0.45 * (1 - level) ** 2, at, 0.3)
         },
         windDown: (at, seconds) => {
-          motor.frequency.setTargetAtTime(30, at, seconds / 2)
-          whine.frequency.setTargetAtTime(220, at, seconds / 2)
+          vanes.frequency.setTargetAtTime(70, at, seconds / 2)
         },
       }
-    }, 0.28, 0.12)
+    }, 0.84, 0.12)
   }
 
   /**
@@ -811,70 +866,122 @@ export class SoundBoard {
   }
 
   /**
-   * A heavy steel hatch swinging shut behind the player: the thump of the door in its frame, its clang, then the latch.
+   * A watertight door swung into its frame behind the player, heard through the steel room: its thump and clang, a
+   * rasp as its wheel is spun, the dogs biting home one by one, then the last one seating.
    */
   private hatch(): void {
-    this.tone(62, 'sine', 0.25, {
-      attack: 0.003,
-      decay: 0.4,
+    this.inSteelRoom(() => {
+      this.tone(55, 'sine', 0.25, {
+        attack: 0.003,
+        decay: 0.45,
+      })
+      this.crack(300, 0.22, 0.18, 0, 0.8)
+      this.ring(120, STEEL_PLATE, 0.06, 0.7)
     })
-    this.crack(240, 0.25, 0.2, 0, 0.8)
-    this.crack(1700, 0.09, 0.1, 0, 0.8)
-    this.ring(146, STEEL_PLATE, 0.07, 0.6)
-    this.crack(2300, 0.15, 0.03, 0.24)
-    this.crack(850, 0.13, 0.06, 0.25)
-    this.ring(1250, STEEL_PLATE.slice(0, 4), 0.018, 0.12, 0.24)
-  }
-
-  /**
-   * A glass cabinet door opening: its latch, then the pane rattling in its frame.
-   */
-  private cabinetOpen(): void {
-    this.crack(2300, 0.28, 0.02)
-    this.ring(1850, GLASS_PANE, 0.05, 0.22, 0.012)
-    this.ring(1850, GLASS_PANE, 0.035, 0.18, 0.05)
-  }
-
-  /**
-   * A glass cabinet door swinging shut: a soft thump, the latch, the pane rattling.
-   * @param delay Seconds before it shuts.
-   */
-  private cabinetShut(delay: number): void {
-    this.tone(130, 'sine', 0.22, {
+    this.noiseBurst(1800, 0.3, {
+      attack: 0.05,
+      decay: 0.25,
+    }, 'bandpass', 3, 0.25, 900)
+    for (let i = 0; i < 5; i++) {
+      this.crack(2600, 0.08, 0.01, 0.3 + i * 0.07, 2)
+    }
+    this.crack(1200, 0.15, 0.05, 0.7, 1)
+    this.tone(180, 'sine', 0.1, {
       attack: 0.002,
       decay: 0.1,
-    }, delay)
-    this.crack(2700, 0.32, 0.02, delay)
-    this.ring(1850, GLASS_PANE, 0.05, 0.2, delay + 0.008)
-    this.ring(1850, GLASS_PANE, 0.03, 0.16, delay + 0.04)
+    }, 0.7)
   }
 
   /**
-   * A tool knocking against its compartment as it comes out or goes in; each tool rings its own way.
+   * A footstep on the walk between rooms: a hobnailed boot on diamond plate in a narrow steel passage, the heel's
+   * thump and clack, the plate ringing, then the toe coming down. Each step varies a little, and the right foot lands
+   * a touch softer on a slightly higher note of the plate.
+   * @param foot The foot landing.
+   */
+  private footstep(foot: 'left' | 'right'): void {
+    const level = vary(0.12) * (foot === 'left' ? 1 : 0.9)
+    const plate = 150 * vary(0.04) * (foot === 'left' ? 1 : 1.06)
+    const heel = 85 * vary(0.08)
+    this.inSteelRoom(() => {
+      this.tone(heel, 'sine', 0.28 * level, {
+        attack: 0.002,
+        decay: 0.07,
+      }, 0, heel * 0.7)
+      this.noiseBurst(320, 0.25 * level, {
+        attack: 0.001,
+        decay: 0.05,
+      }, 'lowpass', 0.7)
+      this.crack(3400 * vary(0.12), 0.11 * level, 0.01, 0, 3)
+      this.crack(5200 * vary(0.12), 0.07 * level, 0.006, 0.004, 4)
+      this.ring(plate, STEEL_PLATE, 0.04 * level, 0.3)
+      this.crack(3000 * vary(0.12), 0.07 * level, 0.008, 0.065 * vary(0.15), 3)
+      this.ring(plate * 1.12, STEEL_PLATE.slice(0, 4), 0.016 * level, 0.15, 0.065)
+    })
+  }
+
+  /**
+   * The tool cabinet's glass panel sliding in its runner: a rolling rumble, the pane's ring, and a bump at the end of
+   * its travel, harder and ringing again as it shuts.
+   * @param shutting True for the panel sliding shut, false for it sliding open.
+   * @param delay Seconds before it starts.
+   */
+  private glassPanel(shutting: boolean, delay: number): void {
+    this.noiseBurst(shutting ? 2200 : 1400, 0.3, {
+      attack: 0.04,
+      decay: 0.2,
+    }, 'bandpass', 1.5, delay, shutting ? 1400 : 2200)
+    this.ring(2100, GLASS_PANE, 0.025, 0.15, delay + 0.02)
+    const end = delay + (shutting ? 0.24 : 0.26)
+    this.tone(shutting ? 160 : 200, 'sine', shutting ? 0.18 : 0.12, {
+      attack: 0.001,
+      decay: 0.05,
+    }, end)
+    this.crack(shutting ? 1600 : 1200, shutting ? 0.2 : 0.12, 0.02, end)
+    if (shutting) {
+      this.ring(2100, GLASS_PANE, 0.04, 0.18, end + 0.005)
+    }
+  }
+
+  /**
+   * A tool knocking against its compartment as it comes out or goes in; each tool knocks its own way.
    * @param tool The tool.
    * @param delay Seconds before the knock.
    */
   private clink(tool: ToolId, delay: number): void {
     switch (tool) {
-      case 'welder': // a heavy steel box
-        this.ring(330, STEEL_PLATE, 0.1, 0.3, delay)
-        this.tone(90, 'sine', 0.2, {
+      case 'welder': // the heavy transformer box set down on a rubber mat, its leads rattling
+        this.tone(70, 'sine', 0.25, {
+          attack: 0.002,
+          decay: 0.15,
+        }, delay)
+        this.noiseBurst(350, 0.6, {
+          attack: 0.002,
+          decay: 0.08,
+        }, 'lowpass', 0.8, delay)
+        this.crack(2500, 0.05, 0.015, delay + 0.03)
+        this.crack(2300, 0.04, 0.015, delay + 0.06)
+        return
+      case 'extinguisher': // a full cylinder bumping its shelf, damped by what is inside, a slosh after
+        this.tone(180, 'sine', 0.2, {
           attack: 0.002,
           decay: 0.12,
         }, delay)
-        this.crack(1400, 0.2, 0.04, delay)
+        this.ring(420, STEEL_CYLINDER, 0.05, 0.25, delay)
+        this.noiseBurst(600, 0.35, {
+          attack: 0.05,
+          decay: 0.25,
+        }, 'bandpass', 2, delay + 0.04, 300)
         return
-      case 'extinguisher': // a hollow steel cylinder
-        this.ring(610, STEEL_CYLINDER, 0.12, 0.7, delay)
-        this.crack(2400, 0.15, 0.02, delay)
-        return
-      case 'pump': // a hand pump of cast iron and rubber hose
-        this.tone(150, 'sine', 0.25, {
+      case 'pump': // the rubber hose slapping the compartment, then the pump's iron foot thudding down
+        this.noiseBurst(900, 0.5, {
+          attack: 0.001,
+          decay: 0.04,
+        }, 'bandpass', 0.8, delay)
+        this.tone(110, 'sine', 0.22, {
           attack: 0.002,
-          decay: 0.1,
-        }, delay)
-        this.crack(800, 0.25, 0.06, delay, 1)
-        this.ring(980, STEEL_PLATE.slice(0, 4), 0.05, 0.15, delay)
+          decay: 0.12,
+        }, delay + 0.05)
+        this.crack(500, 0.15, 0.05, delay + 0.05, 1)
     }
   }
 
@@ -885,24 +992,28 @@ export class SoundBoard {
    * @param volume Peak loudness, 0 to 1.
    * @param envelope Attack and decay times.
    * @param delay Seconds before it starts.
+   * @param glideTo The pitch it glides to over its whole length, if it glides.
    */
-  private tone(frequency: number, type: OscillatorType, volume: number, envelope: Envelope, delay = 0): void {
+  private tone(frequency: number, type: OscillatorType, volume: number, envelope: Envelope, delay = 0, glideTo?: number): void {
     const context = this.context
     const output = this.output()
     if (context === null || output === null) {
       return
     }
     const start = context.currentTime + delay
-    const oscillator = context.createOscillator()
+    const end = start + envelope.attack + envelope.decay
+    const oscillator = oscillatorNode(context, type, frequency)
     const gain = context.createGain()
-    oscillator.type = type
-    oscillator.frequency.value = frequency
+    if (glideTo !== undefined) {
+      oscillator.frequency.setValueAtTime(frequency, start)
+      oscillator.frequency.exponentialRampToValueAtTime(glideTo, end)
+    }
     gain.gain.setValueAtTime(0, start)
     gain.gain.linearRampToValueAtTime(volume, start + envelope.attack)
-    gain.gain.exponentialRampToValueAtTime(0.0001, start + envelope.attack + envelope.decay)
+    gain.gain.exponentialRampToValueAtTime(0.0001, end)
     oscillator.connect(gain).connect(output)
     oscillator.start(start)
-    oscillator.stop(start + envelope.attack + envelope.decay + 0.05)
+    oscillator.stop(end + 0.05)
   }
 
   /**
@@ -931,6 +1042,68 @@ export class SoundBoard {
     source.connect(filter).connect(gain).connect(output)
     source.start(now)
     source.stop(now + seconds + 0.05)
+  }
+
+  /**
+   * Plays filtered noise that rises and falls, its filter gliding if asked: a whoosh, a slosh, a scrape, a fizz.
+   * @param frequency The filter's centre or corner at the start, in hertz.
+   * @param volume Peak loudness, 0 to 1.
+   * @param envelope Attack and decay times.
+   * @param filterType The kind of filter shaping the noise.
+   * @param q How sharp the filter is.
+   * @param delay Seconds before it starts.
+   * @param glideTo The filter's frequency by the end, if it glides.
+   */
+  private noiseBurst(frequency: number, volume: number, envelope: Envelope, filterType: BiquadFilterType, q = 1, delay = 0, glideTo?: number): void {
+    const context = this.context
+    const output = this.output()
+    if (context === null || output === null || this.noise === null) {
+      return
+    }
+    const start = context.currentTime + delay
+    const end = start + envelope.attack + envelope.decay
+    const source = loopedNode(context, this.noise)
+    const filter = filterNode(context, filterType, frequency, q)
+    const gain = context.createGain()
+    if (glideTo !== undefined) {
+      filter.frequency.setValueAtTime(frequency, start)
+      filter.frequency.exponentialRampToValueAtTime(glideTo, end)
+    }
+    gain.gain.setValueAtTime(0, start)
+    gain.gain.linearRampToValueAtTime(volume, start + envelope.attack)
+    gain.gain.exponentialRampToValueAtTime(0.0001, end)
+    source.connect(filter).connect(gain).connect(output)
+    source.start(start, Math.random() * 0.9)
+    source.stop(end + 0.05)
+  }
+
+  /**
+   * Plays a stretch of a ready-made sound once, from somewhere in its first half, faded in and out so it never clicks.
+   * @param kind Which stretch.
+   * @param volume Loudness, 0 to 1.
+   * @param delay Seconds before it starts.
+   * @param seconds How long it plays.
+   * @param filterType The kind of filter shaping it.
+   * @param frequency The filter's corner or centre, in hertz.
+   */
+  private playStretch(kind: SampleKind, volume: number, delay: number, seconds: number, filterType: BiquadFilterType, frequency: number): void {
+    const context = this.context
+    const output = this.output()
+    const buffer = this.sample(kind)
+    if (context === null || output === null || buffer === null) {
+      return
+    }
+    const start = context.currentTime + delay
+    const end = start + seconds
+    const source = loopedNode(context, buffer)
+    const gain = context.createGain()
+    gain.gain.setValueAtTime(0, start)
+    gain.gain.linearRampToValueAtTime(volume, start + 0.01)
+    gain.gain.setValueAtTime(volume, Math.max(start + 0.01, end - seconds * 0.4))
+    gain.gain.exponentialRampToValueAtTime(0.0001, end)
+    source.connect(filterNode(context, filterType, frequency)).connect(gain).connect(output)
+    source.start(start, Math.random() * buffer.duration * 0.5)
+    source.stop(end + 0.02)
   }
 
   /**
@@ -1003,15 +1176,218 @@ export class SoundBoard {
   }
 
   /**
-   * A dull knock of the hull against rock.
+   * A low sonar ping heard through the steel hull, with its echoes coming back thinner and thinner.
+   */
+  private ping(): void {
+    this.inSteelRoom(() => {
+      this.tone(940, 'sine', 0.36, {
+        attack: 0.004,
+        decay: 1.6,
+      })
+      this.tone(943, 'sine', 0.12, {
+        attack: 0.004,
+        decay: 1.2,
+      })
+    })
+    for (const [
+      delay,
+      volume,
+    ] of [
+        [
+          0.4,
+          0.13,
+        ],
+        [
+          0.85,
+          0.065,
+        ],
+        [
+          1.35,
+          0.03,
+        ],
+      ] as const) {
+      this.tone(936, 'sine', volume, {
+        attack: 0.01,
+        decay: 0.9,
+      }, delay)
+    }
+  }
+
+  /**
+   * One blast of the dive klaxon: a rasping horn that leaps up in pitch, holds, then sags as its air runs out.
+   * @param delay Seconds before it sounds.
+   * @param seconds How long the blast lasts.
+   */
+  private klaxonBlast(delay: number, seconds: number): void {
+    const context = this.context
+    const output = this.output()
+    if (context === null || output === null) {
+      return
+    }
+    const start = context.currentTime + delay
+    const end = start + seconds
+    const horn = oscillatorNode(context, 'sawtooth', 150)
+    horn.frequency.setValueAtTime(150, start)
+    horn.frequency.exponentialRampToValueAtTime(310, start + 0.09)
+    horn.frequency.setValueAtTime(310, end - 0.07)
+    horn.frequency.exponentialRampToValueAtTime(250, end)
+    const gain = context.createGain()
+    gain.gain.setValueAtTime(0, start)
+    gain.gain.linearRampToValueAtTime(0.18, start + 0.02)
+    gain.gain.setValueAtTime(0.18, end - 0.05)
+    gain.gain.linearRampToValueAtTime(0, end)
+    horn.connect(shaperNode(context, 8)).connect(filterNode(context, 'bandpass', 1100, 1.1)).connect(gain).connect(output)
+    horn.start(start)
+    horn.stop(end + 0.02)
+  }
+
+  /**
+   * The hull's frames groaning in one long stretch: a low rasp through a resonance that closes as it sags, trembling,
+   * with the steel rubbing on itself under it; longer and louder below the depth limit.
+   * @param below True below the depth limit.
+   */
+  private frameGroan(below: boolean): void {
+    const context = this.context
+    const output = this.output()
+    if (context === null || output === null) {
+      return
+    }
+    const start = context.currentTime
+    const length = below ? 1.9 : 1.5
+    const base = (below ? 52 : 64) + Math.random() * 18
+    const peak = below ? 0.42 : 0.24
+    const groan = oscillatorNode(context, 'sawtooth', base)
+    const resonance = filterNode(context, 'lowpass', 320, 6)
+    const envelope = gainNode(context, 0)
+    groan.frequency.setValueAtTime(base, start)
+    groan.frequency.linearRampToValueAtTime(base * 0.68, start + length)
+    resonance.frequency.setValueAtTime(330, start)
+    resonance.frequency.exponentialRampToValueAtTime(170, start + length)
+    envelope.gain.setValueAtTime(0, start)
+    envelope.gain.linearRampToValueAtTime(peak, start + 0.45)
+    envelope.gain.linearRampToValueAtTime(peak * 0.7, start + length * 0.65)
+    envelope.gain.linearRampToValueAtTime(0, start + length)
+    const tremble = wobble(context, groan.frequency, 5.5, below ? 2.5 : 1.5)
+    groan.connect(resonance).connect(envelope).connect(output)
+    groan.start(start)
+    tremble.start(start)
+    groan.stop(start + length + 0.05)
+    tremble.stop(start + length + 0.05)
+    this.noiseBurst(420, below ? 0.5 : 0.3, {
+      attack: 0.4,
+      decay: length - 0.4,
+    }, 'bandpass', 4, 0, 240)
+  }
+
+  /**
+   * A heavy clang of the hull against rock, ringing through the whole boat.
    * @param strength 0 to 1.
    */
-  private thud(strength: number): void {
-    this.hiss(0.35, 180, 0.9 * strength, 'lowpass')
-    this.tone(55, 'sine', 0.8 * strength, {
-      attack: 0.005,
-      decay: 0.5,
+  private clang(strength: number): void {
+    this.inSteelRoom(() => {
+      this.tone(48, 'sine', 0.65 * strength, {
+        attack: 0.004,
+        decay: 0.6,
+      })
+      this.crack(420, 0.3 * strength, 0.12, 0, 1)
+      this.ring(86, STEEL_PLATE, 0.08 * strength, 1.4)
     })
+  }
+
+  /**
+   * A steam pipe banging open, and a high jet of steam screaming out of it as the pressure falls.
+   */
+  private steamBurst(): void {
+    this.crack(600, 0.35, 0.09, 0, 1)
+    this.tone(60, 'sine', 0.5, {
+      attack: 0.003,
+      decay: 0.3,
+    })
+    this.noiseBurst(3600, 0.5, {
+      attack: 0.01,
+      decay: 1.8,
+    }, 'bandpass', 1.6, 0.02, 2400)
+    this.tone(2900, 'sine', 0.04, {
+      attack: 0.02,
+      decay: 1.4,
+    }, 0.03, 2550)
+  }
+
+  /**
+   * A breaker's fuse blowing: a pop, a fizz and a tinkle of its glass.
+   */
+  private fuseBlow(): void {
+    this.noiseBurst(1500, 0.45, {
+      attack: 0.001,
+      decay: 0.06,
+    }, 'lowpass')
+    this.noiseBurst(5000, 0.15, {
+      attack: 0.005,
+      decay: 0.35,
+    }, 'highpass', 0.7)
+    this.ring(3100, GLASS_PANE, 0.01125, 0.1, 0.02)
+  }
+
+  /**
+   * A leak sealed: the welding arc snapping off, then the seam ticking as it cools.
+   */
+  private seamCooling(): void {
+    this.crack(5000, 0.3, 0.01)
+    for (const delay of [
+      0.15,
+      0.4,
+      0.75,
+    ]) {
+      this.crack(2500 + Math.random() * 1000, 0.16, 0.012, delay, 3)
+    }
+    this.ring(2100, STEEL_PLATE.slice(0, 3), 0.04, 0.15, 0.55)
+  }
+
+  /**
+   * A fire put out: a last puff of gas, then the smoke and embers hissing out.
+   */
+  private embersOut(): void {
+    this.noiseBurst(1200, 0.3, {
+      attack: 0.002,
+      decay: 0.15,
+    }, 'bandpass', 0.7)
+    this.noiseBurst(3000, 0.08, {
+      attack: 0.05,
+      decay: 0.9,
+    }, 'highpass', 0.7, 0.08, 6000)
+    this.playStretch('crackle', 0.06, 0.1, 0.7, 'highpass', 2500)
+  }
+
+  /**
+   * A deposit freed: the arm's claw clamping shut on it, its hydraulics sighing.
+   */
+  private clawClamp(): void {
+    this.noiseBurst(2000, 0.12, {
+      attack: 0.02,
+      decay: 0.35,
+    }, 'bandpass', 1.5, 0, 800)
+    this.crack(1400, 0.25, 0.04, 0.25, 1.2)
+    this.tone(120, 'sine', 0.22, {
+      attack: 0.002,
+      decay: 0.14,
+    }, 0.25)
+    this.ring(520, STEEL_PLATE.slice(0, 4), 0.03, 0.2, 0.25)
+  }
+
+  /**
+   * One stroke of the carried pump: its leather plunger squelching, the water sloshing through, the valve clacking
+   * shut.
+   */
+  private plungerStroke(): void {
+    this.noiseBurst(900, 0.105, {
+      attack: 0.02,
+      decay: 0.15,
+    }, 'bandpass', 4, 0, 400)
+    this.noiseBurst(700, 0.14, {
+      attack: 0.12,
+      decay: 0.45,
+    }, 'lowpass', 1, 0.18)
+    this.crack(1500, 0.07, 0.02, 0.45)
   }
 
   /**

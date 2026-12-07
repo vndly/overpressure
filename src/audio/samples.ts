@@ -1,6 +1,7 @@
 /**
  * Ready-made stretches of sound for the loops that a plain tone or noise can't make: an electric arc's crackle,
- * rising bubbles and a pump's strokes. Each one loops without a seam: whatever runs past its end goes on at its start.
+ * rising bubbles and stone crunching under a grinding head. Each one loops without a seam: whatever runs past its end
+ * goes on at its start.
  */
 
 /** Gives a random number from 0 to 1 */
@@ -97,28 +98,27 @@ export function bubbles(length: number, sampleRate: number, random: RandomSource
 }
 
 /**
- * A piston pump's strokes, evenly spaced: each a dull knock of the piston, then the faint tick of its valve.
+ * Stone crunching under the mining arm's grinding head: dull grains of every size, mostly small, now and then a big
+ * one breaking.
  * @param length How many samples.
  * @param sampleRate Samples per second.
- * @param strokes How many strokes the stretch holds.
  * @param random Random numbers from 0 to 1.
  */
-export function knocks(length: number, sampleRate: number, strokes: number, random: RandomSource = Math.random): Float32Array {
+export function crunch(length: number, sampleRate: number, random: RandomSource = Math.random): Float32Array {
   const samples = new Float32Array(length)
-  const thumpSteps = Math.floor(0.18 * sampleRate)
-  const tickDelay = Math.floor(0.09 * sampleRate)
-  const tickSteps = Math.floor(0.012 * sampleRate)
-  for (let stroke = 0; stroke < strokes; stroke++) {
-    const start = Math.round((stroke * length) / strokes)
-    const strength = 0.85 + 0.15 * random()
-    for (let j = 0; j < thumpSteps; j++) {
-      const age = j / sampleRate
-      const body = 0.7 * Math.exp(-age / 0.035) * Math.sin(2 * Math.PI * 72 * age)
-      const knock = 0.35 * Math.exp(-age / 0.006) * (random() * 2 - 1)
-      addWrapped(samples, start + j, strength * (body + knock))
-    }
-    for (let j = 0; j < tickSteps; j++) {
-      addWrapped(samples, start + tickDelay + j, 0.22 * strength * Math.exp(-j / sampleRate / 0.0015) * (random() * 2 - 1))
+  const seconds = length / sampleRate
+  let rate = 30 // grains per second, wandering
+  for (let time = randomGap(rate, random); time < seconds; time += randomGap(rate, random)) {
+    rate = Math.max(12, Math.min(50, rate + (random() - 0.5) * 8))
+    const big = random() < 0.08
+    const amplitude = big ? 0.7 + 0.3 * random() : 0.1 + 0.45 * random() ** 2
+    const decay = (big ? 0.03 + 0.03 * random() : 0.006 + 0.025 * random()) * sampleRate
+    const darkness = 0.08 + 0.3 * random() // how much of the grain's noise gets through: lower is duller
+    const start = Math.floor(time * sampleRate)
+    let smoothed = 0
+    for (let j = 0; j < decay * 5; j++) {
+      smoothed += darkness * ((random() * 2 - 1) - smoothed)
+      addWrapped(samples, start + j, 2.5 * amplitude * Math.exp(-j / decay) * smoothed)
     }
   }
   return clip(samples)

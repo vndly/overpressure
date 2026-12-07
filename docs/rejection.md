@@ -404,6 +404,62 @@ Each entry: the idea, the date, why it was cut, and what was chosen instead. Gro
 - **Why cut:** the user wants pausing for a solo player only: a crew can't stop the boat for one of them.
 - **Instead:** a crew of 2 or more gets no Pause button, P and Escape do nothing, and hiding the tab doesn't pause; the browser's back button asks before leaving the mission, which runs on while it asks.
 
+### Other ways to run ballast
+
+- **Date:** 2026-12-07
+- **Why cut:** passed over when the Pitch lever was swapped for ballast; the user chose physical realism each time.
+- **Instead:** for each question, the choice made, over the ones passed over:
+  - Drift: every weight change (cargo, fuel burnt, leaks, ballast) moves the depth, over a boat that holds depth through small imbalances, and over only water (ballast and leaks) sinking it.
+  - The lever: its position is how full the tanks are, over a flood / hold / blow valve, and over a depth order with automatic trim.
+  - Tank size: fully blown tanks lift a full hold plus about the flooding alarm's worth of water, over tanks that always lift everything, and over tanks that can't lift a full hold.
+  - Reading neutral: a gauge centred at neutral, light to one side and heavy to the other, over a rise and sink rate gauge, and over no gauge in the Heading gauge's place.
+  - Cost: blowing uses energy and flooding is free (both use hydraulic pressure), over both using energy, and over hydraulic pressure only.
+  - Sluggishness: all weight counts, ballast included, so a trimmed boat with a full hold moves like an empty one, over only cargo, flood water and fuel counting, and over ballast counting at half weight.
+  - Mining: the boat may rest on the seabed while the arm works, over resting that wears the hull, and over hovering only.
+  - Solo: an out-of-trim boat drifts slower and the tanks move faster, over bigger tanks solo, and over the same ballast for every crew.
+
+## Sound
+
+### Other takes of the game's sounds and of the new footsteps
+
+- **Date:** 2026-12-07
+- **Why cut:** passed over in the sound review (https://claude.ai/artifact/My7xr2UfidPcQKhqbdDFBE).
+- **Instead:** for each sound, the take picked, over the ones passed over ("the old sound" is the one the game had before):
+  - Footsteps: hobnailed boots on diamond plate with the hull's echo, over rubber soles on a steel deck plate, work boots on open steel grating, and light steps on a hollow catwalk.
+  - Hatch on arrival: a door dogged shut by its wheel, over the old sound and a hatch dropping with the hull booming.
+  - Sonar ping: a low ping with long hull echoes, over the old sound and a sharp transducer chirp.
+  - Alarm bell: a klaxon horn's two blasts, over the old sound and a ship's bell struck three times.
+  - Hull creak: the frames groaning in a long stretch, over the old sound and rivets popping.
+  - Docked tune: the old sound, over a vibraphone's rising chord and a harbour horn.
+  - Boat lost tune: the old sound, over a low bell tolling twice and the hull groaning as it sinks.
+  - Lever notch: a steel ball detent's snick, over the old sound and a soft bakelite detent.
+  - Lever stop: a clunk on a rubber stop, over the old sound and a steel gate's clack.
+  - Hitting rock: a heavy clang through the hull, over the old sound and the hull scraping along rock.
+  - Mine blast: the old sound, over a blast with rattling fittings and a pressure wave with gurgling.
+  - Crank ratchet: the old sound, over an oiled pawl's tick and a coarse cast-iron clack.
+  - Venting steam: the old sound, over a whistling jet and a blow-down roar.
+  - Pipe burst: a bang and a screaming steam jet, over the old sound and water hammer then a steam roar.
+  - Methane ice burnt: the old sound, over a burner's whoomph and a hopper door with the ice rattling in.
+  - Oxygen generator: the old sound, over a fizzing oxygen candle and a chuffing compressor.
+  - Hydraulic pump: a rotary vane pump's whine, over the old sound (a motor with piston knocks) and a hand wobble pump.
+  - Arm cutting: a hydraulic ram grinding, over the old sound and a diamond saw's shriek.
+  - Deposit freed: the claw clamping shut with its hydraulics sighing, over the old sound and the rock cracking free into the hopper.
+  - Cabinet door: a glass panel sliding in its runner, over the old sound and a steel door on a magnetic catch.
+  - Welder knock: a heavy box on a rubber mat, over the old sound and the electrode holder rattling on its hook.
+  - Extinguisher knock: a full cylinder bumping with a slosh, over the old sound and the brass nozzle clinking its bracket.
+  - Pump knock: the hose slapping and the iron foot thudding, over the old sound and the plunger rod clattering.
+  - Fire catches: the old sound, over a whump of flame with crackle and wiring arcing before it catches.
+  - Leak opens: the old sound, over a seam popping with a thin jet and a plate giving with water gushing in.
+  - Welding: the old sound, over a gas torch's roar and a sputtering stick welder.
+  - Leak sealed: the arc snapping off and the seam ticking as it cools, over the old sound (a two-note chime) and hammer taps on the weld.
+  - Spraying: the old sound, over an icy CO2 blast and a pumped water jet.
+  - Fire out: a last puff with the embers hissing out, over the old sound (the same chime) and the lever let go with the cylinder set down.
+  - Pump stroke: a plunger's squelch, a slosh and a valve's clack, over the old sound and a piston knock with a gulp.
+  - Breaker trips: a fuse blowing with a pop and a fizz, over the old sound and a contactor's clunk with the hum sagging.
+  - Wire seated: the old sound, over a plug's firm thock and a spring clip snapping shut.
+  - Wire refused: the old sound, over a spark with a sizzle and a dull double bonk.
+  - Breaker closes: the old sound, over a knife switch slammed home and a rotary switch with relays.
+
 ## Map
 
 ### A new generated map each run

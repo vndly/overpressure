@@ -1,5 +1,5 @@
 import {describe, it, expect} from 'vitest'
-import {bubbles, crackle, knocks, type RandomSource} from '@/audio/samples'
+import {bubbles, crackle, crunch, type RandomSource} from '@/audio/samples'
 import {Random} from '@/game/random'
 
 const SAMPLE_RATE = 48000 // samples per second, as a browser's audio runs
@@ -53,17 +53,14 @@ describe('samples', () => {
     })
   })
 
-  describe('knocks', () => {
-    it('should knock at the start of each stroke and fall quiet before the next', () => {
-      const strokes = 4
-      const samples = knocks(SAMPLE_RATE, SAMPLE_RATE, strokes, seeded())
-      const strokeLength = SAMPLE_RATE / strokes
+  describe('crunch', () => {
+    it('should be grains of grit with now and then a loud break, within -1 and 1', () => {
+      const samples = crunch(SAMPLE_RATE * 2, SAMPLE_RATE, seeded())
 
-      for (let stroke = 0; stroke < strokes; stroke++) {
-        const start = stroke * strokeLength
-        expect(peak(samples, start, start + SAMPLE_RATE * 0.02)).toBeGreaterThan(0.3)
-        expect(peak(samples, start + SAMPLE_RATE * 0.2, start + strokeLength)).toBeLessThan(0.05)
-      }
+      expect(peak(samples, 0, samples.length)).toBeGreaterThan(0.3)
+      expect(peak(samples, 0, samples.length)).toBeLessThanOrEqual(1)
+      expect(shareAbove(samples, 0.3)).toBeLessThan(0.05)
+      expect(shareAbove(samples, 0.01)).toBeGreaterThan(0.05)
     })
   })
 })

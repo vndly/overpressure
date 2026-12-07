@@ -71,6 +71,8 @@ export type MissionEvent =
   | {kind: 'vented',
     turn: number, // the part of the vent valve's turn that let steam out, in radians
     pressure: number} // the steam pressure left after it
+  | {kind: 'footstep',
+    foot: 'left' | 'right'} // a foot landing on the walk between rooms, on each stride of the room strip's figure
   | {kind: 'arrived',
     room: RoomId}
   | {kind: 'taken',
@@ -131,7 +133,7 @@ export interface MissionOptions {
  */
 export class Mission {
   static readonly STEP_SECONDS = 1 / 30 // the simulation's fixed step
-  static readonly PUMP_STROKE_SECONDS = 1 // the pump hisses once per stroke, this often while it is held
+  static readonly PUMP_STROKE_SECONDS = 1 // the pump sounds once per stroke, this often while it is held
   readonly balance: Balance // the values for this crew size
   readonly crewSize: number // how many players the balance is set for
   readonly map: MissionMap // the seabed
@@ -154,6 +156,8 @@ export class Mission {
   extractSeconds = 0 // work done on the deposit the arm is on
   extractDepositId: number | null = null // the deposit the arm is on
   pumpSeconds = 0 // how long the pump has run since it was last pressed
+  private footfalls = 0 // feet landed on the walk under way, so they alternate
+  private lastStride = -1 // the figure's change of step the last foot landed on, so no stride lands twice
   outcome: MissionOutcome | null = null // set once the mission is over
   private events: MissionEvent[] = [] // what happened since the screens last asked
   private readonly random: Random // every random roll
@@ -557,8 +561,14 @@ export class Mission {
     if (this.outcome !== null) {
       return
     }
+    const timeBefore = this.time
     this.time += seconds
     const wasWalking = this.crew.walking
+    if (wasWalking) {
+      this.landFeet(timeBefore)
+    } else {
+      this.footfalls = 0
+    }
     this.crew.step(seconds, this.balance.walkSecondsPerRoom)
     if (this.crew.walking) {
       this.holding = null
@@ -771,7 +781,27 @@ export class Mission {
   }
 
   /**
-   * Pumps water out of the room the player stands in for one step, hissing at the start of each stroke. Lets go
+   * Lands a foot on each stride the room strip's walking figure takes during this step: the figure changes step on
+   * the mission clock and strides on every other change, so the feet fall in time with it, the first one as soon as
+   * a walk sets off on a stride.
+   * @param timeBefore The mission clock at the start of the step.
+   */
+  private landFeet(timeBefore: number): void {
+    const last = Math.floor(this.time * CrewMember.STEPS_PER_SECOND)
+    for (let change = Math.floor(timeBefore * CrewMember.STEPS_PER_SECOND); change <= last; change++) {
+      if (change % 2 === 0 && change > this.lastStride) {
+        this.lastStride = change
+        this.events.push({
+          kind: 'footstep',
+          foot: this.footfalls % 2 === 0 ? 'left' : 'right',
+        })
+        this.footfalls++
+      }
+    }
+  }
+
+  /**
+   * Pumps water out of the room the player stands in for one step, sounding at the start of each stroke. Lets go
    * once the room is dry with no leak left to refill it, as its water plate then leaves the screen under the
    * player's finger, so water coming back later isn't pumped without a new press.
    * @param seconds The length of the step.

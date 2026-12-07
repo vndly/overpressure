@@ -33,7 +33,7 @@ const ROOM_SCREENS: Record<RoomId, Component> = {
   engine: EngineRoom,
 }
 
-const ALARM_GAP_MS = 1500 // the alarm bell rings at most this often
+const ALARM_GAP_MS = 1500 // the alarm sounds at most this often
 const SHAKE_MS = 450 // how long the room shakes after a hit
 
 /** The dev drawer, loaded only on the dev server so the production build leaves it out */
@@ -65,7 +65,7 @@ let frame = 0 // the pending animation frame
 let lastFrameAt = 0 // when the last frame ran, in milliseconds
 let unsimulated = 0 // seconds of real time not yet simulated
 let shakeTimer = 0 // ends the current shake
-let lastAlarmAt = -Infinity // when the alarm bell last rang
+let lastAlarmAt = -Infinity // when the alarm last sounded
 let knownEmergencies = new Set<string>() // emergency messages already announced
 let answerLeaving: ((leave: boolean) => void) | null = null // lets the navigation waiting on the Leave the mission? dialog go on, or stops it
 
@@ -144,8 +144,8 @@ function tick(now: number): void {
 }
 
 /**
- * Rings the alarm bell when an emergency appears that wasn't there before. Depth is left to the hull's
- * creaking, which would otherwise ring the bell over and over while the boat hovers near its limit.
+ * Sounds the alarm when an emergency appears that wasn't there before. Depth is left to the hull's
+ * creaking, which would otherwise sound the alarm over and over while the boat hovers near its limit.
  * @param current The running mission.
  * @param now The frame's timestamp in milliseconds.
  */
