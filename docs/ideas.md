@@ -6,3 +6,4 @@
 - idea going to the service to get air or not
 - if you're holding the welder of extinguisher you move slower also we need to show an indicator of what you're carrying from any screen
 - the harder the collision, the bigger the breach on the hull, so the longer it takes to weld and the faster the water enters
+- disable planel which breakers are tripped

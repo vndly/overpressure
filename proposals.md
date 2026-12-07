@@ -1,13 +1,5 @@
 # Proposals
 
-Ideas for new rooms, tasks and mechanics, checked against `docs/rejection.md` and the "Future" list in `docs/specs.md`, then revised after a second opinion from two other models. Picks are marked ⭐: each makes a job someone in another room must do or call out, which is the heart of the game.
-
-Every entry ends with **Solo vs crew** (how it scales from one forgiving player to a demanding crew of four) and **Pairs with** (the entries it depends on or works best beside), so ideas that lean on each other are judged together.
-
-## Room budget
-
-The boat has six rooms today, and the room strip, the damage board and the 1–6 keys are built around six, down to phones 360 px wide. Walking bow to stern already takes about 6 seconds for a full crew. The boat likely holds **one or two more rooms** before walking speed and the phone strip need rework. Each room below says whether it could instead be a panel in an existing room.
-
 ## New rooms
 
 ### 1. Ballast control ⭐
@@ -44,26 +36,6 @@ The boat has six rooms today, and the room strip, the damage board and the 1–6
 - **Could be a panel instead:** in the control room, if bulletins stay its only job
 - **Solo vs crew:** a wider tuning window solo
 - **Pairs with:** wrecks (general idea 4), fuel buoy (general idea 9), winch bay (room 6), Future surfacing
-
-### 4. Charge room
-
-- **Where:** next to mining
-- **The job:** make a blasting charge on a bench and set the fuse length on a dial; the arm places it. The blast opens a gap in rock or uncovers a richer seam; too short a fuse and the shock hits the boat
-- **Limits:** blasts work only on hand-placed fractured-rock or sealed-seam spots, so the map's routes stay designed and only those spots need redrawing on the chart and sonar. Charges come in limited stock, or are made from methane ice (a second use for it). Carrying an armed charge from the bench to the arm uses the one-tool slot
-- **Why it earns a room:** a tool that changes the route, mining-themed rather than weapons
-- **Could be a panel instead:** in the mining room
-- **Solo vs crew:** a wider safe fuse range solo
-- **Pairs with:** cargo hold (methane ice), mining
-
-### 5. Switchboard
-
-- **Where:** between the engine room and maintenance
-- **The job:** knife switches cut power to stations not in use, so the crew can weld and ping at once without tripping breakers (tripped breakers are still reset on their own panel). A one-shot reserve battery bank brings systems back after a blackout
-- **Left out:** a ground-fault dial draining charge in flooded rooms, too close to the rejected "standing water tripping the room's breakers"
-- **Why it earns a room:** breaker overload is already a core crisis; this makes it something to plan for
-- **Could be a panel instead:** in the engine room, beside the battery
-- **Solo vs crew:** matters more for a crew, whose breakers trip sooner
-- **Pairs with:** noise (cutting stations quiets the boat), welding, sonar
 
 ### 6. Winch bay
 
