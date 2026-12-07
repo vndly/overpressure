@@ -5,6 +5,7 @@ import {SoundBoard} from '@/audio/sound_board'
 import ControlLever from '@/components/controls/control_lever.vue'
 import MissionReport from '@/components/hud/mission_report.vue'
 import RoomStrip from '@/components/hud/room_strip.vue'
+import Bulkhead from '@/components/rooms/bulkhead.vue'
 import ControlRoom from '@/components/rooms/control_room.vue'
 import EngineRoom from '@/components/rooms/engine_room.vue'
 import MaintenanceRoom from '@/components/rooms/maintenance_room.vue'
@@ -242,6 +243,17 @@ describe('GameScreen', () => {
     expect(wrapper.get('.game-corridor-plate').text()).toBe('Walking to the control room')
     await wait(3500)
     expect(wrapper.findComponent(ControlRoom).exists()).toBe(true)
+  })
+
+  it('should show the wall of the room the crew is in, and the next room\'s as soon as the walk there starts', async () => {
+    const wrapper = await openMission()
+
+    expect(wrapper.getComponent(Bulkhead).props('room')).toBe('control')
+
+    await press('3')
+    expect(wrapper.getComponent(Bulkhead).props('room')).toBe('engine')
+    await wait(3500)
+    expect(wrapper.getComponent(Bulkhead).props('room')).toBe('engine')
   })
 
   it('should walk to a room clicked on the strip', async () => {

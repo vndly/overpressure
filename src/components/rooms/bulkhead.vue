@@ -1,6 +1,14 @@
-<!-- The bulkhead behind every room: steel plates laid like brickwork, each seam pressed in with a row of rivets -->
+<!-- The bulkhead behind every room: steel plates laid like brickwork, each seam pressed in with a row of rivets, in
+     worn paint; plain plates until the wear is painted, or where it can't be -->
 <script setup lang="ts">
-import {useId} from 'vue'
+import {onBeforeUnmount, onMounted, ref, useId, watch} from 'vue'
+import {holdWall} from '@/components/rooms/bulkhead_paint'
+import type {WearHold} from '@/components/rooms/picture_shelf'
+import type {RoomId} from '@/game/catalog'
+
+const props = defineProps<{
+  room: RoomId // whose wall it is: each room's wall wears its own way
+}>()
 
 /** A straight seam between two plates, in pixels inside one tile of the pattern */
 interface Seam {
@@ -24,7 +32,17 @@ const RIVET_PITCH = 32 // pixels between rivets along a seam
 const RIVET_INSET = 8 // pixels from a seam to its row of rivets
 const GLINT_OFFSET = 1.5 // how far the light edge sits from its seam, below or to the right
 
+const SMALLEST_WORN = 8 // CSS pixels: a bulkhead narrower or shorter than this, not yet laid out, keeps its plain plates
+const SETTLE_MS = 200 // a resized bulkhead is repainted once it has kept its size this long, not on every frame of a drag
+
 const patternId = `${useId()}-plates` // unique per bulkhead, so two never share a pattern
+const root = ref<HTMLElement | null>(null)
+const wornLayers = ref<string | null>(null) // the worn wall's pictures as background layers; null while it shows none
+let hold: WearHold | null = null // the worn wall it shows
+let resizes: ResizeObserver | null = null // repaints the wall once the bulkhead has changed size
+let frame = 0 // the frame the next painting waits for
+let settling = 0 // the wait for a resized bulkhead to keep its size
+let painting = 0 // counts paintings, so one overtaken by a newer one, or by the bulkhead going, is dropped
 
 /**
  * Makes a seam.
@@ -100,47 +118,125 @@ const RIVETS: Rivet[] = [
     y: COURSE_HEIGHT + along + RIVET_PITCH / 4,
   })).filter((rivet) => rivet.y < TILE_HEIGHT)),
 ]
+
+/**
+ * Paints the room's worn wall for the bulkhead's size and lays it over the plain plates. The wall shown before stays
+ * until the new one is ready, so changing rooms or size never flashes the plain plates.
+ */
+async function paint(): Promise<void> {
+  const element = root.value
+  if (element === null || element.clientWidth < SMALLEST_WORN || element.clientHeight < SMALLEST_WORN) {
+    return
+  }
+  const turn = ++painting
+  // Wanted until a newer painting overtakes it, as the crew turns for another room, or the bulkhead goes
+  const wall = await holdWall(element.clientWidth, element.clientHeight, props.room, () => turn === painting)
+  if (turn !== painting) {
+    wall.release()
+    return
+  }
+  hold?.release()
+  hold = wall
+  wornLayers.value = wall.layers
+}
+
+/**
+ * Paints on the next frame, once however many changes come before it.
+ */
+function schedulePaint(): void {
+  cancelAnimationFrame(frame)
+  frame = requestAnimationFrame(() => {
+    void paint()
+  })
+}
+
+/**
+ * Paints once the bulkhead has kept its new size a moment: a wall takes many frames to paint, so painting every size
+ * a window drag passes through would pile the work up.
+ */
+function paintWhenSettled(): void {
+  window.clearTimeout(settling)
+  settling = window.setTimeout(schedulePaint, SETTLE_MS)
+}
+
+onMounted(() => {
+  schedulePaint()
+  if (typeof ResizeObserver !== 'undefined' && root.value !== null) {
+    resizes = new ResizeObserver(paintWhenSettled)
+    resizes.observe(root.value)
+  }
+})
+
+watch(() => props.room, schedulePaint)
+
+onBeforeUnmount(() => {
+  painting++
+  cancelAnimationFrame(frame)
+  window.clearTimeout(settling)
+  resizes?.disconnect()
+  hold?.release()
+  hold = null
+})
 </script>
 
 <template>
-  <svg class="bulkhead" aria-hidden="true">
-    <defs>
-      <pattern
-        :id="patternId"
-        :width="TILE_WIDTH"
-        :height="TILE_HEIGHT"
-        patternUnits="userSpaceOnUse"
-      >
-        <line
-          v-for="(line, index) in SEAMS"
-          :key="`seam-${index}`"
-          class="bulkhead-seam"
-          :x1="line.x1"
-          :y1="line.y1"
-          :x2="line.x2"
-          :y2="line.y2"
-        />
-        <line
-          v-for="(line, index) in GLINTS"
-          :key="`glint-${index}`"
-          class="bulkhead-glint"
-          :x1="line.x1"
-          :y1="line.y1"
-          :x2="line.x2"
-          :y2="line.y2"
-        />
-        <template v-for="(rivet, index) in RIVETS" :key="`rivet-${index}`">
-          <circle class="bulkhead-rivet" :cx="rivet.x" :cy="rivet.y" r="2.3" />
-          <circle class="bulkhead-rivet-glint" :cx="rivet.x - 0.5" :cy="rivet.y - 0.6" r="0.9" />
-        </template>
-      </pattern>
-    </defs>
-    <rect width="100%" height="100%" :fill="`url(#${patternId})`" />
-  </svg>
+  <div ref="root" class="bulkhead" aria-hidden="true">
+    <svg class="bulkhead-plates">
+      <defs>
+        <pattern
+          :id="patternId"
+          :width="TILE_WIDTH"
+          :height="TILE_HEIGHT"
+          patternUnits="userSpaceOnUse"
+        >
+          <line
+            v-for="(line, index) in SEAMS"
+            :key="`seam-${index}`"
+            class="bulkhead-seam"
+            :x1="line.x1"
+            :y1="line.y1"
+            :x2="line.x2"
+            :y2="line.y2"
+          />
+          <line
+            v-for="(line, index) in GLINTS"
+            :key="`glint-${index}`"
+            class="bulkhead-glint"
+            :x1="line.x1"
+            :y1="line.y1"
+            :x2="line.x2"
+            :y2="line.y2"
+          />
+          <template v-for="(rivet, index) in RIVETS" :key="`rivet-${index}`">
+            <circle class="bulkhead-rivet" :cx="rivet.x" :cy="rivet.y" r="2.3" />
+            <circle class="bulkhead-rivet-glint" :cx="rivet.x - 0.5" :cy="rivet.y - 0.6" r="0.9" />
+          </template>
+        </pattern>
+      </defs>
+      <rect width="100%" height="100%" :fill="`url(#${patternId})`" />
+    </svg>
+    <!-- Its pictures keep the size they were painted at, so after a resize the plain plates, laid the same, show round
+         them until the wall is painted again -->
+    <div v-if="wornLayers !== null" class="bulkhead-worn" :style="{background: wornLayers}" />
+  </div>
 </template>
 
 <style scoped>
 .bulkhead {
+  display: grid;
+  grid-template: minmax(0, 1fr) / minmax(0, 1fr);
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+}
+
+/* The plain plates and the worn wall share one cell, the wall over the plates */
+.bulkhead-plates,
+.bulkhead-worn {
+  grid-area: 1 / 1;
+}
+
+.bulkhead-plates {
   display: block;
   width: 100%;
   height: 100%;

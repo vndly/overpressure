@@ -114,7 +114,7 @@ interface Reach {
  * Turns a name into a seed.
  * @param name Any text.
  */
-function seedOf(name: string): number {
+export function seedOf(name: string): number {
   let hash = 2166136261
   for (let i = 0; i < name.length; i++) {
     hash ^= name.charCodeAt(i)
@@ -137,7 +137,7 @@ function fade(t: number): number {
  * @param to Where it reaches 1.
  * @param value The point.
  */
-function smoothstep(from: number, to: number, value: number): number {
+export function smoothstep(from: number, to: number, value: number): number {
   const t = Math.min(1, Math.max(0, (value - from) / (to - from)))
   return t * t * (3 - 2 * t)
 }

@@ -5,6 +5,7 @@
  */
 import {colorChannels, colorWithAlpha, tokenColor} from '@/components/displays/canvas_support'
 import {panelWear, TEXTURE_TILE_SIZE, wornSpans, wrinkleTileSteps, type Chip, type ControlSpot, type PaintSurface, type PanelWear, type Scratch, type Streak} from '@/components/rooms/panel_wear'
+import {freePieces, PictureShelf, type Piece, type WearHold} from '@/components/rooms/picture_shelf'
 
 export const WEAR_PICTURES_KEPT = 48 // wear pictures kept once no panel shows them, the most recently used first
 const MOST_PIXELS_PER_CSS_PIXEL = 2 // sharper screens get the wear at this density, to keep it quick to paint
@@ -51,29 +52,17 @@ interface Palette {
   grime: string
 }
 
-/** One piece of a panel's wear picture, laid edge to edge with the others */
-interface Piece {
-  url: string // the piece's blob: address
-  x: number // its left side on the panel, in CSS pixels
+/** A piece of a picture being painted, in CSS pixels from the picture's top left corner */
+export interface PieceArea {
+  x: number // its left side
   y: number // its top
   width: number
   height: number
 }
 
-/** A panel's wear picture, kept while panels show it and for a while after */
-interface KeptPicture {
-  pieces: Promise<Piece[] | null> // the picture's pieces, once painted; null where the browser can't paint
-  users: number // panels showing it now
-}
-
-/** A panel's hold on its wear picture: the picture stays while the panel holds it */
-export interface WearHold {
-  layers: string | null // the picture's pieces as background layers, or null where the browser can't paint
-  release: () => void // lets go of the picture once the panel no longer shows it
-}
-
-const wearPictures = new Map<string, KeptPicture>() // by panel, size and controls, the least recently used first
-const texturePictures = new Map<number, Promise<string | null>>() // the wrinkle tile, by pixel density
+const wearPictures = new PictureShelf(WEAR_PICTURES_KEPT) // by panel, size and controls
+const textureTiles = new Map<number, Promise<HTMLCanvasElement | null>>() // the wrinkle tile, by pixel density
+const texturePictures = new Map<number, Promise<string | null>>() // the wrinkle tile as a picture, by pixel density
 let paintings = 0 // paintings under way or waiting their turn
 let line: Promise<unknown> = Promise.resolve() // the paintings, one after another
 let sliceStart = 0 // when the painting's share of the current frame began
@@ -82,7 +71,7 @@ let sliceStart = 0 // when the painting's share of the current frame began
  * Paints in turn, one picture after another, sharing each frame's slice of time between them.
  * @param work The painting.
  */
-function inTurn<T>(work: () => Promise<T>): Promise<T> {
+export function inTurn<T>(work: () => Promise<T>): Promise<T> {
   if (paintings === 0) {
     sliceStart = performance.now()
   }
@@ -97,7 +86,7 @@ function inTurn<T>(work: () => Promise<T>): Promise<T> {
 /**
  * Waits for the next frame once the painting has used its slice of this one.
  */
-async function breathe(): Promise<void> {
+export async function breathe(): Promise<void> {
   if (performance.now() - sliceStart < FRAME_SHARE_MS) {
     return
   }
@@ -112,7 +101,7 @@ async function breathe(): Promise<void> {
 /**
  * Device pixels per CSS pixel for the pictures.
  */
-function pixelRatio(): number {
+export function pixelRatio(): number {
   return Math.min(MOST_PIXELS_PER_CSS_PIXEL, window.devicePixelRatio || 1)
 }
 
@@ -156,7 +145,7 @@ function pictureOf(canvas: HTMLCanvasElement): Promise<string | null> {
  * @param width Device pixels across.
  * @param height Device pixels down.
  */
-function blankCanvas(width: number, height: number): {canvas: HTMLCanvasElement,
+export function blankCanvas(width: number, height: number): {canvas: HTMLCanvasElement,
   ctx: CanvasRenderingContext2D} | null {
   const canvas = document.createElement('canvas')
   canvas.width = Math.max(1, Math.round(width))
@@ -202,14 +191,34 @@ export function controlSpots(panel: HTMLElement): ControlSpot[] {
 }
 
 /**
- * The wrinkle tile, painted once for the screen's pixel density and shared by every panel; null where the browser
- * can't paint.
+ * The wrinkle tile on a canvas, painted once for the screen's pixel density and shared by every panel and the
+ * bulkhead; null where the browser can't paint.
+ */
+export function paintTextureTile(): Promise<HTMLCanvasElement | null> {
+  const ratio = pixelRatio()
+  let tile = textureTiles.get(ratio)
+  if (tile === undefined) {
+    tile = inTurn(() => drawTexture(ratio))
+    textureTiles.set(ratio, tile)
+    // Where it couldn't be painted, a later panel tries again
+    void tile.then((canvas) => {
+      if (canvas === null) {
+        textureTiles.delete(ratio)
+      }
+    })
+  }
+  return tile
+}
+
+/**
+ * The wrinkle tile as a picture, made once for the screen's pixel density and shared by every panel; null where the
+ * browser can't paint.
  */
 export function paintTexture(): Promise<string | null> {
   const ratio = pixelRatio()
   let picture = texturePictures.get(ratio)
   if (picture === undefined) {
-    picture = inTurn(() => drawTexture(ratio))
+    picture = paintTextureTile().then((tile) => tile === null ? null : pictureOf(tile))
     texturePictures.set(ratio, picture)
     // Where it couldn't be painted, a later panel tries again
     void picture.then((url) => {
@@ -225,7 +234,7 @@ export function paintTexture(): Promise<string | null> {
  * Paints the wrinkle tile: light where the paint catches the light, shade where it doesn't, clear elsewhere.
  * @param ratio Device pixels per CSS pixel.
  */
-async function drawTexture(ratio: number): Promise<string | null> {
+async function drawTexture(ratio: number): Promise<HTMLCanvasElement | null> {
   const size = Math.round(TEXTURE_TILE_SIZE * ratio)
   const surface = blankCanvas(size, size)
   if (surface === null) {
@@ -258,7 +267,7 @@ async function drawTexture(ratio: number): Promise<string | null> {
     image.data[i * 4 + 3] = Math.min(235, Math.abs(tone) * 255)
   }
   surface.ctx.putImageData(image, 0, 0)
-  return await pictureOf(surface.canvas)
+  return surface.canvas
 }
 
 /**
@@ -285,107 +294,122 @@ export async function holdWear(width: number, height: number, controls: ControlS
       spot.height,
     ].map((part) => typeof part === 'number' ? Math.round(part) : part).join(',')),
   ].join('|')
-  let kept = wearPictures.get(key)
-  if (kept === undefined) {
-    kept = {
-      pieces: inTurn(() => drawWear(width, height, controls, name, corner, ratio)),
-      users: 0,
-    }
-  } else {
-    // Back to the end of the line: the most recently taken or shown are freed last
-    wearPictures.delete(key)
-  }
-  wearPictures.set(key, kept)
-  kept.users++
-  const held = kept
-  const pieces = await held.pieces
-  if (pieces === null && wearPictures.get(key) === held) {
-    // Where it couldn't be painted, a later panel tries again
-    wearPictures.delete(key)
-  }
-  let released = false
-  return {
-    layers: pieces === null ? null : pieces.map((piece) => `url("${piece.url}") ${piece.x}px ${piece.y}px / ${piece.width}px ${piece.height}px no-repeat`).join(', '),
-    release: () => {
-      if (!released) {
-        released = true
-        held.users--
-        // Shown until now, so back to the end of the line: freed after the pictures shown less recently
-        if (wearPictures.get(key) === held) {
-          wearPictures.delete(key)
-          wearPictures.set(key, held)
-        }
-        freeUnused()
-      }
-    },
-  }
+  return await wearPictures.hold(key, () => inTurn(() => drawWear(width, height, controls, name, corner, ratio)))
 }
 
 /**
- * Frees the least recently used pictures no panel shows, until no more than WEAR_PICTURES_KEPT are kept.
- */
-function freeUnused(): void {
-  let excess = wearPictures.size - WEAR_PICTURES_KEPT
-  for (const [
-    key,
-    kept,
-  ] of wearPictures) {
-    if (excess <= 0) {
-      return
-    }
-    if (kept.users === 0) {
-      wearPictures.delete(key)
-      excess--
-      void kept.pieces.then(freePieces)
-    }
-  }
-}
-
-/**
- * Frees the pictures of a wear picture's pieces.
- * @param pieces The pieces, or null when there are none.
- */
-function freePieces(pieces: Piece[] | null): void {
-  for (const piece of pieces ?? []) {
-    URL.revokeObjectURL(piece.url)
-  }
-}
-
-/**
- * Paints a panel's wear a piece at a time, each at most PIECE_SIZE CSS pixels a side, and turns each into a picture,
- * a frame apart when need be: painting the whole panel and turning it into one picture at once stalls the game.
- * @param width The panel's width, in CSS pixels.
+ * The areas a picture is cut into, each at most PIECE_SIZE CSS pixels a side, row by row.
+ * @param width The picture's width, in CSS pixels.
  * @param height Its height.
- * @param ratio Device pixels per CSS pixel.
- * @param paint Paints the panel's wear, in CSS pixels, onto a piece's canvas moved so it shows its own part.
  */
-async function piecesOf(width: number, height: number, ratio: number, paint: (ctx: CanvasRenderingContext2D) => void): Promise<Piece[] | null> {
-  const pieces: Piece[] = []
+function pieceAreas(width: number, height: number): PieceArea[] {
+  const areas: PieceArea[] = []
   for (let y = 0; y < height; y += PIECE_SIZE) {
     for (let x = 0; x < width; x += PIECE_SIZE) {
-      await breathe()
-      const pieceWidth = Math.min(PIECE_SIZE, width - x)
-      const pieceHeight = Math.min(PIECE_SIZE, height - y)
-      const piece = blankCanvas(pieceWidth * ratio, pieceHeight * ratio)
-      if (piece === null) {
-        freePieces(pieces)
-        return null
-      }
-      piece.ctx.setTransform(ratio, 0, 0, ratio, -x * ratio, -y * ratio)
-      paint(piece.ctx)
-      const url = await pictureOf(piece.canvas)
-      if (url === null) {
-        freePieces(pieces)
-        return null
-      }
-      pieces.push({
-        url: url,
+      areas.push({
         x: x,
         y: y,
-        width: pieceWidth,
-        height: pieceHeight,
+        width: Math.min(PIECE_SIZE, width - x),
+        height: Math.min(PIECE_SIZE, height - y),
       })
     }
+  }
+  return areas
+}
+
+/**
+ * Paints one piece of a picture on its own canvas and turns it into a picture; null where the browser can't paint.
+ * @param area The piece's area of the picture, in CSS pixels.
+ * @param ratio Device pixels per CSS pixel.
+ * @param paint Paints the picture, in CSS pixels, onto the piece's canvas moved so it shows its own part.
+ */
+async function paintPiece(area: PieceArea, ratio: number, paint: (ctx: CanvasRenderingContext2D, area: PieceArea) => void): Promise<Piece | null> {
+  const piece = blankCanvas(area.width * ratio, area.height * ratio)
+  if (piece === null) {
+    return null
+  }
+  piece.ctx.setTransform(ratio, 0, 0, ratio, -area.x * ratio, -area.y * ratio)
+  paint(piece.ctx, area)
+  const url = await pictureOf(piece.canvas)
+  return url === null ? null : {
+    url: url,
+    ...area,
+  }
+}
+
+/**
+ * Paints a picture a piece at a time, each at most PIECE_SIZE CSS pixels a side, and turns each into a picture, a
+ * frame apart when need be: painting a whole panel and turning it into one picture at once stalls the game.
+ * @param width The picture's width, in CSS pixels.
+ * @param height Its height.
+ * @param ratio Device pixels per CSS pixel.
+ * @param paint Paints the picture, in CSS pixels, onto a piece's canvas moved so it shows its own part, the area it
+ * shows.
+ */
+async function piecesOf(width: number, height: number, ratio: number, paint: (ctx: CanvasRenderingContext2D, area: PieceArea) => void): Promise<Piece[] | null> {
+  const pieces: Piece[] = []
+  for (const area of pieceAreas(width, height)) {
+    await breathe()
+    const piece = await paintPiece(area, ratio, paint)
+    if (piece === null) {
+      freePieces(pieces)
+      return null
+    }
+    pieces.push(piece)
+  }
+  return pieces
+}
+
+/** What a piece's turn leaves: the turn of the piece after it, or whether the picture is done (false: given up) */
+type PieceStep = boolean | {next: Promise<PieceStep>}
+
+/**
+ * Paints a big picture a piece at a time, as piecesOf does, but each piece in a turn of its own: paintings asked for
+ * meanwhile, such as a room's panels, go between its pieces instead of waiting for the whole picture. Gives up,
+ * freeing what it has painted, once nothing wants the picture.
+ * @param width The picture's width, in CSS pixels.
+ * @param height Its height.
+ * @param ratio Device pixels per CSS pixel.
+ * @param paint Paints the picture, in CSS pixels, onto a piece's canvas moved so it shows its own part, the area it
+ * shows.
+ * @param wanted Whether the picture is still wanted.
+ */
+export async function piecesInTurns(
+  width: number,
+  height: number,
+  ratio: number,
+  paint: (ctx: CanvasRenderingContext2D, area: PieceArea) => void,
+  wanted: () => boolean,
+): Promise<Piece[] | null> {
+  const areas = pieceAreas(width, height)
+  const pieces: Piece[] = []
+  /**
+   * Paints one piece in a turn of its own. The next piece's turn is queued before this one ends, behind any painting
+   * asked for meanwhile, so the line never stands idle between pieces, which would start a fresh slice of the frame.
+   * @param index The piece's place among the areas.
+   */
+  const turnOf = (index: number): Promise<PieceStep> => inTurn(async () => {
+    await breathe()
+    const area = areas[index]
+    if (area === undefined) {
+      return true
+    }
+    const piece = wanted() ? await paintPiece(area, ratio, paint) : null
+    if (piece === null) {
+      return false
+    }
+    pieces.push(piece)
+    return {
+      next: turnOf(index + 1),
+    }
+  })
+  let step = await turnOf(0)
+  while (typeof step !== 'boolean') {
+    step = await step.next
+  }
+  if (!step) {
+    freePieces(pieces)
+    return null
   }
   return pieces
 }
@@ -573,7 +597,7 @@ function paintPixel(pixels: Uint8ClampedArray, index: number, worn: PaintSurface
  * @param streak The streak.
  * @param color Its colour.
  */
-function drawStreak(ctx: CanvasRenderingContext2D, streak: Streak, color: string): void {
+export function drawStreak(ctx: CanvasRenderingContext2D, streak: Streak, color: string): void {
   const {
     x, y, length, width, drift,
   } = streak
@@ -598,7 +622,7 @@ function drawStreak(ctx: CanvasRenderingContext2D, streak: Streak, color: string
  * @param size Its reach from the centre.
  * @param drop How far below the chip's centre to trace it.
  */
-function traceChip(ctx: CanvasRenderingContext2D, chip: Chip, size: number, drop: number): void {
+export function traceChip(ctx: CanvasRenderingContext2D, chip: Chip, size: number, drop: number): void {
   const count = chip.corners.length
   ctx.beginPath()
   for (let i = 0; i <= count; i++) {
@@ -662,7 +686,7 @@ function drawChip(ctx: CanvasRenderingContext2D, chip: Chip, colors: Palette): v
  * @param ctx The wear canvas, in CSS pixels.
  * @param scratch The scratch.
  */
-function traceScratch(ctx: CanvasRenderingContext2D, scratch: Scratch): void {
+export function traceScratch(ctx: CanvasRenderingContext2D, scratch: Scratch): void {
   ctx.beginPath()
   if (scratch.shape === 'arc') {
     ctx.arc(scratch.x, scratch.y, scratch.radius, scratch.start, scratch.end, scratch.end < scratch.start)

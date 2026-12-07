@@ -1,7 +1,8 @@
 <!-- A console panel bolted to the bulkhead: steel in worn wrinkle paint with an engraved name plate, holding one station's controls -->
 <script setup lang="ts">
 import {onBeforeUnmount, onMounted, ref} from 'vue'
-import {controlSpots, holdWear, paintTexture, type WearHold} from '@/components/rooms/panel_paint'
+import {controlSpots, holdWear, paintTexture} from '@/components/rooms/panel_paint'
+import type {WearHold} from '@/components/rooms/picture_shelf'
 import {TEXTURE_TILE_SIZE} from '@/components/rooms/panel_wear'
 
 const props = defineProps<{

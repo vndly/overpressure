@@ -1,0 +1,303 @@
+import {describe, it, expect, vi, afterEach} from 'vitest'
+
+/**
+ * A stand-in 2D context that takes every drawing call, handing back pixels where a picture is made from them.
+ */
+function drawingContext(): CanvasRenderingContext2D {
+  const context: object = new Proxy({}, {
+    get: (_, property) => (...args: unknown[]) => {
+      if (property === 'createImageData') {
+        const width = Number(args[0])
+        const height = Number(args[1])
+        return {
+          data: new Uint8ClampedArray(width * height * 4),
+          width: width,
+          height: height,
+        }
+      }
+      return context
+    },
+    set: () => true,
+  })
+  return context as CanvasRenderingContext2D
+}
+
+/**
+ * Lets canvases draw and turn into pictures, each picture at an address of its own.
+ * @returns The addresses made and freed.
+ */
+function enableDrawing(): {made: string[],
+  freed: string[]} {
+  const made: string[] = []
+  const freed: string[] = []
+  vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(drawingContext())
+  vi.spyOn(HTMLCanvasElement.prototype, 'toBlob').mockImplementation((callback: BlobCallback) => {
+    callback(new Blob(['png']))
+  })
+  vi.spyOn(URL, 'createObjectURL').mockImplementation(() => {
+    const url = `blob:wall/${made.length + 1}`
+    made.push(url)
+    return url
+  })
+  vi.spyOn(URL, 'revokeObjectURL').mockImplementation((url: string) => {
+    freed.push(url)
+  })
+  return {
+    made: made,
+    freed: freed,
+  }
+}
+
+/**
+ * The painting modules afresh, with nothing painted or kept yet.
+ */
+async function freshPaint() {
+  vi.resetModules()
+  return await import('@/components/rooms/bulkhead_paint')
+}
+
+/**
+ * Runs frames by hand: each frame the test lets go by calls the callbacks asked for since the last.
+ * @returns Lets the given number of frames go by, a few promise turns apart so paintings move on between them.
+ */
+function frameByFrame(): (count: number) => Promise<void> {
+  const frames: FrameRequestCallback[] = []
+  vi.spyOn(window, 'requestAnimationFrame').mockImplementation((callback: FrameRequestCallback) => {
+    frames.push(callback)
+    return frames.length
+  })
+  return async (count) => {
+    for (let i = 0; i < count; i++) {
+      for (let tick = 0; tick < 20; tick++) {
+        await Promise.resolve()
+      }
+      for (const frame of frames.splice(0)) {
+        frame(performance.now())
+      }
+    }
+  }
+}
+
+/**
+ * The pieces a wall's background layers show, as their addresses.
+ * @param layers The layers.
+ */
+function addressesOf(layers: string | null): string[] {
+  return [...(layers ?? '').matchAll(/url\("([^"]+)"\)/g)].map((match) => match[1] ?? '')
+}
+
+describe('bulkhead_paint', () => {
+  afterEach(() => {
+    vi.restoreAllMocks()
+  })
+
+  describe('holdWall', () => {
+    it('should give no wall where the browser cannot draw, so the bulkhead keeps its plain plates', async () => {
+      vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(null)
+      const {
+        holdWall,
+      } = await freshPaint()
+
+      const hold = await holdWall(600, 400, 'control')
+
+      expect(hold.layers).toBeNull()
+      hold.release()
+    })
+
+    it('should paint the whole wall in pieces at most 192 CSS pixels a side, laid edge to edge', async () => {
+      enableDrawing()
+      const {
+        holdWall,
+      } = await freshPaint()
+
+      const hold = await holdWall(400, 300, 'engine')
+
+      expect(hold.layers?.split(', ').map((layer) => layer.replace(/url\("[^"]+"\) /, ''))).toEqual([
+        '0px 0px / 192px 192px no-repeat',
+        '192px 0px / 192px 192px no-repeat',
+        '384px 0px / 16px 192px no-repeat',
+        '0px 192px / 192px 108px no-repeat',
+        '192px 192px / 192px 108px no-repeat',
+        '384px 192px / 16px 108px no-repeat',
+      ])
+      hold.release()
+    })
+
+    it('should paint a room\'s wall once for its size, and again for a new size or another room', async () => {
+      const {
+        made,
+      } = enableDrawing()
+      const {
+        holdWall,
+      } = await freshPaint()
+
+      const first = await holdWall(150, 100, 'control')
+      const again = await holdWall(150, 100, 'control')
+      const taller = await holdWall(150, 120, 'control')
+      const elsewhere = await holdWall(150, 100, 'engine')
+
+      expect(again.layers).toBe(first.layers)
+      expect(taller.layers).not.toBe(first.layers)
+      expect(elsewhere.layers).not.toBe(first.layers)
+      // One piece for each wall painted
+      expect(made).toHaveLength(3)
+      for (const hold of [
+        first,
+        again,
+        taller,
+        elsewhere,
+      ]) {
+        hold.release()
+      }
+    })
+
+    it('should keep the walls shown most recently once let go, freeing the oldest past its limit', async () => {
+      const {
+        freed,
+      } = enableDrawing()
+      const {
+        holdWall,
+        WALLS_KEPT,
+      } = await freshPaint()
+      const rooms = [
+        'control',
+        'pilot',
+        'engine',
+        'maintenance',
+        'mining',
+      ] as const
+
+      const oldest = await holdWall(150, 100, rooms[0])
+      oldest.release()
+      for (const room of rooms.slice(1, WALLS_KEPT + 1)) {
+        const hold = await holdWall(150, 100, room)
+        hold.release()
+      }
+      // Freed once its pieces are in hand
+      await new Promise((resolve) => {
+        setTimeout(resolve, 0)
+      })
+
+      expect(freed).toEqual(addressesOf(oldest.layers))
+    })
+
+    it('should let a room\'s panels paint between the pieces of a wall, rather than wait for the whole wall', async () => {
+      enableDrawing()
+      const letFramesGo = frameByFrame()
+      vi.resetModules()
+      const {
+        holdWall,
+      } = await import('@/components/rooms/bulkhead_paint')
+      const {
+        holdWear,
+      } = await import('@/components/rooms/panel_paint')
+
+      const order: string[] = []
+      const wall = holdWall(1000, 600, 'engine').then((hold) => {
+        order.push('wall')
+        return hold
+      })
+      await letFramesGo(3)
+      const panel = holdWear(40, 30, [], 'Reactor').then((hold) => {
+        order.push('panel')
+        return hold
+      })
+      await letFramesGo(200)
+      const [
+        wallHold,
+        panelHold,
+      ] = await Promise.all([
+        wall,
+        panel,
+      ])
+
+      expect(order).toEqual([
+        'panel',
+        'wall',
+      ])
+      expect(addressesOf(wallHold.layers)).toHaveLength(6 * 4)
+      wallHold.release()
+      panelHold.release()
+    })
+
+    it('should give up a wall nothing wants any more, painting no more of it, and paint it afresh when asked again', async () => {
+      const {
+        made,
+        freed,
+      } = enableDrawing()
+      const letFramesGo = frameByFrame()
+      const {
+        holdWall,
+      } = await freshPaint()
+
+      let wanted = true
+      const givenUp = holdWall(1000, 600, 'mining', () => wanted)
+      await letFramesGo(4)
+      wanted = false
+      await letFramesGo(10)
+      const hold = await givenUp
+      const madeWhenGivenUp = made.length
+
+      expect(hold.layers).toBeNull()
+      expect(madeWhenGivenUp).toBeLessThan(6 * 4)
+      expect([...freed].sort()).toEqual([...made].sort())
+
+      const again = holdWall(1000, 600, 'mining')
+      await letFramesGo(200)
+      expect(addressesOf((await again).layers)).toHaveLength(6 * 4)
+    })
+
+    it('should go on painting a wall a newer hold still wants, though the hold that asked for it first has moved on', async () => {
+      enableDrawing()
+      const letFramesGo = frameByFrame()
+      const {
+        holdWall,
+      } = await freshPaint()
+
+      const first = holdWall(1000, 600, 'pilot', () => false)
+      const second = holdWall(1000, 600, 'pilot', () => true)
+      await letFramesGo(200)
+
+      expect(addressesOf((await second).layers)).toHaveLength(6 * 4)
+      expect((await first).layers).toBe((await second).layers)
+    })
+
+    it('should spread a big wall\'s painting over several frames, so walking into a room never stalls the game', async () => {
+      enableDrawing()
+      const frames: FrameRequestCallback[] = []
+      vi.spyOn(window, 'requestAnimationFrame').mockImplementation((callback: FrameRequestCallback) => {
+        frames.push(callback)
+        return frames.length
+      })
+      let clock = 0
+      vi.spyOn(performance, 'now').mockImplementation(() => {
+        clock += 1
+        return clock
+      })
+      const {
+        holdWall,
+      } = await freshPaint()
+
+      let painted = false
+      const painting = holdWall(1600, 900, 'mining').then((hold) => {
+        painted = true
+        return hold
+      })
+      let framesGone = 0
+      for (let i = 0; i < 4000 && !painted; i++) {
+        for (let tick = 0; tick < 20; tick++) {
+          await Promise.resolve()
+        }
+        for (const frame of frames.splice(0)) {
+          frame(clock)
+          framesGone++
+        }
+      }
+      const hold = await painting
+
+      expect(addressesOf(hold.layers)).toHaveLength(9 * 5)
+      expect(framesGone).toBeGreaterThan(5)
+      hold.release()
+    })
+  })
+})

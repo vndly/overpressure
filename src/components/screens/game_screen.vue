@@ -358,7 +358,8 @@ onBeforeUnmount(() => {
       @toggle-dev="toggleDev"
     />
     <main class="game-room" :class="{'is-shaking': shaking}" :inert="covered">
-      <Bulkhead class="game-room-bulkhead" />
+      <!-- The wall of the room the crew is in or walking to, so the next room's wall is painted during the walk -->
+      <Bulkhead class="game-room-bulkhead" :room="mission.crew.destination" />
       <div class="game-room-view">
         <component :is="roomScreen" v-if="roomScreen !== null" :key="`${missionNumber}-${mission.here}`" :mission="mission" />
         <div v-else class="game-corridor">
