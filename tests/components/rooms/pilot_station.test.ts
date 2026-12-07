@@ -90,18 +90,29 @@ describe('PilotStation', () => {
     expect(lever(wrapper, 'Thrust').props('modelValue')).toBe(0.6)
   })
 
-  it('should dive when the dive lever is pushed down and rise when it is pulled up', async () => {
+  it('should flood the tanks when the ballast lever is pushed down and blow them when it is pulled up', async () => {
+    const mission = reactiveMission()
+    const wrapper = mountStation(mission)
+    expect(lever(wrapper, 'Ballast').props('modelValue')).toBeCloseTo(1 - mission.balance.ballastStartFill)
+
+    lever(wrapper, 'Ballast').vm.$emit('update:modelValue', 0.2)
+    await wrapper.vm.$nextTick()
+
+    expect(mission.helm.ballast).toBeCloseTo(0.8)
+    expect(lever(wrapper, 'Ballast').props('modelValue')).toBeCloseTo(0.2)
+
+    lever(wrapper, 'Ballast').vm.$emit('update:modelValue', 1)
+    expect(mission.helm.ballast).toBe(0)
+  })
+
+  it('should show how full the tanks really are on the ballast lever\'s pointer', async () => {
     const mission = reactiveMission()
     const wrapper = mountStation(mission)
 
-    lever(wrapper, 'Pitch').vm.$emit('update:modelValue', -0.5)
+    mission.helm.actualBallast = 0.25
     await wrapper.vm.$nextTick()
 
-    expect(mission.helm.dive).toBe(0.5)
-    expect(lever(wrapper, 'Pitch').props('modelValue')).toBe(-0.5)
-
-    lever(wrapper, 'Pitch').vm.$emit('update:modelValue', 1)
-    expect(mission.helm.dive).toBe(-1)
+    expect(lever(wrapper, 'Ballast').props('actual')).toBeCloseTo(0.75)
   })
 
   it('should leave the levers alone while the player is in another room', () => {
@@ -110,10 +121,26 @@ describe('PilotStation', () => {
     const wrapper = mountStation(mission)
 
     lever(wrapper, 'Thrust').vm.$emit('update:modelValue', 1)
-    lever(wrapper, 'Pitch').vm.$emit('update:modelValue', 1)
+    lever(wrapper, 'Ballast').vm.$emit('update:modelValue', 1)
 
     expect(mission.helm.thrust).toBe(0)
-    expect(mission.helm.dive).toBe(0)
+    expect(mission.helm.ballast).toBe(mission.balance.ballastStartFill)
+  })
+
+  it('should read how much heavier or lighter the boat is than the water it displaces', async () => {
+    const mission = reactiveMission()
+    const wrapper = mountStation(mission)
+    expect(wrapper.find('[role="meter"][aria-label="Heading"]').exists()).toBe(false)
+    expect(dialReading(wrapper, 'Buoyancy')).toBeCloseTo(0)
+
+    mission.cargo.add('gold')
+    await wrapper.vm.$nextTick()
+    expect(dialReading(wrapper, 'Buoyancy')).toBeCloseTo(mission.weights.imbalance)
+    expect(dialReading(wrapper, 'Buoyancy')).toBeGreaterThan(0)
+
+    mission.helm.actualBallast = 0
+    await wrapper.vm.$nextTick()
+    expect(dialReading(wrapper, 'Buoyancy')).toBe(-40)
   })
 
   it('should say when low hydraulic pressure slows or sticks the levers', async () => {
@@ -154,6 +181,7 @@ describe('PilotStation', () => {
     await wrapper.vm.$nextTick()
 
     expect(dialReading(wrapper, 'Depth')).toBe(0)
+    expect(dialReading(wrapper, 'Buoyancy')).toBe(0)
     expect(wrapper.find('[aria-label="Depth limit, off"]').exists()).toBe(true)
     expect(wrapper.get('section[aria-label="Indicators"]').text()).toContain('No power')
   })

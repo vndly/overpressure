@@ -13,6 +13,22 @@ describe('CargoHold', () => {
     expect(cargo.value).toBe(RESOURCE_BALANCE.gold.value + RESOURCE_BALANCE.methane.value)
   })
 
+  it('should give the weight of each resource aboard', () => {
+    const cargo = new CargoHold()
+
+    cargo.add('gold')
+    cargo.add('gold')
+    cargo.add('cobalt')
+
+    expect(cargo.massOf('gold')).toBe(RESOURCE_BALANCE.gold.mass * 2)
+    expect(cargo.masses).toEqual({
+      methane: 0,
+      manganese: 0,
+      cobalt: RESOURCE_BALANCE.cobalt.mass,
+      gold: RESOURCE_BALANCE.gold.mass * 2,
+    })
+  })
+
   describe('fits', () => {
     it('should refuse a unit that would go over the capacity', () => {
       const cargo = new CargoHold()

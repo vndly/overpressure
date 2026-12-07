@@ -5,6 +5,17 @@ import {Hull} from '@/game/hull'
 const balance = resolveBalance(1)
 
 describe('Hull', () => {
+  it('should give the weight of the water standing in each room', () => {
+    const hull = new Hull(balance)
+    hull.water.engine = 10
+    hull.water.mining = 5
+
+    expect(hull.waterMassIn('engine')).toBeCloseTo(0.1 * balance.waterMassAtFull)
+    expect(hull.waterMasses.mining).toBeCloseTo(0.05 * balance.waterMassAtFull)
+    expect(hull.waterMasses.control).toBe(0)
+    expect(hull.waterMass).toBeCloseTo(0.15 * balance.waterMassAtFull)
+  })
+
   describe('step', () => {
     it('should let each leak flood its own room, the flood level being every room\'s water together', () => {
       const hull = new Hull(balance)

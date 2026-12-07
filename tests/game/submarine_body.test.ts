@@ -18,17 +18,19 @@ const map = new MissionMap({
   zones: [],
 })
 
+// The boat's weight when it neither sinks nor rises, and the same weight in tests that don't care about depth
+const NEUTRAL = 200
+
 /**
- * Runs a body for a while with the levers fixed.
+ * Runs a body for a while with the thrust and the weight fixed.
  * @param body The body to move.
  * @param seconds How long to run it.
  * @param thrust The thrust.
- * @param dive The dive.
- * @param mass The total mass.
+ * @param mass The total weight, neutral by default.
  */
-function run(body: SubmarineBody, seconds: number, thrust: number, dive: number, mass = balance.emptyMass): void {
+function run(body: SubmarineBody, seconds: number, thrust: number, mass = NEUTRAL): void {
   for (let time = 0; time < seconds; time += 1 / 30) {
-    body.step(1 / 30, thrust, dive, mass, map, balance)
+    body.step(1 / 30, thrust, mass, NEUTRAL, map, balance)
   }
 }
 
@@ -40,9 +42,9 @@ describe('SubmarineBody', () => {
         y: 150,
       })
 
-      run(body, 1, 1, 0)
+      run(body, 1, 1)
       const afterOneSecond = body.speed
-      run(body, 40, 1, 0)
+      run(body, 40, 1)
 
       expect(afterOneSecond).toBeGreaterThan(0)
       expect(afterOneSecond).toBeLessThan(body.speed / 2)
@@ -54,27 +56,113 @@ describe('SubmarineBody', () => {
         x: 50,
         y: 150,
       })
-      run(body, 20, 1, 0)
+      run(body, 20, 1)
 
-      run(body, 1, 0, 0)
+      run(body, 1, 0)
 
       expect(body.velocityX).toBeGreaterThan(1)
     })
 
-    it('should go slower when heavier', () => {
+    it('should go slower when heavier than its displacement, and quicker when lighter', () => {
+      const bodies = [
+        NEUTRAL * 0.8,
+        NEUTRAL,
+        NEUTRAL * 1.2,
+      ].map((mass) => {
+        const body = new SubmarineBody({
+          x: 50,
+          y: 150,
+        })
+        run(body, 5, 1, mass)
+        return body
+      })
+      const [
+        light,
+        neutral,
+        heavy,
+      ] = bodies.map((body) => body.velocityX)
+
+      expect(light).toBeGreaterThan(neutral ?? Infinity)
+      expect(heavy).toBeLessThan(neutral ?? 0)
+    })
+
+    it('should go at most a quarter quicker ahead, and rise or sink no faster than the top vertical speed', () => {
       const light = new SubmarineBody({
         x: 50,
-        y: 150,
+        y: 60,
       })
       const heavy = new SubmarineBody({
         x: 50,
+        y: 20,
+      })
+
+      run(light, 40, 1, NEUTRAL / 2)
+      run(heavy, 40, 0, NEUTRAL * 2)
+
+      const topSpeed = (balance.thrustAcceleration / balance.horizontalDrag) * balance.maxLightBoost
+      expect(light.velocityX).toBeCloseTo(topSpeed, 1)
+      expect(light.depth).toBe(balance.surfaceClearance)
+      expect(heavy.velocityY).toBeCloseTo(balance.maxVerticalSpeed, 1)
+      expect(heavy.velocityY).toBeLessThanOrEqual(balance.maxVerticalSpeed)
+    })
+
+    it('should rise no faster than the top vertical speed, however light', () => {
+      const body = new SubmarineBody({
+        x: 50,
+        y: 290,
+      })
+
+      run(body, 15, 0, NEUTRAL / 2)
+
+      expect(body.velocityY).toBeCloseTo(-balance.maxVerticalSpeed, 1)
+      expect(body.velocityY).toBeGreaterThanOrEqual(-balance.maxVerticalSpeed)
+    })
+
+    it('should hold its depth while it weighs what it displaces', () => {
+      const body = new SubmarineBody({
+        x: 50,
         y: 150,
       })
 
-      run(light, 10, 1, 0)
-      run(heavy, 10, 1, 0, balance.emptyMass * 1.5)
+      run(body, 30, 0)
 
-      expect(heavy.speed).toBeLessThan(light.speed)
+      expect(body.depth).toBe(150)
+      expect(body.speed).toBe(0)
+    })
+
+    it('should sink while heavier than its displacement, faster the heavier, and rise while lighter', () => {
+      const slight = new SubmarineBody({
+        x: 50,
+        y: 100,
+      })
+      const heavy = new SubmarineBody({
+        x: 50,
+        y: 100,
+      })
+      const light = new SubmarineBody({
+        x: 50,
+        y: 100,
+      })
+
+      run(slight, 5, 0, NEUTRAL + 5)
+      run(heavy, 5, 0, NEUTRAL + 20)
+      run(light, 5, 0, NEUTRAL - 20)
+
+      expect(slight.depth).toBeGreaterThan(100)
+      expect(heavy.depth).toBeGreaterThan(slight.depth)
+      expect(light.depth).toBeLessThan(100)
+    })
+
+    it('should settle at a sink speed set by its weight against its displacement', () => {
+      const body = new SubmarineBody({
+        x: 50,
+        y: 20,
+      })
+
+      run(body, 20, 0, NEUTRAL + 20)
+
+      const pull = (balance.sinkAcceleration * 20) / (NEUTRAL + 20)
+      expect(body.velocityY).toBeCloseTo(pull / balance.verticalDrag, 1)
     })
 
     it('should not rise above the surface clearance', () => {
@@ -83,9 +171,28 @@ describe('SubmarineBody', () => {
         y: 50,
       })
 
-      run(body, 30, 0, -1)
+      run(body, 60, 0, NEUTRAL - 40)
 
       expect(body.depth).toBe(balance.surfaceClearance)
+    })
+
+    it('should come to rest on the seabed without a harmful impact when it settles slowly', () => {
+      const body = new SubmarineBody({
+        x: 250,
+        y: 291,
+      })
+      let hardest = 0
+
+      for (let time = 0; time < 60; time += 1 / 30) {
+        const collision = body.step(1 / 30, 0, NEUTRAL + 2, NEUTRAL, map, balance)
+        hardest = Math.max(hardest, collision?.speed ?? 0)
+      }
+
+      expect(hardest).toBeGreaterThan(0)
+      expect(hardest).toBeLessThan(balance.collisionMinimumSpeed)
+      expect(body.speed).toBeLessThan(balance.steadySpeed)
+      expect(map.isSolid(body.x, body.y + SubmarineBody.HALF_HEIGHT)).toBe(false)
+      expect(body.y + SubmarineBody.HALF_HEIGHT).toBeGreaterThan(299)
     })
 
     it('should bounce off the seabed and report the impact', () => {
@@ -95,7 +202,7 @@ describe('SubmarineBody', () => {
       })
       body.velocityY = 4
 
-      const collision = body.step(1, 0, 0, balance.emptyMass, map, balance)
+      const collision = body.step(1, 0, NEUTRAL, NEUTRAL, map, balance)
 
       expect(collision?.speed).toBeGreaterThan(2)
       expect(body.velocityY).toBeLessThan(0)
@@ -109,45 +216,10 @@ describe('SubmarineBody', () => {
       })
       body.velocityX = 5
 
-      const collision = body.step(1, 0, 0, balance.emptyMass, map, balance)
+      const collision = body.step(1, 0, NEUTRAL, NEUTRAL, map, balance)
 
       expect(collision?.offset).toBeGreaterThan(SubmarineBody.HALF_LENGTH / 2)
       expect(body.velocityX).toBeLessThan(0)
-    })
-  })
-
-  describe('heading', () => {
-    it('should give the angle of travel, positive while diving', () => {
-      const body = new SubmarineBody({
-        x: 50,
-        y: 150,
-      })
-      body.velocityX = 1
-      body.velocityY = 1
-
-      expect(body.heading).toBeCloseTo(45)
-    })
-
-    it('should read near level, not straight down, while moving astern almost level', () => {
-      const body = new SubmarineBody({
-        x: 50,
-        y: 150,
-      })
-      body.velocityX = -3
-      body.velocityY = 0.01
-
-      expect(body.heading).toBeCloseTo(0, 0)
-    })
-
-    it('should give the dive angle while moving astern', () => {
-      const body = new SubmarineBody({
-        x: 50,
-        y: 150,
-      })
-      body.velocityX = -1
-      body.velocityY = 1
-
-      expect(body.heading).toBeCloseTo(45)
     })
   })
 })

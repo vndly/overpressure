@@ -48,6 +48,26 @@ export class Hull {
     return (this.flood / 100) * this.balance.waterMassAtFull
   }
 
+  /** Tonnes of water standing in each room */
+  get waterMasses(): Record<RoomId, number> {
+    return {
+      control: this.waterMassIn('control'),
+      pilot: this.waterMassIn('pilot'),
+      engine: this.waterMassIn('engine'),
+      maintenance: this.waterMassIn('maintenance'),
+      mining: this.waterMassIn('mining'),
+      damage: this.waterMassIn('damage'),
+    }
+  }
+
+  /**
+   * Tonnes of water standing in one room.
+   * @param room The room.
+   */
+  waterMassIn(room: RoomId): number {
+    return (this.water[room] / 100) * this.balance.waterMassAtFull
+  }
+
   /**
    * Weakens the hull.
    * @param amount Strength lost.

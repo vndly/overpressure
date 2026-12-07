@@ -1,4 +1,5 @@
-<!-- Dev server only: a maintenance clipboard docked to the right edge that sets off events and sets levels at once, for testing -->
+<!-- Dev server only: a maintenance clipboard docked to the right edge that sets off events and sets levels at once, and
+     shows the boat's weight part by part, for testing -->
 <script setup lang="ts">
 import {computed, ref} from 'vue'
 import {RESOURCE_NAMES, RESOURCES, ROOM_IN_SENTENCE, ROOM_NAMES, ROOMS_BOW_TO_STERN, SYSTEM_NAMES, SYSTEMS} from '@/game/catalog'
@@ -21,6 +22,14 @@ interface Level {
   max: number // the slider's highest value
   read: () => number // the value now
   write: (value: number) => void // sets a new value
+}
+
+/** One line of the weight sheet */
+interface WeightLine {
+  id: string // tells the lines apart
+  label: string // what the line weighs
+  value: string // the tonnes, as printed
+  sum: boolean // a total worked out from the lines above, ruled off from them
 }
 
 /** How the drawer names each way to lose */
@@ -133,6 +142,90 @@ const levels = computed<Level[]>(() => {
     },
   ]
 })
+
+/** The boat's weight part by part, then against the water it displaces, read live from the mission */
+const weightLines = computed<WeightLine[]>(() => {
+  const weights = props.mission.weights
+  return [
+    {
+      id: 'empty',
+      label: 'Empty boat',
+      value: tonnes(weights.emptyBoat),
+      sum: false,
+    },
+    {
+      id: 'ballast',
+      label: 'Ballast',
+      value: tonnesOf(weights.ballast, weights.ballastCapacity),
+      sum: false,
+    },
+    {
+      id: 'fuel',
+      label: 'Fuel',
+      value: tonnesOf(weights.fuel, weights.fuelAtFull),
+      sum: false,
+    },
+    {
+      id: 'cargo',
+      label: 'Cargo',
+      value: tonnesOf(weights.cargo, weights.cargoCapacity),
+      sum: false,
+    },
+    {
+      id: 'water',
+      label: 'Flood water',
+      value: tonnesOf(weights.water, weights.waterAtFull),
+      sum: false,
+    },
+    {
+      id: 'total',
+      label: 'Total',
+      value: tonnes(weights.total),
+      sum: true,
+    },
+    {
+      id: 'displacement',
+      label: 'Displacement',
+      value: tonnes(weights.displacement),
+      sum: false,
+    },
+    {
+      id: 'imbalance',
+      label: 'Imbalance',
+      value: imbalanceText(weights.imbalance),
+      sum: false,
+    },
+  ]
+})
+
+/**
+ * Prints tonnes to one decimal.
+ * @param value The tonnes.
+ */
+function tonnes(value: number): string {
+  return `${value.toFixed(1)} t`
+}
+
+/**
+ * Prints a part's tonnes to one decimal against the most it can weigh.
+ * @param value The tonnes.
+ * @param most The most the part can weigh.
+ */
+function tonnesOf(value: number, most: number): string {
+  return `${value.toFixed(1)} of ${most} t`
+}
+
+/**
+ * Prints how far the boat's weight is from its displacement, to one decimal, and which way.
+ * @param imbalance The total less the displacement: positive heavy, negative light.
+ */
+function imbalanceText(imbalance: number): string {
+  const rounded = Math.round(imbalance * 10) / 10
+  if (rounded === 0) {
+    return '0.0 t neutral'
+  }
+  return `${Math.abs(rounded).toFixed(1)} t ${rounded > 0 ? 'heavy' : 'light'}`
+}
 
 /** Whether the mission is over, so it can't be ended again */
 const over = computed(() => props.mission.outcome !== null)
@@ -305,6 +398,22 @@ function loseNow(): void {
         </ul>
       </section>
 
+      <section class="dev-panel-section" aria-labelledby="dev-panel-weight">
+        <h3 id="dev-panel-weight" class="dev-panel-heading">Weight</h3>
+        <dl class="dev-panel-rows">
+          <div
+            v-for="line in weightLines"
+            :key="line.id"
+            class="dev-panel-row is-weight"
+            :class="{'is-sum': line.sum}"
+            :data-weight="line.id"
+          >
+            <dt class="dev-panel-name">{{ line.label }}</dt>
+            <dd class="dev-panel-value">{{ line.value }}</dd>
+          </div>
+        </dl>
+      </section>
+
       <section class="dev-panel-section" aria-labelledby="dev-panel-mission">
         <h3 id="dev-panel-mission" class="dev-panel-heading">Mission</h3>
         <div class="dev-panel-chips">
@@ -439,6 +548,16 @@ function loseNow(): void {
 
 .dev-panel-row.is-cargo {
   grid-template-columns: minmax(0, 1fr) 2rem auto;
+}
+
+.dev-panel-row.is-weight {
+  grid-template-columns: minmax(0, 1fr) auto;
+}
+
+/* A total, ruled off from the parts above it as on a weight sheet */
+.dev-panel-row.is-sum {
+  padding-top: 0.25rem;
+  border-top: 1px solid var(--color-ink);
 }
 
 .dev-panel-name {

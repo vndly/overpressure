@@ -4,13 +4,13 @@
 - The goal is to start from point A, collect resources and go to point B
 - Each mission has a map with zones where to get different resources to mine. The most expensive resources are harder to extract and get to. You need to have enough fuel to reach the destination.
 - Reaching point B sells the cargo; for now the mission's result is the money it brings (no upgrades yet)
-- The submarine goes slower the more cargo is in it. Different resources have different densities (the more expensive the resource, the heavier)
+- Everything aboard has weight: the submarine itself, the water in its ballast tanks, its fuel, its cargo and any flood water. Heavier than the water it displaces, the submarine sinks and is slow to get going; lighter, it rises and moves more easily, up to a quarter faster ahead. Its weight never drives it up or down faster than 2.5 m/s. Different resources weigh differently (the more expensive the resource, the heavier)
 - The hull is damaged if the submarine:
   - Goes below its allowed depth
   - Collides with the environment or a mine
 - These events provoke emergencies (fires, leaks, tripped breakers) that are handled where they happen: a fire in the engine room is put out in the engine room
 - There is a limited amount of fuel to use for the whole mission
-- Only one cheap resource, methane ice, can be "converted" into fuel, by feeding it into the reactor in the engine room (a few seconds' hold per unit). Carrying it is insurance that costs speed and cargo space you could fill with something worth more.
+- Only one cheap resource, methane ice, can be "converted" into fuel, by feeding it into the reactor in the engine room (a few seconds' hold per unit). Carrying it is insurance that costs weight to trim and cargo space you could fill with something worth more.
 - Energy is generated in the reactor and stored in a battery with a maximum capacity. The reactor generates constant energy depending on the setting of a valve. Other systems in the submarine consume that energy.
   - Overfilling the battery just wastes the extra energy
   - Everything that uses energy has a circuit breaker. Breakers trip when too many systems draw power at the same moment (for example welding, pinging sonar and running the robotic arm all at once), and a tripped breaker is reset by matching its wires
@@ -47,8 +47,8 @@ Each panel of a powered system has its breaker lamp beside its name. A tripped b
 
 ## Pilot station
 
-- Helm: controls the direction in which the submarine is going (forward/backward, up/down). Movement has inertia. The levers stay where they are set, so the submarine keeps its course while the pilot is elsewhere. Uses energy while a lever is away from zero
-- Indicators: sees speed, heading and depth, with a warning lamp near and below the depth limit. Uses constant energy
+- Helm: two levers. Thrust drives the submarine ahead or astern. Ballast sets how full the ballast tanks are: flooding them makes the submarine heavier so it sinks, blowing them makes it lighter so it rises, straight up or down without going ahead. Movement has inertia. The levers stay where they are set, so the submarine keeps its course and its ballast while the pilot is elsewhere. Thrust uses energy while its lever is away from zero. Blowing the tanks uses energy while they empty and flooding them is free, so without power the tanks can be flooded but not blown
+- Indicators: sees speed, buoyancy (how much heavier or lighter the submarine is than the water it displaces, in tonnes) and depth, with a warning lamp near and below the depth limit. Uses constant energy
 
 ## Engine room
 
@@ -61,7 +61,7 @@ Each panel of a powered system has its breaker lamp beside its name. A tripped b
 ## Maintenance room
 
 - Oxygen generator: hold a button to increase oxygen supply, which runs out over time. The later you push, the more energy it uses. Uses energy only when used
-- Hydraulics: keep the hydraulic pressure up so the submarine can be steered. Steering uses about 2% pressure per second and the system also leaks on its own (about 0.5% per second for a bigger crew, much less for one player). Below 30% the helm turns slowly, at 0 it stops responding. Holding the pump refills it. Uses energy only when used
+- Hydraulics: keep the hydraulic pressure up so the submarine can be steered. Steering (the thrust or the ballast tanks moving) uses about 2% pressure per second and the system also leaks on its own (about 0.5% per second for a bigger crew, much less for one player). Below 30% the thrust and the tanks move slowly, at 0 they stop responding. Holding the pump refills it. Uses energy only when used
 
 ## Mining room
 
@@ -71,7 +71,7 @@ Each panel of a powered system has its breaker lamp beside its name. A tripped b
 
 - Damage board: shows the fires, leaks, tripped breakers and water level in every room; every lit lamp on it flashes red
 - Tool rack: the welder, the extinguisher and the pump are kept here, each behind its own glass door in a cabinet (every door hinged on the same side), and carried to where they're needed; a taken tool leaves its door open. A player carries one tool at a time, so changing tools means a walk back to the cabinet. The room strip shows the tool in hand at its right, before its buttons: the tool's cabinet drawing in a small dark window, or an empty brass hook
-- Flooding: each leak lets water into its own room. The water stays in that room (it doesn't spread to the rooms beside it) and stays after the leak is welded, until it is pumped out there. Each room shows its water level beside its fire and leak plates. Flood water counts as weight like cargo does, so leaks slow the sub too. The flooding alarm follows the water in all rooms together, and the sub floods when that total reaches full
+- Flooding: each leak lets water into its own room. The water stays in that room (it doesn't spread to the rooms beside it) and stays after the leak is welded, until it is pumped out there. Each room shows its water level beside its fire and leak plates. Flood water counts as weight like cargo does, so a leak makes the sub sink and slows it until the ballast makes up for it or the water is pumped out. The flooding alarm follows the water in all rooms together, and the sub floods when that total reaches full
 - Repair leaks by welding where the leak is. Uses energy only when used (hold to weld). Welding is never blocked, but it is slower the deeper the room's water (less so with one player)
 - Pump water out of the room it is in, with the pump carried there from the rack. Doesn't use energy (hold to pump)
 - With a full crew a leak needs two players at once: one person pumping only holds an open leak's water steady, so one player welds while another pumps. With one player, water comes in more slowly and pumping gains on an open leak, so a solo player welds first, then walks back to change the welder for the pump

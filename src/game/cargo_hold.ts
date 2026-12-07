@@ -5,7 +5,7 @@ import {RESOURCE_BALANCE} from '@/game/balance'
 import {RESOURCES, type ResourceKind} from '@/game/catalog'
 
 /**
- * Counts the units of each resource aboard. Cargo adds weight, which slows the boat.
+ * Counts the units of each resource aboard. Cargo adds weight, which sinks the boat unless its ballast makes up for it.
  */
 export class CargoHold {
   units: Record<ResourceKind, number> = {
@@ -17,7 +17,17 @@ export class CargoHold {
 
   /** Tonnes of cargo aboard */
   get mass(): number {
-    return RESOURCES.reduce((sum, resource) => sum + this.units[resource] * RESOURCE_BALANCE[resource].mass, 0)
+    return RESOURCES.reduce((sum, resource) => sum + this.massOf(resource), 0)
+  }
+
+  /** Tonnes of each resource aboard */
+  get masses(): Record<ResourceKind, number> {
+    return {
+      methane: this.massOf('methane'),
+      manganese: this.massOf('manganese'),
+      cobalt: this.massOf('cobalt'),
+      gold: this.massOf('gold'),
+    }
   }
 
   /** What the cargo sells for at the destination */
@@ -32,6 +42,14 @@ export class CargoHold {
    */
   fits(resource: ResourceKind, capacity: number): boolean {
     return this.mass + RESOURCE_BALANCE[resource].mass <= capacity
+  }
+
+  /**
+   * Tonnes of one resource aboard.
+   * @param resource The resource.
+   */
+  massOf(resource: ResourceKind): number {
+    return this.units[resource] * RESOURCE_BALANCE[resource].mass
   }
 
   /**

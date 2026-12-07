@@ -1,16 +1,25 @@
 /**
- * The helm's two levers: thrust (ahead and astern) and dive (down and up).
+ * The helm's two levers: thrust (ahead and astern) and ballast (how full the tanks are).
  */
 
 /**
- * The levers the pilot sets and the positions the hydraulics have actually moved them to.
- * Levers stay where they are set, so the boat keeps its course while the pilot is elsewhere.
+ * The levers the pilot sets, the thrust the hydraulics have actually moved to and the water really in the tanks.
+ * Levers stay where they are set, so the boat keeps its course and its ballast while the pilot is elsewhere.
  */
 export class Helm {
   thrust = 0 // where the thrust lever is set, from -1 (full astern) to 1 (full ahead)
-  dive = 0 // where the dive lever is set, from -1 (full rise) to 1 (full dive)
+  ballast: number // where the ballast lever is set: how full the tanks should be, from 0 (empty) to 1 (full)
   actualThrust = 0 // where the hydraulics have got the thrust to
-  actualDive = 0 // where the hydraulics have got the dive planes to
+  actualBallast: number // how full the tanks really are, from 0 (empty) to 1 (full)
+
+  /**
+   * Starts stopped, with the tanks at a fill and the ballast lever set to it.
+   * @param ballast How full the tanks are, from 0 to 1.
+   */
+  constructor(ballast: number) {
+    this.ballast = ballast
+    this.actualBallast = ballast
+  }
 
   /**
    * Sets the thrust lever.
@@ -21,26 +30,28 @@ export class Helm {
   }
 
   /**
-   * Sets the dive lever.
-   * @param value From -1 (full rise) to 1 (full dive); clamped.
+   * Sets the ballast lever.
+   * @param value How full the tanks should be, from 0 (empty) to 1 (full); clamped.
    */
-  setDive(value: number): void {
-    this.dive = Math.min(1, Math.max(-1, value))
+  setBallast(value: number): void {
+    this.ballast = Math.min(1, Math.max(0, value))
   }
 
   /**
-   * Moves the actual positions towards the levers for one step. Returns true while either moved,
+   * Moves the thrust towards its lever and the tanks towards theirs for one step. Returns true while either moved,
    * which is when the hydraulics are being used.
    * @param seconds The length of the step.
-   * @param speed How far a lever's position can move in one second.
+   * @param leverSpeed How far the thrust can move in one second.
+   * @param tankSpeed What share of the tanks can fill or empty in one second.
+   * @param canBlow Whether the tanks may empty: blowing them takes power, flooding them doesn't.
    */
-  step(seconds: number, speed: number): boolean {
-    const reach = speed * seconds
+  step(seconds: number, leverSpeed: number, tankSpeed: number, canBlow: boolean): boolean {
     const thrustBefore = this.actualThrust
-    const diveBefore = this.actualDive
-    this.actualThrust = Helm.approach(this.actualThrust, this.thrust, reach)
-    this.actualDive = Helm.approach(this.actualDive, this.dive, reach)
-    return this.actualThrust !== thrustBefore || this.actualDive !== diveBefore
+    const ballastBefore = this.actualBallast
+    this.actualThrust = Helm.approach(this.actualThrust, this.thrust, leverSpeed * seconds)
+    const ballastTarget = canBlow ? this.ballast : Math.max(this.ballast, this.actualBallast)
+    this.actualBallast = Helm.approach(this.actualBallast, ballastTarget, tankSpeed * seconds)
+    return this.actualThrust !== thrustBefore || this.actualBallast !== ballastBefore
   }
 
   /**

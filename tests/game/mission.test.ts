@@ -18,6 +18,21 @@ const TEST_SEA: MapLayout = {
   zones: [],
 }
 
+// 25 m cells: the boat starts under a rock overhang, with open water and then a rock wall ahead
+const WALLED_SEA: MapLayout = {
+  name: 'Walled sea',
+  cellSize: 25,
+  rows: [
+    '#####...............#',
+    '....................#',
+    '.A..................#',
+    '....................#',
+    'B...................#',
+    '#####################',
+  ],
+  zones: [],
+}
+
 /**
  * A mission on the test sea.
  * @param crewSize The crew size, solo by default.
@@ -51,6 +66,21 @@ function run(mission: Mission, seconds: number): void {
   for (let time = 0; time < seconds; time += Mission.STEP_SECONDS) {
     mission.step(Mission.STEP_SECONDS)
   }
+}
+
+/**
+ * The ballast lever's setting that makes the boat sink (or, below zero, rise) at a speed, from what it weighs now
+ * against its displacement, leaning against the vertical speed it already has.
+ * @param mission The mission.
+ * @param sinkSpeed The vertical speed wanted, in m/s, positive sinking.
+ */
+function ballastFor(mission: Mission, sinkSpeed: number): number {
+  const weights = mission.weights
+  const neutral = mission.helm.actualBallast - weights.imbalance / weights.ballastCapacity
+  // At the settled sink speed the pull of the imbalance matches the drag
+  const imbalancePerSpeed = (mission.balance.verticalDrag * weights.displacement) / mission.balance.sinkAcceleration
+  const wanted = sinkSpeed + 0.5 * (sinkSpeed - mission.body.velocityY)
+  return neutral + (wanted * imbalancePerSpeed) / weights.ballastCapacity
 }
 
 /**
@@ -278,7 +308,7 @@ describe('Mission', () => {
         seed: 2,
       })
       mission.helm.setThrust(1)
-      mission.helm.setDive(1)
+      mission.helm.setBallast(0)
       run(mission, 5)
       walk(mission, 'control')
       mission.grid.battery = 100
@@ -341,7 +371,7 @@ describe('Mission', () => {
 
       run(mission, 3)
 
-      expect(mission.body.speed).toBe(0)
+      expect(mission.body.velocityX).toBe(0)
     })
   })
 
@@ -460,7 +490,8 @@ describe('Mission', () => {
 
       expect(deposit.extracted).toBe(true)
       expect(mission.cargo.units.gold).toBe(1)
-      expect(mission.mass).toBe(mission.balance.emptyMass + RESOURCE_BALANCE.gold.mass)
+      expect(mission.weights.cargo).toBe(RESOURCE_BALANCE.gold.mass)
+      expect(mission.weights.cargoByResource.gold).toBe(RESOURCE_BALANCE.gold.mass)
     })
 
     it('should let go when the player walks away', () => {
@@ -669,6 +700,187 @@ describe('Mission', () => {
       expect(pumped[0]).toBeLessThan(5)
       expect(pumped[1]).toBeGreaterThan(15)
       expect(pumped[1]).toBeLessThan(20)
+    })
+  })
+
+  describe('weights', () => {
+    it('should start neutral, with full fuel, the tanks at their starting fill and nothing else aboard', () => {
+      const mission = testMission()
+      const balance = mission.balance
+
+      const weights = mission.weights
+
+      expect(weights.emptyBoat).toBe(balance.emptyMass)
+      expect(weights.ballast).toBeCloseTo(balance.ballastStartFill * balance.ballastCapacity)
+      expect(weights.fuel).toBe(balance.fuelMassAtFull)
+      expect(weights.cargo).toBe(0)
+      expect(weights.water).toBe(0)
+      expect(weights.total).toBeCloseTo(weights.displacement)
+      expect(weights.imbalance).toBeCloseTo(0)
+    })
+
+    it('should add every part up to the total, each resource and each room\'s water to its part', () => {
+      const mission = testMission()
+      const balance = mission.balance
+      mission.cargo.add('gold')
+      mission.cargo.add('methane')
+      mission.hull.water.engine = 10
+      mission.hull.water.pilot = 5
+      mission.reactor.fuel = 40
+      mission.helm.actualBallast = 0.5
+
+      const weights = mission.weights
+
+      const cargo = Object.values(weights.cargoByResource).reduce((sum, mass) => sum + mass, 0)
+      const water = Object.values(weights.waterByRoom).reduce((sum, mass) => sum + mass, 0)
+      expect(weights.cargo).toBe(RESOURCE_BALANCE.gold.mass + RESOURCE_BALANCE.methane.mass)
+      expect(cargo).toBe(weights.cargo)
+      expect(weights.waterByRoom.engine).toBeCloseTo(0.1 * balance.waterMassAtFull)
+      expect(water).toBeCloseTo(weights.water)
+      expect(weights.fuel).toBeCloseTo(0.4 * balance.fuelMassAtFull)
+      expect(weights.ballast).toBeCloseTo(0.5 * balance.ballastCapacity)
+      expect(weights.total).toBeCloseTo(weights.emptyBoat + weights.ballast + weights.fuel + weights.cargo + weights.water)
+      expect(weights.imbalance).toBeCloseTo(weights.total - weights.displacement)
+      expect(mission.mass).toBe(weights.total)
+    })
+
+    it('should give the most each part can hold', () => {
+      const mission = testMission()
+      const balance = mission.balance
+
+      const weights = mission.weights
+
+      expect(weights.ballastCapacity).toBe(balance.ballastCapacity)
+      expect(weights.cargoCapacity).toBe(balance.cargoCapacity)
+      expect(weights.fuelAtFull).toBe(balance.fuelMassAtFull)
+      expect(weights.waterAtFull).toBe(balance.waterMassAtFull)
+    })
+  })
+
+  describe('buoyancy', () => {
+    it('should sink the boat as a leak floods it, and as the hold fills', () => {
+      const leaking = testMission()
+      const loaded = testMission()
+      const start = leaking.body.depth
+      leaking.openLeak('engine')
+      loaded.cargo.add('gold')
+
+      run(leaking, 10)
+      run(loaded, 10)
+
+      expect(leaking.weights.imbalance).toBeGreaterThan(0)
+      expect(leaking.body.depth).toBeGreaterThan(start)
+      expect(loaded.body.depth).toBeGreaterThan(start)
+    })
+
+    it('should lift the boat once fuel has been burnt', () => {
+      const mission = testMission()
+      const start = mission.body.depth
+      mission.reactor.fuel = 50
+
+      run(mission, 10)
+
+      expect(mission.body.depth).toBeLessThan(start)
+    })
+
+    it('should hold the boat\'s depth once the ballast makes up for a load', () => {
+      const mission = testMission()
+      const balance = mission.balance
+      // With the reactor off no fuel burns, so the load is the only weight that changes
+      mission.reactor.power = 0
+      walk(mission, 'pilot')
+      mission.cargo.add('gold')
+
+      mission.setBallast(balance.ballastStartFill - RESOURCE_BALANCE.gold.mass / balance.ballastCapacity)
+      run(mission, 15)
+
+      expect(Math.abs(mission.weights.imbalance)).toBeLessThan(0.2)
+      expect(Math.abs(mission.body.velocityY)).toBeLessThan(0.02)
+    })
+
+    it('should draw energy to blow the tanks, but none to flood them', () => {
+      const mission = testMission()
+      walk(mission, 'pilot')
+      mission.grid.battery = 100
+      const idle = mission.grid.load
+
+      mission.setBallast(0)
+      run(mission, 0.5)
+      const blowing = mission.grid.load
+      mission.setBallast(1)
+      run(mission, 0.5)
+
+      expect(blowing).toBeCloseTo(idle + mission.balance.blowDraw)
+      expect(mission.grid.load).toBeCloseTo(idle)
+    })
+
+    it('should flood the tanks but not blow them while the helm has no power', () => {
+      const mission = testMission()
+      const startFill = mission.balance.ballastStartFill
+      walk(mission, 'pilot')
+      mission.tripBreaker('helm')
+
+      mission.setBallast(0)
+      run(mission, 3)
+      expect(mission.helm.actualBallast).toBe(startFill)
+
+      mission.setBallast(1)
+      run(mission, 1)
+      expect(mission.helm.actualBallast).toBeGreaterThan(startFill)
+    })
+
+    it('should never hit rock faster than the speed dial reads, however light the boat, at any crew size', () => {
+      for (let crewSize = 1; crewSize <= MAX_CREW; crewSize++) {
+        const mission = new Mission({
+          layout: WALLED_SEA,
+          crewSize: crewSize,
+          seed: 1,
+        })
+        mission.helm.setBallast(0)
+        mission.helm.actualBallast = 0
+
+        const impacts: number[] = []
+        for (let second = 0; second < 100; second++) {
+          // Rise into the overhang first, then run ahead to the surface and into the wall
+          if (second === 30) {
+            mission.helm.setThrust(1)
+          }
+          run(mission, 1)
+          for (const event of mission.takeEvents()) {
+            if (event.kind === 'collision') {
+              impacts.push(event.speed)
+            }
+          }
+        }
+
+        // It rose into the overhang, then rammed the wall at full speed, yet no harder than the speed dial's top
+        expect(impacts[0]).toBeLessThanOrEqual(mission.balance.maxVerticalSpeed)
+        expect(Math.max(...impacts)).toBeGreaterThan(7)
+        expect(Math.max(...impacts)).toBeLessThanOrEqual(8)
+      }
+    })
+
+    it('should let the boat drift slower and the tanks move faster, the smaller the crew', () => {
+      const sunk: number[] = []
+      const blown: number[] = []
+      for (let crewSize = 1; crewSize <= MAX_CREW; crewSize++) {
+        const sinking = testMission(crewSize)
+        const start = sinking.body.depth
+        sinking.cargo.add('gold')
+        run(sinking, 5)
+        sunk.push(sinking.body.depth - start)
+
+        const blowing = testMission(crewSize)
+        walk(blowing, 'pilot')
+        blowing.setBallast(0)
+        run(blowing, 1)
+        blown.push(blowing.balance.ballastStartFill - blowing.helm.actualBallast)
+      }
+
+      for (let i = 1; i < MAX_CREW; i++) {
+        expect(sunk[i]).toBeGreaterThan(sunk[i - 1] ?? Infinity)
+        expect(blown[i]).toBeLessThan(blown[i - 1] ?? 0)
+      }
     })
   })
 
@@ -1017,10 +1229,14 @@ describe('Mission', () => {
         run(mission, 1)
         mission.oxygen.level = 100
         mission.reactor.pressure = 20
-        // Thread between the three mines guarding the dock, then drop into it
+        // Thread between the three mines guarding the dock, then drop into it, slowing ahead for the dives. Like a
+        // pilot, touch the ballast lever only when it is clearly off, as each move of the tanks costs hydraulic pressure
         const diveTarget = mission.body.x < 1650 ? 75 : mission.body.x < 1840 ? 170 : 250
-        mission.helm.setDive(Math.max(-1, Math.min(1, (diveTarget - mission.body.y) / 20)))
-        mission.helm.setThrust(mission.body.x < 1800 ? 1 : 0.4)
+        const ballast = ballastFor(mission, Math.max(-1.5, Math.min(1.5, (diveTarget - mission.body.y) / 30)))
+        if (Math.abs(ballast - mission.helm.ballast) > 0.02) {
+          mission.helm.setBallast(ballast)
+        }
+        mission.helm.setThrust(mission.body.x < 1640 ? 1 : 0.4)
       }
 
       expect(mission.outcome).toEqual({

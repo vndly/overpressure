@@ -42,6 +42,19 @@ function button(wrapper: ReturnType<typeof mountPanel>, name: string) {
   return found
 }
 
+/**
+ * A line of the weight sheet: its name and what it reads.
+ * @param wrapper The mounted drawer.
+ * @param id The line's id.
+ */
+function weightLine(wrapper: ReturnType<typeof mountPanel>, id: string): string[] {
+  const line = wrapper.get(`[data-weight="${id}"]`)
+  return [
+    line.get('dt').text(),
+    line.get('dd').text(),
+  ]
+}
+
 describe('DevPanel', () => {
   it('should trip a breaker, then reset every breaker', async () => {
     const mission = reactiveMission()
@@ -123,6 +136,75 @@ describe('DevPanel', () => {
     await button(wrapper, 'Load one unit of Gold').trigger('click')
 
     expect(mission.cargo.units.gold).toBe(1)
+  })
+
+  it('should list the boat\'s weight part by part, then its total against its displacement', () => {
+    const mission = reactiveMission()
+    const balance = mission.balance
+    const wrapper = mountPanel(mission)
+
+    expect(weightLine(wrapper, 'empty')).toEqual([
+      'Empty boat',
+      `${balance.emptyMass.toFixed(1)} t`,
+    ])
+    expect(weightLine(wrapper, 'ballast')).toEqual([
+      'Ballast',
+      `${(balance.ballastStartFill * balance.ballastCapacity).toFixed(1)} of ${balance.ballastCapacity} t`,
+    ])
+    expect(weightLine(wrapper, 'fuel')).toEqual([
+      'Fuel',
+      `${balance.fuelMassAtFull.toFixed(1)} of ${balance.fuelMassAtFull} t`,
+    ])
+    expect(weightLine(wrapper, 'cargo')).toEqual([
+      'Cargo',
+      `0.0 of ${balance.cargoCapacity} t`,
+    ])
+    expect(weightLine(wrapper, 'water')).toEqual([
+      'Flood water',
+      `0.0 of ${balance.waterMassAtFull} t`,
+    ])
+    expect(weightLine(wrapper, 'total')).toEqual([
+      'Total',
+      `${mission.weights.total.toFixed(1)} t`,
+    ])
+    expect(weightLine(wrapper, 'displacement')).toEqual([
+      'Displacement',
+      `${mission.weights.displacement.toFixed(1)} t`,
+    ])
+    expect(weightLine(wrapper, 'imbalance')).toEqual([
+      'Imbalance',
+      '0.0 t neutral',
+    ])
+  })
+
+  it('should follow the weight as it changes, heavy or light', async () => {
+    const mission = reactiveMission()
+    const wrapper = mountPanel(mission)
+    const total = mission.weights.total
+
+    await button(wrapper, 'Load one unit of Gold').trigger('click')
+
+    const gold = RESOURCE_BALANCE.gold.mass
+    expect(weightLine(wrapper, 'cargo')).toEqual([
+      'Cargo',
+      `${gold.toFixed(1)} of ${mission.balance.cargoCapacity} t`,
+    ])
+    expect(weightLine(wrapper, 'total')).toEqual([
+      'Total',
+      `${(total + gold).toFixed(1)} t`,
+    ])
+    expect(weightLine(wrapper, 'imbalance')).toEqual([
+      'Imbalance',
+      `${gold.toFixed(1)} t heavy`,
+    ])
+
+    mission.cargo.remove('gold')
+    mission.helm.actualBallast -= 0.1
+    await wrapper.vm.$nextTick()
+    expect(weightLine(wrapper, 'imbalance')).toEqual([
+      'Imbalance',
+      `${(0.1 * mission.balance.ballastCapacity).toFixed(1)} t light`,
+    ])
   })
 
   it('should dock at once, paid for the cargo, and then offer no way to end the mission again', async () => {

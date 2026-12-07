@@ -120,6 +120,24 @@ export interface Mine extends MineLayout {
   detonated: boolean // true once it has hit the boat
 }
 
+/** What the boat weighs, part by part, against the water it displaces, in tonnes */
+export interface BoatWeights {
+  emptyBoat: number // the boat itself, crew and tools included, with dry tanks, an empty hold, no fuel and no flood water
+  ballast: number // water in the ballast tanks
+  fuel: number // fuel in the tanks
+  cargo: number // everything in the hold
+  cargoByResource: Record<ResourceKind, number> // each resource in the hold
+  water: number // flood water in every room together
+  waterByRoom: Record<RoomId, number> // flood water standing in each room
+  total: number // everything aboard together
+  displacement: number // the water the hull displaces: at this weight the boat neither sinks nor rises
+  imbalance: number // the total less the displacement: positive while heavy (sinking), negative while light (rising)
+  ballastCapacity: number // the most water the ballast tanks hold
+  cargoCapacity: number // the most the hold carries
+  fuelAtFull: number // what the fuel weighs in full tanks
+  waterAtFull: number // the flood water at which the boat is lost
+}
+
 /** How to set up a mission */
 export interface MissionOptions {
   layout: MapLayout // the seabed
@@ -144,7 +162,7 @@ export class Mission {
   reactor: Reactor // power, fuel and steam pressure
   oxygen: OxygenSupply // the air
   hydraulics: Hydraulics // pressure for the helm
-  helm = new Helm() // thrust and dive levers
+  helm: Helm // the thrust and ballast levers, and the water in the tanks
   body: SubmarineBody // position and speed
   hull: Hull // strength, leaks and flooding
   fireWatch: FireWatch // fires aboard
@@ -176,6 +194,7 @@ export class Mission {
     this.reactor = new Reactor(this.balance)
     this.oxygen = new OxygenSupply(this.balance)
     this.hydraulics = new Hydraulics(this.balance)
+    this.helm = new Helm(this.balance.ballastStartFill)
     this.body = new SubmarineBody(this.map.start)
     this.hull = new Hull(this.balance)
     this.fireWatch = new FireWatch(this.balance)
@@ -197,9 +216,38 @@ export class Mission {
     return this.crew.room
   }
 
-  /** The boat's total mass in tonnes */
+  /** What the boat weighs, part by part, against the water it displaces */
+  get weights(): BoatWeights {
+    const fuelPerLevel = this.balance.fuelMassAtFull / 100
+    const ballast = this.helm.actualBallast * this.balance.ballastCapacity
+    const fuel = this.reactor.fuel * fuelPerLevel
+    const cargo = this.cargo.mass
+    const water = this.hull.waterMass
+    const total = this.balance.emptyMass + ballast + fuel + cargo + water
+    // The hull is sized so the boat starts neutral: full fuel, the tanks at their starting fill and nothing else aboard
+    const displacement = this.balance.emptyMass + this.balance.fuelStart * fuelPerLevel
+      + this.balance.ballastStartFill * this.balance.ballastCapacity
+    return {
+      emptyBoat: this.balance.emptyMass,
+      ballast: ballast,
+      fuel: fuel,
+      cargo: cargo,
+      cargoByResource: this.cargo.masses,
+      water: water,
+      waterByRoom: this.hull.waterMasses,
+      total: total,
+      displacement: displacement,
+      imbalance: total - displacement,
+      ballastCapacity: this.balance.ballastCapacity,
+      cargoCapacity: this.balance.cargoCapacity,
+      fuelAtFull: this.balance.fuelCapacity * fuelPerLevel,
+      waterAtFull: this.balance.waterMassAtFull,
+    }
+  }
+
+  /** The boat's total weight in tonnes */
   get mass(): number {
-    return this.balance.emptyMass + this.cargo.mass + this.hull.waterMass
+    return this.weights.total
   }
 
   /** Whether the boat is slow enough for the arm to work */
@@ -474,12 +522,12 @@ export class Mission {
   }
 
   /**
-   * Sets the dive lever at the helm.
-   * @param value From -1 (full rise) to 1 (full dive).
+   * Sets the ballast lever at the helm.
+   * @param value How full the tanks should be, from 0 (empty) to 1 (full).
    */
-  setDive(value: number): void {
+  setBallast(value: number): void {
     if (this.canActIn('pilot')) {
-      this.helm.setDive(value)
+      this.helm.setBallast(value)
     }
   }
 
@@ -581,12 +629,20 @@ export class Mission {
 
     // Steady draws, and the systems drawing beyond their idle needs, which a breaker trip can hit
     const working = this.working
-    const steering = this.helm.step(seconds, this.balance.leverSpeed * this.hydraulics.leverRate)
     const helmPowered = this.isPowered('helm')
+    const leverRate = this.hydraulics.leverRate
+    const tanksBefore = this.helm.actualBallast
+    const steering = this.helm.step(
+      seconds,
+      this.balance.leverSpeed * leverRate,
+      this.balance.ballastFillPerSecond * leverRate,
+      helmPowered,
+    )
+    // Blowing the tanks takes power; flooding them only opens their vents
+    const blowing = this.helm.actualBallast < tanksBefore
     const thrust = helmPowered ? this.helm.actualThrust : 0
-    const dive = helmPowered ? this.helm.actualDive : 0
-    let draw = Math.abs(thrust) * this.balance.thrustDraw + Math.abs(dive) * this.balance.diveDraw
-    const busy: SystemId[] = thrust !== 0 || dive !== 0 ? ['helm'] : []
+    let draw = Math.abs(thrust) * this.balance.thrustDraw + (blowing ? this.balance.blowDraw : 0)
+    const busy: SystemId[] = thrust !== 0 || blowing ? ['helm'] : []
     for (const [
       system,
       idleDraw,
@@ -627,7 +683,8 @@ export class Mission {
       this.work(working, seconds)
     }
 
-    const collision = this.body.step(seconds, thrust, dive, this.mass, this.map, this.balance)
+    const weights = this.weights
+    const collision = this.body.step(seconds, thrust, weights.total, weights.displacement, this.map, this.balance)
     if (collision !== null && collision.speed >= this.balance.collisionMinimumSpeed) {
       this.collide(collision)
     }

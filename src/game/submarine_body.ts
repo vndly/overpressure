@@ -25,8 +25,9 @@ const HULL_POINTS: readonly Point[] = Array.from({
 })
 
 /**
- * Moves the boat with inertia: thrust and dive accelerate it, drag slows it, and the heavier it is
- * the slower it gets going. Rock stops it with a bounce.
+ * Moves the boat with inertia: thrust drives it ahead or astern, weight beyond the water it displaces sinks it and
+ * buoyancy beyond its weight lifts it, and drag slows it. The heavier it is against its displacement, the slower it
+ * gets going; the lighter, the quicker, within limits. Rock stops it with a bounce.
  */
 export class SubmarineBody {
   static readonly HALF_LENGTH = HALF_LENGTH // metres from the centre to the bow
@@ -50,14 +51,6 @@ export class SubmarineBody {
     return Math.hypot(this.velocityX, this.velocityY)
   }
 
-  /** The angle the boat is moving at against level, ahead or astern alike, in degrees: 0 level, 90 straight down, -90 straight up */
-  get heading(): number {
-    if (this.speed < 0.05) {
-      return 0
-    }
-    return (Math.atan2(this.velocityY, Math.abs(this.velocityX)) * 180) / Math.PI
-  }
-
   /** Metres below the surface */
   get depth(): number {
     return this.y
@@ -67,15 +60,19 @@ export class SubmarineBody {
    * Moves the boat for one step. Returns the collision when it ran into rock.
    * @param seconds The length of the step.
    * @param thrust The thrust that reaches the propeller, from -1 to 1.
-   * @param dive The dive planes' position, from -1 (rise) to 1 (dive).
-   * @param mass The boat's total mass with cargo and flood water, in tonnes.
+   * @param mass The boat's total weight with everything aboard, in tonnes.
+   * @param displacement The weight of the water the hull displaces, in tonnes: at it the boat neither sinks nor rises.
    * @param map The seabed.
    * @param balance The mission's balance values.
    */
-  step(seconds: number, thrust: number, dive: number, mass: number, map: MissionMap, balance: Balance): Collision | null {
-    const massFactor = balance.emptyMass / Math.max(balance.emptyMass, mass)
-    this.velocityX += (thrust * balance.thrustAcceleration * massFactor - balance.horizontalDrag * this.velocityX) * seconds
-    this.velocityY += (dive * balance.diveAcceleration * massFactor - balance.verticalDrag * this.velocityY) * seconds
+  step(seconds: number, thrust: number, mass: number, displacement: number, map: MissionMap, balance: Balance): Collision | null {
+    // The same push moves a boat heavier than its displacement less, and a lighter one more, up to a limit
+    const response = Math.min(balance.maxLightBoost, displacement / mass)
+    // The pull of the imbalance is held to what drag balances at the top vertical speed, so the boat never settles faster
+    const pullLimit = balance.maxVerticalSpeed * balance.verticalDrag
+    const sink = Math.max(-pullLimit, Math.min(pullLimit, (balance.sinkAcceleration * (mass - displacement)) / mass))
+    this.velocityX += (thrust * balance.thrustAcceleration * response - balance.horizontalDrag * this.velocityX) * seconds
+    this.velocityY += (sink - balance.verticalDrag * this.velocityY) * seconds
 
     const nextX = this.x + this.velocityX * seconds
     let nextY = this.y + this.velocityY * seconds

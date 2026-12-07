@@ -1,4 +1,4 @@
-<!-- The pilot station: the helm's levers and the speed, heading and depth gauges. No view of the chart. -->
+<!-- The pilot station: the helm's thrust and ballast levers and the speed, buoyancy and depth gauges. No view of the chart. -->
 <script setup lang="ts">
 import {computed} from 'vue'
 import AnalogDial from '@/components/controls/analog_dial.vue'
@@ -43,21 +43,20 @@ const THRUST_MARKS = [
   },
 ]
 
-/** Dive lever marks: pushing the lever down dives */
-const DIVE_MARKS = [
+/** Ballast lever marks: the lever reads how empty the tanks are, so pushing it down floods them */
+const BALLAST_MARKS = [
   {
     value: 1,
-    label: 'Rise',
+    label: 'Empty',
   },
   {
     value: 0,
-    label: 'Level',
-  },
-  {
-    value: -1,
-    label: 'Dive',
+    label: 'Full',
   },
 ]
+
+// One arrow-key press moves the ballast lever by this share of the tanks: fine enough to trim the boat
+const BALLAST_STEP = 0.02
 </script>
 
 <template>
@@ -83,11 +82,14 @@ const DIVE_MARKS = [
         </div>
         <div class="pilot-lever">
           <ControlLever
-            :model-value="-mission.helm.dive"
-            label="Pitch"
-            :marks="DIVE_MARKS"
-            :actual="-mission.helm.actualDive"
-            @update:model-value="mission.setDive(-$event)"
+            :model-value="1 - mission.helm.ballast"
+            label="Ballast"
+            :min="0"
+            :max="1"
+            :step="BALLAST_STEP"
+            :marks="BALLAST_MARKS"
+            :actual="1 - mission.helm.actualBallast"
+            @update:model-value="mission.setBallast(1 - $event)"
           />
         </div>
       </div>
@@ -112,12 +114,12 @@ const DIVE_MARKS = [
           :divisions="4"
         />
         <AnalogDial
-          :value="gaugesLive ? mission.body.heading : 0"
-          :min="-90"
-          :max="90"
-          label="Heading"
-          unit="° down"
-          :divisions="6"
+          :value="gaugesLive ? mission.weights.imbalance : 0"
+          :min="-40"
+          :max="40"
+          label="Buoyancy"
+          unit="t heavy"
+          :divisions="4"
         />
         <AnalogDial
           :value="gaugesLive ? mission.body.depth : 0"

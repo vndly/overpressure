@@ -218,7 +218,7 @@ Each entry: the idea, the date, why it was cut, and what was chosen instead. Gro
 
 - **Date:** 2026-12-06
 - **Why cut:** the user renamed them.
-- **Instead:** "Panel" and "Alarms" in the control room, "Indicators" and "Pitch" at the pilot station; breaker labels and alarm messages use the same names.
+- **Instead:** "Panel" and "Alarms" in the control room, "Indicators" and "Pitch" at the pilot station; breaker labels and alarm messages use the same names. Since 2026-12-07 the Pitch lever is the Ballast lever.
 
 ### White leak lamps and steady amber breaker lamps on the damage board
 
@@ -249,6 +249,12 @@ Each entry: the idea, the date, why it was cut, and what was chosen instead. Gro
 - **Date:** 2026-12-06
 - **Why cut:** the user wanted the damage board's red lamps to flash at the same time.
 - **Instead:** every flashing lamp in the game keeps one shared one-second beat, so a lamp lit later flashes in step with the rest.
+
+### Other panel finishes: flat paint (the old look), hammertone (hammered enamel, scratched, grime in the low corners), navy repaint (brushed enamel, chips through to red oxide primer, touch-up patches), the wrinkle finish without damp, the damp boat (sprayed orange-peel enamel, rusting)
+
+- **Date:** 2026-12-07
+- **Why cut:** passed over in the panel finish review (https://claude.ai/artifact/HKv48mGmWQYrHWVLYtxdoR); hammertone and navy repaint in its first round, the rest in its second.
+- **Instead:** "damp wrinkle", the merge of the last two: crinkle enamel in the same haze grey, edges and corners rubbed to bare steel, chips and scratches round the controls and paint rubbed thin there, rust weeping from the rivets and the bigger chips, water streaks, and grime gathered low.
 
 ## Controls
 
@@ -417,6 +423,12 @@ Each entry: the idea, the date, why it was cut, and what was chosen instead. Gro
   - Sluggishness: all weight counts, ballast included, so a trimmed boat with a full hold moves like an empty one, over only cargo, flood water and fuel counting, and over ballast counting at half weight.
   - Mining: the boat may rest on the seabed while the arm works, over resting that wears the hull, and over hovering only.
   - Solo: an out-of-trim boat drifts slower and the tanks move faster, over bigger tanks solo, and over the same ballast for every crew.
+
+### A light boat as fast as its weight allows
+
+- **Date:** 2026-12-07
+- **Why cut:** with its tanks blown it outran the 8 m/s speed dial (about 10.6 m/s ahead, 15 m/s rising for a crew) and could hit rock far harder than before.
+- **Instead:** lightness makes the boat at most a quarter quicker ahead (7.5 m/s), and weight drives it up or down no faster than 2.5 m/s. Passed over: a speed dial widened to 0–20 m/s with the physics left alone, and leaving the needle stuck at 8.
 
 ### Cargo size (volume) beside its weight
 

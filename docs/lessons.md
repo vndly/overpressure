@@ -26,11 +26,11 @@ Each entry: the rule, then one line on what broke and one on what now guards it,
 - **Guard:** `tests/game/mission.test.ts`, "should let go once the room is pumped dry, so new water isn't pumped without a press" and "should keep pumping against an open leak, however often it catches up with the water".
 - **Seen:** 2026-12-06
 
-#### Compute anything shown on a bounded dial within the dial's range, in every direction of travel
+#### Compute anything shown on a bounded dial within the dial's range, in every direction of travel; when a change raises what the simulation can reach, check every dial that shows it
 
-- **Bug:** the heading dial read "90° down" while the boat went astern level, because the angle of travel was about ±180°.
-- **Guard:** `tests/game/submarine_body.test.ts`, the two heading tests for moving astern.
-- **Seen:** 2026-12-05
+- **Bug:** the heading dial read "90° down" while the boat went astern level, because the angle of travel was about ±180°. Again when ballast made a light boat quicker without a limit: it could reach about 15 m/s on a speed dial that stops at 8, and hit rock that hard; caught by review.
+- **Guard:** the heading dial and its tests went with the dive lever on 2026-12-07. The dial clamps every reading to its scale (`src/components/controls/analog_dial.vue`); `tests/components/rooms/pilot_station.test.ts`, "should read how much heavier or lighter the boat is than the water it displaces", checks the buoyancy dial stops at its end. A light boat is capped at 7.5 m/s ahead and 2.5 m/s up or down: `tests/game/submarine_body.test.ts`, "should go at most a quarter quicker ahead, …" and "should rise no faster than the top vertical speed, however light"; `tests/game/mission.test.ts`, "should never hit rock faster than the speed dial reads, however light the boat, at any crew size".
+- **Seen:** 2026-12-05, 2026-12-07
 
 ### Interface
 

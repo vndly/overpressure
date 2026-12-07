@@ -33,6 +33,20 @@ describe('balance', () => {
     })
   })
 
+  describe('ballast', () => {
+    it('should let fully blown tanks lift a full hold and the flooding alarm\'s water, and leave room to flood', () => {
+      for (let crewSize = 1; crewSize <= MAX_CREW; crewSize++) {
+        const balance = resolveBalance(crewSize)
+
+        const lift = balance.ballastStartFill * balance.ballastCapacity
+        const room = (1 - balance.ballastStartFill) * balance.ballastCapacity
+
+        expect(lift).toBeGreaterThanOrEqual(balance.cargoCapacity + (balance.floodWarning / 100) * balance.waterMassAtFull)
+        expect(room).toBeGreaterThan(balance.fuelMassAtFull)
+      }
+    })
+  })
+
   describe('clampCrewSize', () => {
     it('should keep crew sizes between one and a full crew', () => {
       expect(clampCrewSize(0)).toBe(1)
