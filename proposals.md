@@ -1,10 +1,3 @@
-### 12. Damage: fire doors
-
-- Earlier wording: "watertight doors… matters only for crews, since fire never spreads solo". Renamed, since water already stays in its own room, and corrected, since a solo fire still grows and burns oxygen
-- Shut at the burning room's own bulkhead, not from damage control. A sealed fire grows slower and burns less oxygen at every crew size, and stops spreading for a crew; it still needs the extinguisher. Walking through a shut door costs extra time
-- **Solo vs crew:** helps a solo player hold a fire back while fetching the extinguisher; stops spreading for a crew
-- **Pairs with:** extinguisher recharge, oxygen
-
 ### 13. Damage: extinguisher recharge
 
 - The extinguisher holds enough for 2–3 fires and is refilled at a valve on the cabinet

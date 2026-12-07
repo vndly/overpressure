@@ -426,7 +426,7 @@ Each entry: the idea, the date, why it was cut, and what was chosen instead. Gro
 - **Why cut:** passed over in the sound review (https://claude.ai/artifact/My7xr2UfidPcQKhqbdDFBE).
 - **Instead:** for each sound, the take picked, over the ones passed over ("the old sound" is the one the game had before):
   - Footsteps: hobnailed boots on diamond plate with the hull's echo, over rubber soles on a steel deck plate, work boots on open steel grating, and light steps on a hollow catwalk.
-  - Hatch on arrival: a door dogged shut by its wheel, over the old sound and a hatch dropping with the hull booming.
+  - Hatch on arrival: the old sound, over a door dogged shut by its wheel (picked first, then dropped the same day) and a hatch dropping with the hull booming.
   - Sonar ping: a low ping with long hull echoes, over the old sound and a sharp transducer chirp.
   - Alarm bell: a klaxon horn's two blasts, over the old sound and a ship's bell struck three times.
   - Hull creak: the frames groaning in a long stretch, over the old sound and rivets popping.

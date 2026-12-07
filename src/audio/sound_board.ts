@@ -866,30 +866,19 @@ export class SoundBoard {
   }
 
   /**
-   * A watertight door swung into its frame behind the player, heard through the steel room: its thump and clang, a
-   * rasp as its wheel is spun, the dogs biting home one by one, then the last one seating.
+   * A heavy steel hatch swinging shut behind the player: the thump of the door in its frame, its clang, then the latch.
    */
   private hatch(): void {
-    this.inSteelRoom(() => {
-      this.tone(55, 'sine', 0.25, {
-        attack: 0.003,
-        decay: 0.45,
-      })
-      this.crack(300, 0.22, 0.18, 0, 0.8)
-      this.ring(120, STEEL_PLATE, 0.06, 0.7)
+    this.tone(62, 'sine', 0.25, {
+      attack: 0.003,
+      decay: 0.4,
     })
-    this.noiseBurst(1800, 0.3, {
-      attack: 0.05,
-      decay: 0.25,
-    }, 'bandpass', 3, 0.25, 900)
-    for (let i = 0; i < 5; i++) {
-      this.crack(2600, 0.08, 0.01, 0.3 + i * 0.07, 2)
-    }
-    this.crack(1200, 0.15, 0.05, 0.7, 1)
-    this.tone(180, 'sine', 0.1, {
-      attack: 0.002,
-      decay: 0.1,
-    }, 0.7)
+    this.crack(240, 0.25, 0.2, 0, 0.8)
+    this.crack(1700, 0.09, 0.1, 0, 0.8)
+    this.ring(146, STEEL_PLATE, 0.07, 0.6)
+    this.crack(2300, 0.15, 0.03, 0.24)
+    this.crack(850, 0.13, 0.06, 0.25)
+    this.ring(1250, STEEL_PLATE.slice(0, 4), 0.018, 0.12, 0.24)
   }
 
   /**
