@@ -18,6 +18,7 @@
 - find reasons to enter in red light mode in the submarine
 - rename "methane ice" to just "methane". find alternatives for other resources. can we convert all into fuel?
 - create new maps
+- if the reactor shuts down until someone restarts it by hand; this replaces the timer
 
 - metal sound while walking
 - artifact to test all sounds with alternatives

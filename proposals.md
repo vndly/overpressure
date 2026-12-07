@@ -2,26 +2,6 @@
 
 ## New rooms
 
-### 6. Winch bay
-
-- **Where:** aft of mining
-- **The job:** a brass winch, a tension dial and a cable cutter. Drop a seabed anchor to hold the boat steady for mining (and against Future currents); reel in the radio buoy, the fuel hose and the wreck salvage cable. The tether stays set when nobody is there; leaving means spending time reeling in, or cutting it for a quick getaway and losing the anchor
-- **Why it earns a room:** gathers three scattered ideas (radio buoy, fuel hose, salvage) into one station
-- **Could be a panel instead:** in the mining room
-- **Solo vs crew:** the tether holds longer solo
-- **Pairs with:** wrecks, fuel buoy, radio room, Future currents
-
-## New tasks in existing rooms
-
-### 1. Engine: restart drill ⭐
-
-- After a pipe bursts, the reactor stays down until someone restarts it by hand; this replaces the timer
-- No placard: the machinery sets the order. Each switch stays locked until the step before it is done (for example, the start lever unlocks once the vent brings pressure under a mark), and a mechanical flag on each shows whether it is done
-- The switches work without power, since the reactor must recharge a flat battery; the burst also starts a fire and a leak in the engine room
-- **Cross-room job:** propulsion resumes with the old lever settings, so the pilot must zero the helm before the engineer brings power back; a solo player does both in turn
-- **Solo vs crew:** the sequence grows with the crew, like the wire puzzle
-- **Pairs with:** pilot station, steam venting
-
 ### 2. Engine: fuel strainer
 
 - Burning methane clogs a fuel strainer. Earlier wording: "feeding slows until someone cranks it clean"; now a clogged strainer caps the reactor's top power until it is flushed, a trade-off between emergency methane and steady output
