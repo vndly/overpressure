@@ -199,6 +199,12 @@ Each entry: the rule, then one line on what broke and one on what now guards it,
 - **Guard:** `enableAutoUnmount(afterEach)` in `tests/app.test.ts`; the game screen tests unmount theirs in `afterEach`.
 - **Seen:** 2026-12-06
 
+#### A test that waits for a held job to end must check the mission didn't end it: the end of a mission lets go of every job
+
+- **Bug:** the repair test's helper waited for the pump to let go and took the full crew's mission ending (oxygen gone while the mine's fire burned) for a room pumped dry, so it failed later on water still standing there, far from the cause. Caught by the test's first run.
+- **Guard:** `holdUntilDone` in `tests/game/mission.test.ts` throws with the outcome when the mission ends during the job.
+- **Seen:** 2026-12-07
+
 ## Working
 
 #### "No hints" means no how-to text anywhere, short notes under controls and button labels included

@@ -256,6 +256,12 @@ Each entry: the idea, the date, why it was cut, and what was chosen instead. Gro
 - **Why cut:** passed over in the panel finish review (https://claude.ai/artifact/HKv48mGmWQYrHWVLYtxdoR); hammertone and navy repaint in its first round, the rest in its second.
 - **Instead:** "damp wrinkle", the merge of the last two: crinkle enamel in the same haze grey, edges and corners rubbed to bare steel, chips and scratches round the controls and paint rubbed thin there, rust weeping from the rivets and the bigger chips, water streaks, and grime gathered low.
 
+### Other bulkhead wears: identical flat plates (the old look), patchwork plates (each plate its own shade in blotchy paint, light wear), a sweating hull (heavy rust and long water streaks from every seam), battle scars (plates dished between their rivets, welded patches over old breaches, dents, heavy scuffs)
+
+- **Date:** 2026-12-07
+- **Why cut:** passed over in the bulkhead wear review (https://claude.ai/artifact/FaouFhq5isxcPC3abVDGQ4).
+- **Instead:** "panel wear": the panels' damp wrinkle carried onto the bulkhead, each plate worn its own way: crinkle paint, a slightly different shade per plate, rust weeping from rivets and seams, water streaks, chips along the seams, scuffs low and grime gathered at the foot of the wall.
+
 ## Controls
 
 ### A helm that moves the boat only while held
@@ -384,7 +390,7 @@ Each entry: the idea, the date, why it was cut, and what was chosen instead. Gro
 
 - **Date:** 2026-12-06
 - **Why cut:** passed over; the user wanted pumping to hold an open leak steady with a full crew and gain on it alone.
-- **Instead:** with a full crew one person pumping holds the water steady while another welds; a solo player's pumping gains on it.
+- **Instead:** with a full crew one person pumping holds the water steady while another welds; a solo player's pumping gains on it. Since breaches have sizes (2026-12-07), a full crew's pump only just gains on the largest and gains faster on a smaller one.
 
 ### Other ways to show a room's water: a sight-glass plate, water drawn rising in the room
 

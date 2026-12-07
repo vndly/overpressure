@@ -1,8 +1,10 @@
-import {describe, it, expect} from 'vitest'
+import {describe, it, expect, vi, afterEach} from 'vitest'
 import {MAX_CREW, RESOURCE_BALANCE} from '@/game/balance'
+import type {RoomId} from '@/game/catalog'
 import {KESTREL_TRENCH} from '@/game/kestrel_trench_layout'
-import {Mission} from '@/game/mission'
+import {Mission, type HeldAction} from '@/game/mission'
 import type {MapLayout} from '@/game/mission_map'
+import {Random} from '@/game/random'
 
 // 25 m cells: the boat starts at the left, a mine sits to the right, a deposit on the floor below the start
 const TEST_SEA: MapLayout = {
@@ -29,6 +31,21 @@ const WALLED_SEA: MapLayout = {
     '....................#',
     'B...................#',
     '#####################',
+  ],
+  zones: [],
+}
+
+// 25 m cells: open water 575 m deep, past the depth limit, so a sinking boat meets no rock for a long while
+const DEEP_SEA: MapLayout = {
+  name: 'Deep sea',
+  cellSize: 25,
+  rows: [
+    '..................',
+    '.A...............B',
+    ...Array.from({
+      length: 21,
+    }, () => '..................'),
+    '##################',
   ],
   zones: [],
 }
@@ -93,7 +110,51 @@ function walk(mission: Mission, room: Parameters<Mission['walkTo']>[0]): void {
   run(mission, 10)
 }
 
+/**
+ * Walks the player to a room, stepping the mission only until they arrive, as a player in a hurry would.
+ * @param mission The mission.
+ * @param room Where to go.
+ */
+function hurryTo(mission: Mission, room: RoomId): void {
+  mission.walkTo(room)
+  for (let time = 0; mission.here !== room; time += Mission.STEP_SECONDS) {
+    if (time > 60 || mission.outcome !== null) {
+      throw new Error(`The player never reached ${room}`)
+    }
+    mission.step(Mission.STEP_SECONDS)
+  }
+}
+
+/**
+ * Holds a job down until it ends on its own, as a sealed leak or a dry room ends it, and returns how long it took.
+ * @param mission The mission.
+ * @param action The job.
+ */
+function holdUntilDone(mission: Mission, action: HeldAction): number {
+  const blocker = mission.blocker(action)
+  if (blocker !== null) {
+    throw new Error(`The ${action.kind} job is blocked: ${blocker}`)
+  }
+  mission.hold(action)
+  let time = 0
+  for (; mission.holding !== null; time += Mission.STEP_SECONDS) {
+    if (time > 300) {
+      throw new Error(`The ${action.kind} job never finished`)
+    }
+    mission.step(Mission.STEP_SECONDS)
+  }
+  // The end of the mission lets go of every job too
+  if (mission.outcome !== null) {
+    throw new Error(`The mission ended during the ${action.kind} job: ${JSON.stringify(mission.outcome)}`)
+  }
+  return time
+}
+
 describe('Mission', () => {
+  afterEach(() => {
+    vi.restoreAllMocks()
+  })
+
   it('should start the player in the control room with the boat at the map start', () => {
     const mission = testMission()
 
@@ -895,6 +956,7 @@ describe('Mission', () => {
       expect(mission.reactor.shutdownSeconds).toBeGreaterThan(0)
       expect(mission.fireWatch.fires.map((fire) => fire.room)).toEqual(['engine'])
       expect(mission.hull.leaks.map((leak) => leak.room)).toEqual(['engine'])
+      expect(mission.hull.leaks.map((leak) => leak.size)).toEqual([mission.balance.burstLeakSize])
     })
 
     it('should set off a mine the boat runs into, damaging the hull and the room it hit', () => {
@@ -921,6 +983,99 @@ describe('Mission', () => {
 
       expect(mission.hull.strength).toBeLessThan(100)
       expect(mission.takeEvents().some((event) => event.kind === 'collision')).toBe(true)
+    })
+
+    it('should open a breach larger the harder the hit, the largest from a set speed up', () => {
+      // Every hit opens a leak, so each one's size can be checked
+      vi.spyOn(Random.prototype, 'chance').mockReturnValue(true)
+      const balance = testMission().balance
+
+      const sizes = [
+        1,
+        2.5,
+        8,
+      ].map((velocity) => {
+        const mission = testMission()
+        mission.body.y = 95
+        mission.body.velocityY = velocity
+        let speed: number | null = null
+        for (let time = 0; speed === null && time < 1; time += Mission.STEP_SECONDS) {
+          mission.step(Mission.STEP_SECONDS)
+          for (const event of mission.takeEvents()) {
+            if (event.kind === 'collision') {
+              speed = event.speed
+            }
+          }
+        }
+        if (speed === null) {
+          throw new Error(`No hit at ${velocity} m/s`)
+        }
+        const size = first(mission.hull.leaks).size
+        expect(size).toBeCloseTo(Math.min(1, Math.max(balance.smallestLeakSize, speed / balance.collisionLeakFullSizeSpeed)))
+        return size
+      })
+
+      expect(sizes[0]).toBeLessThan(sizes[1] ?? 0)
+      expect(sizes[1]).toBeLessThan(sizes[2] ?? 0)
+      expect(sizes[2]).toBe(1)
+    })
+
+    it('should open a seam below the depth limit as large as the depth calls for', () => {
+      const mission = new Mission({
+        layout: DEEP_SEA,
+        crewSize: 1,
+        seed: 1,
+      })
+      mission.body.y = mission.balance.depthLimit + mission.balance.depthLeakFullSizeBelow / 2
+      // The step's roll for a seam comes up
+      vi.spyOn(Random.prototype, 'next').mockReturnValue(0)
+
+      mission.step(Mission.STEP_SECONDS)
+
+      expect(mission.hull.leaks.map((leak) => leak.size)).toEqual([expect.closeTo(0.5)])
+      expect(mission.takeEvents().some((event) => event.kind === 'leak')).toBe(true)
+    })
+  })
+
+  describe('repairs', () => {
+    it('should let a player who sets off at once from the far end seal a mine\'s breaches and pump the room dry before the boat floods, at every crew size', () => {
+      for (let crewSize = 1; crewSize <= MAX_CREW; crewSize++) {
+        const mission = new Mission({
+          layout: DEEP_SEA,
+          crewSize: crewSize,
+          seed: 1,
+        })
+        // The worst trip: the mine hits the bow room the player stands in, the farthest from the tool cabinet at the stern
+        expect(mission.here).toBe('control')
+        mission.mineBlast('control')
+        // Its fire is left to the rest of the crew: putting fires out is checked on its own
+        for (const fire of [...mission.fireWatch.fires]) {
+          mission.fireWatch.extinguish(fire.id, Infinity)
+        }
+        expect(mission.hull.leaks.map((leak) => leak.size)).toEqual(mission.hull.leaks.map(() => 1))
+
+        hurryTo(mission, 'damage')
+        expect(mission.takeTool('welder')).toBe(true)
+        hurryTo(mission, 'control')
+        for (const leak of [...mission.hull.leaks]) {
+          holdUntilDone(mission, {
+            kind: 'weld',
+            leakId: leak.id,
+          })
+        }
+        expect(mission.hull.leaks).toEqual([])
+
+        hurryTo(mission, 'damage')
+        mission.returnTool('welder')
+        expect(mission.takeTool('pump')).toBe(true)
+        hurryTo(mission, 'control')
+        holdUntilDone(mission, {
+          kind: 'pump',
+        })
+
+        expect(mission.hull.flood).toBe(0)
+        expect(mission.outcome).toBeNull()
+      }
     })
   })
 
@@ -1055,6 +1210,7 @@ describe('Mission', () => {
 
       expect(mission.hull.strength).toBe(100 - mission.balance.mineHullDamage)
       expect(mission.hull.leaks.map((leak) => leak.room)).toEqual(['control'])
+      expect(mission.hull.leaks.map((leak) => leak.size)).toEqual([1])
       expect(mission.fireWatch.fires.map((fire) => fire.room)).toEqual(['control'])
       expect(mission.breakers.trippedIn('control').length).toBe(1)
       expect(mission.body.speed).toBe(0)

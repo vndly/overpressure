@@ -8,13 +8,13 @@ import {ROOMS_BOW_TO_STERN, type RoomId} from '@/game/catalog'
 export interface Leak {
   id: number // unique within the mission
   room: RoomId // where it is welded shut
-  weldSeconds: number // welding done on it so far
+  size: number // how wide the breach is, from 0 (shut) to 1 (the largest); welding shrinks it
 }
 
 /**
  * Hull strength, open leaks and the water in each room. The hull weakens below the depth limit and in collisions;
- * each leak fills its own room, and the water stays there until it is pumped out of that room. Every room's
- * water together is the flood level; at 100 the boat is lost.
+ * each leak fills its own room, faster the larger it is, and the water stays there until it is pumped out of that
+ * room. Every room's water together is the flood level; at 100 the boat is lost.
  */
 export class Hull {
   strength = 100 // from 0 (crushed) to 100
@@ -77,21 +77,23 @@ export class Hull {
   }
 
   /**
-   * Opens a leak.
+   * Opens a leak, held between the smallest breach and the largest.
    * @param room The room the water comes in.
+   * @param size How wide the breach is, where 1 is the largest; the largest unless told.
    */
-  openLeak(room: RoomId): Leak {
+  openLeak(room: RoomId, size = 1): Leak {
     const leak: Leak = {
       id: this.nextLeakId++,
       room: room,
-      weldSeconds: 0,
+      size: this.breachSize(size),
     }
     this.leaks.push(leak)
     return leak
   }
 
   /**
-   * Welds a leak for one step, slower the deeper the water in its room. Returns true when the leak is sealed and gone.
+   * Welds a leak for one step, shrinking it, slower the deeper the water in its room. Returns true when the leak is
+   * sealed and gone.
    * @param leakId The leak being welded.
    * @param seconds The length of the step.
    */
@@ -101,8 +103,8 @@ export class Hull {
       return false
     }
     // Welding never stops, but at the half-speed water level it goes at half speed
-    leak.weldSeconds += seconds / (1 + this.water[leak.room] / this.balance.weldHalfSpeedWater)
-    if (leak.weldSeconds < this.balance.weldSeconds) {
+    leak.size -= seconds / (this.balance.weldSeconds * (1 + this.water[leak.room] / this.balance.weldHalfSpeedWater))
+    if (leak.size > 0) {
       return false
     }
     this.leaks = this.leaks.filter((candidate) => candidate.id !== leakId)
@@ -120,20 +122,33 @@ export class Hull {
 
   /**
    * Lets water into each leak's room for one step, until the boat is full, and weakens the hull while it is
-   * below the depth limit. Returns true when the depth opened a new seam this step; the caller decides where.
+   * below the depth limit. Returns the size of the seam the depth opened this step, larger the farther below the
+   * limit, or null when none opened; the caller decides where it opens.
    * @param seconds The length of the step.
    * @param depth The boat's depth in metres.
    * @param leakRoll A number in [0, 1) drawn for this step's chance of a seam opening.
    */
-  step(seconds: number, depth: number, leakRoll: number): boolean {
+  step(seconds: number, depth: number, leakRoll: number): number | null {
     for (const leak of this.leaks) {
-      this.water[leak.room] += Math.max(0, Math.min(this.balance.floodPerLeakPerSecond * seconds, 100 - this.flood))
+      const inflow = this.balance.floodPerLeakPerSecond * leak.size * seconds
+      this.water[leak.room] += Math.max(0, Math.min(inflow, 100 - this.flood))
     }
     const below = depth - this.balance.depthLimit
     if (below <= 0) {
-      return false
+      return null
     }
     this.damage((this.balance.depthDamagePerSecond + below * this.balance.depthDamagePerMetre) * seconds)
-    return leakRoll < this.balance.depthLeakChancePerSecond * seconds
+    if (leakRoll >= this.balance.depthLeakChancePerSecond * seconds) {
+      return null
+    }
+    return this.breachSize(below / this.balance.depthLeakFullSizeBelow)
+  }
+
+  /**
+   * A breach size held between the smallest breach and the largest.
+   * @param size The size asked for, where 1 is the largest.
+   */
+  private breachSize(size: number): number {
+    return Math.min(1, Math.max(this.balance.smallestLeakSize, size))
   }
 }

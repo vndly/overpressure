@@ -32,6 +32,18 @@ describe('Hull', () => {
       expect(hull.waterMass).toBeGreaterThan(0)
     })
 
+    it('should let water in through a leak in proportion to its size, less as welding shrinks it', () => {
+      const hull = new Hull(balance)
+      const leak = hull.openLeak('engine', 0.5)
+
+      hull.step(10, 100, 0.99)
+      expect(hull.water.engine).toBeCloseTo(balance.floodPerLeakPerSecond * 0.5 * 10)
+
+      leak.size = 0.25
+      hull.step(10, 100, 0.99)
+      expect(hull.water.engine).toBeCloseTo(balance.floodPerLeakPerSecond * 0.75 * 10)
+    })
+
     it('should let no more water in once the boat is full', () => {
       const hull = new Hull(balance)
       hull.water.engine = 99.5
@@ -57,23 +69,46 @@ describe('Hull', () => {
       expect(veryDeep.strength).toBeLessThan(slightlyDeep.strength)
     })
 
-    it('should open a seam below the depth limit when the roll comes up', () => {
+    it('should open a seam below the depth limit when the roll comes up, larger the farther below', () => {
+      const hull = new Hull(balance)
+      const halfway = balance.depthLimit + balance.depthLeakFullSizeBelow / 2
+
+      expect(hull.step(1, halfway, 0)).toBeCloseTo(0.5)
+      expect(hull.step(1, balance.depthLimit + 1, 0)).toBe(balance.smallestLeakSize)
+      expect(hull.step(1, balance.depthLimit + balance.depthLeakFullSizeBelow * 3, 0)).toBe(1)
+      expect(hull.step(1, halfway, 0.99)).toBeNull()
+      expect(hull.step(1, balance.depthLimit - 10, 0)).toBeNull()
+    })
+  })
+
+  describe('openLeak', () => {
+    it('should open the largest breach unless told its size, and keep a size between the smallest and the largest', () => {
       const hull = new Hull(balance)
 
-      expect(hull.step(1, balance.depthLimit + 10, 0)).toBe(true)
-      expect(hull.step(1, balance.depthLimit + 10, 0.99)).toBe(false)
-      expect(hull.step(1, balance.depthLimit - 10, 0)).toBe(false)
+      expect(hull.openLeak('engine').size).toBe(1)
+      expect(hull.openLeak('engine', 0.6).size).toBe(0.6)
+      expect(hull.openLeak('engine', 0).size).toBe(balance.smallestLeakSize)
+      expect(hull.openLeak('engine', 3).size).toBe(1)
     })
   })
 
   describe('weld', () => {
-    it('should seal a leak after the weld time', () => {
+    it('should seal the largest breach after the weld time, shrinking it as it goes', () => {
       const hull = new Hull(balance)
       const leak = hull.openLeak('engine')
 
       expect(hull.weld(leak.id, balance.weldSeconds / 2)).toBe(false)
+      expect(leak.size).toBeCloseTo(0.5)
       expect(hull.weld(leak.id, balance.weldSeconds / 2)).toBe(true)
       expect(hull.leaks).toHaveLength(0)
+    })
+
+    it('should seal a smaller breach sooner, in proportion to its size', () => {
+      const hull = new Hull(balance)
+      const leak = hull.openLeak('engine', 0.4)
+
+      expect(hull.weld(leak.id, balance.weldSeconds * 0.3)).toBe(false)
+      expect(hull.weld(leak.id, balance.weldSeconds * 0.11)).toBe(true)
     })
 
     it('should weld slower the deeper the water in the leak\'s room, at half speed at the half-speed level', () => {
@@ -83,7 +118,7 @@ describe('Hull', () => {
       hull.water.pilot = 100
 
       expect(hull.weld(leak.id, balance.weldSeconds)).toBe(false)
-      expect(leak.weldSeconds).toBeCloseTo(balance.weldSeconds / 2)
+      expect(leak.size).toBeCloseTo(0.5)
       expect(hull.weld(leak.id, balance.weldSeconds)).toBe(true)
     })
 
@@ -94,7 +129,7 @@ describe('Hull', () => {
 
       hull.weld(leak.id, 1)
 
-      expect(leak.weldSeconds).toBeGreaterThan(0)
+      expect(leak.size).toBeLessThan(1)
     })
 
     it('should ignore a leak that is already sealed', () => {

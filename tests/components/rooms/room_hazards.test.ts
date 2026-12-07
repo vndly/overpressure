@@ -141,11 +141,29 @@ describe('RoomHazards', () => {
     expect(button.props('lit')).toBe(false)
   })
 
-  it('should take the leak off the list once it is welded shut, leaving the water it let in', async () => {
+  it('should show each leak\'s size, larger for a larger breach', () => {
+    const mission = reactiveMission()
+    mission.hull.openLeak('pilot', 0.3)
+    mission.hull.openLeak('pilot', 0.9)
+
+    const wrapper = mountHazards(mission)
+
+    expect(wrapper.findAll('meter.is-weld').map((meter) => (meter.element as HTMLMeterElement).value)).toEqual([
+      0.3,
+      0.9,
+    ])
+    expect(wrapper.findAll('.room-hazards-gauge').map((gauge) => gauge.text())).toEqual([
+      'Size',
+      'Size',
+    ])
+  })
+
+  it('should shrink a leak\'s size as it is welded, and take it off the list once shut, leaving the water it let in', async () => {
     const mission = reactiveMission()
     mission.crew.tools.push('welder')
     mission.hull.openLeak('pilot')
     const wrapper = mountHazards(mission)
+    expect((wrapper.get('meter.is-weld').element as HTMLMeterElement).value).toBe(1)
 
     wrapper.getComponent(HoldButton).vm.$emit('hold-start')
     run(mission, mission.balance.weldSeconds / 2)

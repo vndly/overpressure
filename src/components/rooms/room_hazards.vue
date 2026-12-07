@@ -17,7 +17,7 @@ interface Hazard {
   name: string // what it is
   action: HeldAction // the job that deals with it
   verb: string // the job's button text
-  gauge: number // for a fire its size, for a leak how much has been welded, for water its depth; from 0 to 1
+  gauge: number // for a fire or a leak its size, for water its depth; from 0 to 1
   gaugeLabel: string // what the gauge shows
 }
 
@@ -61,8 +61,8 @@ const hazards = computed(() => [
       leakId: leak.id,
     },
     verb: 'Weld',
-    gauge: leak.weldSeconds / props.mission.balance.weldSeconds,
-    gaugeLabel: 'Welded',
+    gauge: leak.size,
+    gaugeLabel: 'Size',
   })),
   ...water.value,
 ])
@@ -139,21 +139,15 @@ const hazards = computed(() => [
   flex: 1;
 }
 
-/* A fire's size reads in red, a weld's progress in green, the water's depth in sea blue */
-.room-hazards-gauge meter.is-extinguish::-webkit-meter-optimum-value {
-  background: var(--color-alarm);
-}
-
-.room-hazards-gauge meter.is-extinguish::-moz-meter-bar {
-  background: var(--color-alarm);
-}
-
+/* A fire's or a leak's size reads in red, the water's depth in sea blue */
+.room-hazards-gauge meter.is-extinguish::-webkit-meter-optimum-value,
 .room-hazards-gauge meter.is-weld::-webkit-meter-optimum-value {
-  background: var(--color-ok);
+  background: var(--color-alarm);
 }
 
+.room-hazards-gauge meter.is-extinguish::-moz-meter-bar,
 .room-hazards-gauge meter.is-weld::-moz-meter-bar {
-  background: var(--color-ok);
+  background: var(--color-alarm);
 }
 
 .room-hazards-gauge meter.is-pump::-webkit-meter-optimum-value {

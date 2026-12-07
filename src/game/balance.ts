@@ -59,14 +59,16 @@ const BALANCE_TABLE = {
   depthDamagePerSecond: scaled(0.25, 0.6), // hull lost each second below the depth limit
   depthDamagePerMetre: scaled(0.015, 0.03), // extra hull lost each second for each metre below the limit
   depthLeakChancePerSecond: scaled(0.03, 0.1), // chance each second below the limit that a seam opens
+  depthLeakFullSizeBelow: 100, // metres below the limit at which a seam opens as the largest breach; shallower, a smaller one
   collisionMinimumSpeed: 0.6, // m/s: slower bumps do no harm
   collisionDamagePerSpeed: scaled(2.5, 5), // hull lost for each m/s of impact speed
   collisionLeakChancePerSpeed: scaled(0.08, 0.2), // chance of a leak for each m/s of impact speed
+  collisionLeakFullSizeSpeed: 5, // m/s: hits at least this hard open the largest breach; softer ones a smaller one
   collisionFireSpeed: scaled(4, 2.5), // m/s: impacts at least this hard start a fire
   collisionBreakersPerSpeed: scaled(0.25, 0.6), // breakers tripped in the hit room for each m/s of impact (rounded)
   mineRadius: 18, // metres from a mine's centre at which it goes off
   mineHullDamage: scaled(12, 30), // hull lost to one mine
-  mineLeaks: scaled(1, 2), // leaks one mine opens in the hit room (rounded)
+  mineLeaks: scaled(1, 2), // leaks one mine opens in the hit room (rounded), each the largest breach
   mineBreakers: scaled(1, 3), // breakers one mine trips in the hit room (rounded)
 
   // ==== Power ====
@@ -123,10 +125,12 @@ const BALANCE_TABLE = {
   hydraulicsPumpPerSecond: 8, // pressure the pump adds each second
 
   // ==== Flooding ====
-  floodPerLeakPerSecond: scaled(0.5, 0.9), // water each open leak lets into its room each second
-  weldSeconds: scaled(3, 5), // seconds of welding to seal one leak in a dry room
+  floodPerLeakPerSecond: scaled(0.8, 1.1), // water the largest breach lets into its room each second; a smaller one, in proportion to its size
+  weldSeconds: scaled(5, 9), // seconds of welding to seal the largest breach in a dry room; a smaller one, in proportion to its size
+  smallestLeakSize: 0.2, // the size of the smallest breach, where 1 is the largest
+  burstLeakSize: 0.5, // the size of the breach a burst steam pipe opens
   weldHalfSpeedWater: scaled(60, 30), // water in the leak's room at which welding goes at half speed
-  pumpPerSecond: scaled(4, 1.2), // water the carried pump takes out of its room each second; a full crew's only about holds one leak
+  pumpPerSecond: scaled(4, 1.2), // water the carried pump takes out of its room each second; a full crew's only about holds the largest breach
   waterMassAtFull: 60, // tonnes of water aboard at a flood level of 100
   floodWarning: 40, // flood level (every room's water together) at which the flooding alarm lights
 

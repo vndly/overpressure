@@ -669,7 +669,7 @@ export class Mission {
         kind: 'burst',
       })
       this.startFire('engine')
-      this.openLeak('engine')
+      this.openLeak('engine', this.balance.burstLeakSize)
     }
     if (this.grid.step(seconds, this.reactor.output, draw, burst)) {
       const system = this.random.pick(busy.filter((candidate) => this.breakers.isOn(candidate)))
@@ -690,10 +690,11 @@ export class Mission {
     }
     this.checkMines()
 
-    if (this.hull.step(seconds, this.body.depth, this.random.next())) {
+    const seam = this.hull.step(seconds, this.body.depth, this.random.next())
+    if (seam !== null) {
       const room = this.random.pick(ROOMS_BOW_TO_STERN)
       if (room !== undefined) {
-        this.openLeak(room)
+        this.openLeak(room, seam)
       }
     }
     for (const room of this.fireWatch.step(seconds, this.random)) {
@@ -919,7 +920,8 @@ export class Mission {
   }
 
   /**
-   * Applies a hit against rock: hull damage, maybe a leak or a fire, and tripped breakers in the room that hit.
+   * Applies a hit against rock: hull damage, maybe a leak as large as the hit is hard, maybe a fire, and tripped
+   * breakers in the room that hit.
    * @param collision The hit.
    */
   private collide(collision: Collision): void {
@@ -932,7 +934,7 @@ export class Mission {
       room: room,
     })
     if (this.random.chance(speed * this.balance.collisionLeakChancePerSpeed)) {
-      this.openLeak(room)
+      this.openLeak(room, speed / this.balance.collisionLeakFullSizeSpeed)
     }
     if (speed >= this.balance.collisionFireSpeed) {
       this.startFire(room)
@@ -965,7 +967,8 @@ export class Mission {
   }
 
   /**
-   * Applies a mine's blast against one room: hull damage, leaks, a fire and tripped breakers there.
+   * Applies a mine's blast against one room: hull damage, leaks (each the largest breach), a fire and tripped
+   * breakers there.
    * @param room The room nearest the mine.
    */
   mineBlast(room: RoomId): void {
@@ -975,7 +978,7 @@ export class Mission {
       room: room,
     })
     for (let i = 0; i < Math.round(this.balance.mineLeaks); i++) {
-      this.openLeak(room)
+      this.openLeak(room, 1)
     }
     this.startFire(room)
     this.tripBreakersIn(room, Math.round(this.balance.mineBreakers))
@@ -1052,9 +1055,10 @@ export class Mission {
   /**
    * Opens a leak and reports it.
    * @param room Where the water comes in.
+   * @param size How wide the breach is, where 1 is the largest; the largest unless told.
    */
-  openLeak(room: RoomId): void {
-    this.hull.openLeak(room)
+  openLeak(room: RoomId, size = 1): void {
+    this.hull.openLeak(room, size)
     this.events.push({
       kind: 'leak',
       room: room,

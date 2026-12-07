@@ -47,6 +47,32 @@ describe('balance', () => {
     })
   })
 
+  describe('repairs', () => {
+    it('should let one pump take water out faster than the largest breach lets it in, at every crew size', () => {
+      for (let crewSize = 1; crewSize <= MAX_CREW; crewSize++) {
+        const balance = resolveBalance(crewSize)
+
+        expect(balance.pumpPerSecond).toBeGreaterThan(balance.floodPerLeakPerSecond)
+      }
+    })
+
+    it('should let the extinguisher put out a fire faster than it grows, at every crew size', () => {
+      for (let crewSize = 1; crewSize <= MAX_CREW; crewSize++) {
+        const balance = resolveBalance(crewSize)
+
+        expect(balance.extinguishPerSecond).toBeGreaterThan(balance.fireGrowthPerSecond)
+      }
+    })
+
+    it('should open every breach between the smallest and the largest, the smallest still letting water in', () => {
+      const balance = resolveBalance(1)
+
+      expect(balance.smallestLeakSize).toBeGreaterThan(0)
+      expect(balance.burstLeakSize).toBeGreaterThanOrEqual(balance.smallestLeakSize)
+      expect(balance.burstLeakSize).toBeLessThanOrEqual(1)
+    })
+  })
+
   describe('clampCrewSize', () => {
     it('should keep crew sizes between one and a full crew', () => {
       expect(clampCrewSize(0)).toBe(1)

@@ -31,6 +31,7 @@
 - A breaker's wire puzzle has four wires more than the crew size: 5 for one player, 8 for a full crew
 - Only a solo player can pause (the Pause button, P or Escape, and sending the tab into the background): a crew can't stop the boat for one of them
 - Leaving a mission under way always asks first ("Leave the mission?"), whether from the Paused dialog, the browser's back button or closing the tab; a solo mission waits while it asks, a crew's runs on. A finished mission leaves at once
+- No damage is beyond repair: damage can make things hard, but a player who sets off at once with the right tool can always seal any leak, put out any fire and pump any room dry before the boat is lost. Tests hold every crew size to it: the extinguisher always puts a fire out faster than it grows, the pump always gains on the largest breach, and the largest breaches a mine opens are sealed and pumped dry over the longest trip (damage in the bow room while the player stands there, the farthest from the tool cabinet) before the boat floods
 
 # Rooms
 
@@ -72,12 +73,13 @@ Each panel of a powered system has its breaker lamp beside its name. A tripped b
 - Damage board: shows the fires, leaks, tripped breakers and water level in every room; every lit lamp on it flashes red
 - Tool rack: the welder, the extinguisher and the pump are kept here, each behind its own glass door in a cabinet (every door hinged on the same side), and carried to where they're needed; a taken tool leaves its door open. A player carries one tool at a time, so changing tools means a walk back to the cabinet. The room strip shows the tool in hand at its right, before its buttons: the tool's cabinet drawing in a small dark window, or an empty brass hook
 - Flooding: each leak lets water into its own room. The water stays in that room (it doesn't spread to the rooms beside it) and stays after the leak is welded, until it is pumped out there. Each room shows its water level beside its fire and leak plates. Flood water counts as weight like cargo does, so a leak makes the sub sink and slows it until the ballast makes up for it or the water is pumped out. The flooding alarm follows the water in all rooms together, and the sub floods when that total reaches full
+- Breach size: every leak is a breach of some size. The harder the hit, the larger the breach, the largest from 5 m/s up; a mine always opens the largest, a burst steam pipe a half-size one, and a seam opened by depth is larger the farther below the limit. A larger breach lets water in faster and takes longer to weld. The leak's plate shows its size on a red gauge that shrinks as it is welded, and it lets less water in as it shrinks
 - Repair leaks by welding where the leak is. Uses energy only when used (hold to weld). Welding is never blocked, but it is slower the deeper the room's water (less so with one player)
 - Pump water out of the room it is in, with the pump carried there from the rack. Doesn't use energy (hold to pump)
-- With a full crew a leak needs two players at once: one person pumping only holds an open leak's water steady, so one player welds while another pumps. With one player, water comes in more slowly and pumping gains on an open leak, so a solo player welds first, then walks back to change the welder for the pump
+- With a full crew the largest breach needs two players at once: one person pumping only just gains on its water (faster on a smaller breach), so one player welds while another pumps. With one player, water comes in more slowly and pumping gains on an open leak, so a solo player welds first, then walks back to change the welder for the pump
 - Put out fires where they burn. Active fires consume more oxygen (hold to put out fire)
 - Reset breakers (wire matching) on the panel of the system that tripped, in its room
 
 ## Depth
 
-- Below the depth limit the hull loses health every second, faster the deeper you go, with a warning (creaking, a red gauge) in the last 10% before the limit. Each second below the limit also has a chance to open a leak
+- Below the depth limit the hull loses health every second, faster the deeper you go, with a warning (creaking, a red gauge) in the last 10% before the limit. Each second below the limit also has a chance to open a leak, a larger breach the farther below the limit
