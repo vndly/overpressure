@@ -1,3 +1,5 @@
+- instead of tilting to dive, just use ballast control. so the heading gauge disapperas. and if the player. rename "pitch" to something else. so if the player rises or dives, the submarine just moves vertically up and down respectively (without having to move forwar/backwards). if the submarine has a leak and water is entering, it should affect the submarine and it should react as it's diving.
+- if the submarine is filling its ballast to dive or there is a leak (in both cases, water is entering the submarine), it should become heavier (we should track how heavy is the submarine, also taking into acocunt filling/emptying the cargo, spending fuel, etc), and the havier it is, the harder is to move. and the lighter it is, the easier is to move
 - how to make the rooms more balanced so there is the same amount of work to do in each of them
 - how to perform long tax during the night and keep the context low
 - if the oxygen is low people walk slower any other ideas

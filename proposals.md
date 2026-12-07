@@ -2,18 +2,6 @@
 
 ## New rooms
 
-### 1. Ballast control ⭐
-
-- **Where:** between the pilot station and the engine room
-- **The job:** today weight only slows the boat; here cargo and flood water also pull it down. Blowing ballast with a hand valve wheel sets the boat's resting balance, and the setting stays put between visits, so one trim covers a whole mining stop. A compressor refills the air flasks; its switch draws power and adds to the breaker load, and it is the only part with a breaker. The blow valve and the emergency-blow lever are hand controls that work through a blackout; the emergency blow keeps a reserved charge for one fast rise. Empty flasks still allow a slow hand vent, so the boat is never stuck sinking
-- **Ballast and the pitch lever:** the pitch lever steers up and down while the boat moves ahead and can hold it against moderate heaviness; at a standstill (mining) only ballast holds depth
-- **Its second task:** a fore and aft trim valve (see task 14)
-- **Why it earns a room:** cargo becomes a depth problem as well as a speed problem, linking mining, pilot and engine
-- **Design check:** a solo player must be able to finish a mining stop and repair a leak without walking back to ballast control
-- **Could be a panel instead:** in the pilot station, losing the cross-room job
-- **Solo vs crew:** the pull of weight is gentle solo, strong for a crew
-- **Pairs with:** arm jam (task 10), trim valve (task 14), flooding
-
 ### 2. Cargo hold
 
 - **Where:** aft of mining
