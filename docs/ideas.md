@@ -12,6 +12,7 @@
 - move the button to burn resources to create fuel to the mining room. show the fuel gauge there
 - in the mining room, allow to dump cargo to make the submarine lighter
 - the price per ton per resources should be higher in propotion to the number of players
+- what each element in the sonar represents? what is a mine?
 
 ---
 
