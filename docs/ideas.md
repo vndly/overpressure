@@ -13,7 +13,7 @@
 - the cargo room should show individual guages for each resource weight + total weight
 - move the button to burn resources to create fuel to the mining room. show the fuel gauge there
 - in the mining room, allow to dump cargo to make the submarine lighter
-- find reasons to enter in red light mode in the submarine
+- find reasons to enter in red night light (Emergency lighting) mode in the submarine. dim amber bulkhead lamps that come on below the battery warning mark, while the gauges still work, or with a manual switch that trades readability for power
 - rename "methane ice" to just "methane". find alternatives for other resources. can we convert all into fuel?
 - create new maps
 - if the reactor shuts down until someone restarts it by hand; this replaces the timer

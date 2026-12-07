@@ -418,6 +418,12 @@ Each entry: the idea, the date, why it was cut, and what was chosen instead. Gro
   - Mining: the boat may rest on the seabed while the arm works, over resting that wears the hull, and over hovering only.
   - Solo: an out-of-trim boat drifts slower and the tanks move faster, over bigger tanks solo, and over the same ballast for every crew.
 
+### Cargo size (volume) beside its weight
+
+- **Date:** 2026-12-07
+- **Why cut:** nothing uses it yet; volumes tracked without a rule would be made-up numbers to keep in step.
+- **Instead:** cargo has a weight only, and the hold is capped by weight. Passed over: a volume per resource tracked as data only, and a hold that fills by volume or weight, whichever runs out first.
+
 ## Sound
 
 ### Other takes of the game's sounds and of the new footsteps
