@@ -7,3 +7,8 @@
 - if you're holding the welder of extinguisher you move slower also we need to show an indicator of what you're carrying from any screen
 - the harder the collision, the bigger the breach on the hull, so the longer it takes to weld and the faster the water enters
 - disable planel which breakers are tripped
+- add difficulty level when starting a match (for playtesting)
+- allow to set sonar to auto-mode
+
+- metal sound while walking
+- artifact to test all sounds with alternatives
