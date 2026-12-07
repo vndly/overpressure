@@ -5,6 +5,7 @@
 - when the oxygen level enters the red mark, the whole screen starts to blur (to simulate oxygen depravation for the players) but still readeable. the lower it goes, the more it blurs. also, when oxygen is slow, they walk slow, they pump slower, they weld slower, etc
 - move the camera view to the navigation room. the mining room should be "blind"
 
+- remove the bubble sounds in the audio for the buttons of: oxygen and hydraulic pressure
 - swap the order of the welder and the extinguisher cabinets in the rack
 - rename "methane ice" to just "methane". find alternatives for other resources. can we convert all into fuel?
 - if you're holding the welder of extinguisher you move slower
@@ -19,6 +20,7 @@
 
 ---
 
+- how can we differentiate the different players in the top bar? how can we know where each player is and where it's going?
 - create new maps
 - The player creating the game is the captain. It's the one that selects the missions, spends money, etc
 - how to make the rooms more balanced so there is the same amount of work to do in each of them
