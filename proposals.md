@@ -2,13 +2,6 @@
 
 ## New rooms
 
-### 2. Engine: fuel strainer
-
-- Burning methane clogs a fuel strainer. Earlier wording: "feeding slows until someone cranks it clean"; now a clogged strainer caps the reactor's top power until it is flushed, a trade-off between emergency methane and steady output
-- Flushed with a plunger pushed and pulled, not a crank: the crank wheel stays on the power valve only
-- **Solo vs crew:** clogs slower solo
-- **Pairs with:** cargo hold, methane ice
-
 ### 3. Control: passive sonar
 
 - A needle swings toward things that make sound: drifting acoustic mines hum, hot vents hiss, wrecks creak, the fuel buoy pings

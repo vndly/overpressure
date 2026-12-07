@@ -19,9 +19,7 @@
 - rename "methane ice" to just "methane". find alternatives for other resources. can we convert all into fuel?
 - create new maps
 - if the reactor shuts down until someone restarts it by hand; this replaces the timer
-
-- metal sound while walking
-- artifact to test all sounds with alternatives
+- the price per ton per resources should be higher in propotion to the number of players
 
 - If a mission is completed, the cargo can be sold. The money can be used to:
   - Increase size of cargo
