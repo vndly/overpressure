@@ -25,6 +25,7 @@
 
   /* Instruments */
   --color-dial: rgba(232, 226, 206, 1); /* cream dial faces */
+  --color-aged: rgba(170, 128, 66, 1); /* cream faces and cards gone yellow-brown with age */
   --color-ink: rgba(30, 29, 26, 1); /* numerals, ticks and needles on dials */
   --color-plate: rgba(22, 23, 22, 1); /* black engraved label plates */
   --color-engraving: rgba(236, 234, 226, 1); /* letters cut into the plates */

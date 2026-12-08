@@ -1,6 +1,7 @@
 <!-- The end of a mission: what the cargo sold for, or how the boat was lost -->
 <script setup lang="ts">
 import {computed, onMounted, ref} from 'vue'
+import {vWorn} from '@/components/rooms/part_paint'
 import {RESOURCE_NAMES, RESOURCES} from '@/game/catalog'
 import type {LossCause, Mission, MissionOutcome} from '@/game/mission'
 
@@ -45,7 +46,7 @@ const duration = computed(() => {
 
 <template>
   <div class="mission-report" role="dialog" aria-modal="true" aria-labelledby="mission-report-title">
-    <div class="mission-report-card">
+    <div v-worn="'report'" class="mission-report-card">
       <template v-if="outcome.kind === 'docked'">
         <h2 id="mission-report-title" class="mission-report-title">Docked</h2>
         <p class="mission-report-money">${{ outcome.money }}</p>
@@ -60,7 +61,7 @@ const duration = computed(() => {
       </template>
       <p class="mission-report-line">Mission time {{ duration }}</p>
       <div class="mission-report-actions">
-        <button ref="playAgainButton" type="button" class="mission-report-button" @click="emit('play-again')">Play again</button>
+        <button ref="playAgainButton" v-worn type="button" class="mission-report-button" @click="emit('play-again')">Play again</button>
         <button type="button" class="mission-report-button is-quiet" @click="emit('leave')">Back to the start screen</button>
       </div>
     </div>

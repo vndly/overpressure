@@ -1,10 +1,12 @@
 <!-- The rooms along the top of the screen, bow to stern: one box per room, the player's place among them, and the way there -->
 <script setup lang="ts">
-import {computed} from 'vue'
+import {computed, useTemplateRef} from 'vue'
 import IndicatorLamp from '@/components/controls/indicator_lamp.vue'
 import {prefersReducedMotion} from '@/components/displays/canvas_support'
 import ExtinguisherDrawing from '@/components/rooms/extinguisher_drawing.vue'
+import {useDrawingWear, vWorn} from '@/components/rooms/part_paint'
 import PumpDrawing from '@/components/rooms/pump_drawing.vue'
+import WearPieces from '@/components/rooms/wear_pieces.vue'
 import WelderDrawing from '@/components/rooms/welder_drawing.vue'
 import {ROOM_NAMES, ROOM_SHORT_NAMES, ROOMS_BOW_TO_STERN, TOOL_NAMES, type RoomId, type ToolId} from '@/game/catalog'
 import {CrewMember} from '@/game/crew_member'
@@ -79,15 +81,18 @@ const facingBow = computed(() => ROOMS_BOW_TO_STERN.indexOf(props.mission.crew.d
 const toolInHand = computed<ToolId | null>(() => props.mission.crew.tools[0] ?? null)
 
 /** How assistive technology names the tool slot */
+const hand = useTemplateRef<SVGSVGElement>('hand')
+const handWear = useDrawingWear(hand, () => `hand-${toolInHand.value ?? 'hook'}`)
 const handLabel = computed(() => toolInHand.value === null ? 'Nothing in hand' : `In hand: ${TOOL_NAMES[toolInHand.value]}`)
 </script>
 
 <template>
-  <header class="room-strip">
+  <header v-worn="'strip'" class="room-strip">
     <nav class="room-strip-nav" aria-label="Rooms">
       <ol class="room-strip-rooms">
         <li v-for="entry in rooms" :key="entry.room">
           <button
+            v-worn="`room-${entry.room}-${mission.here === entry.room ? 'here' : 'away'}`"
             type="button"
             class="room-strip-room"
             :class="{
@@ -126,7 +131,7 @@ const handLabel = computed(() => toolInHand.value === null ? 'Nothing in hand' :
     <div class="room-strip-tools">
       <!-- The tool in hand: its cabinet drawing in a small dark window, or the empty hook it hangs from -->
       <span class="room-strip-hand" role="img" :aria-label="handLabel">
-        <svg class="room-strip-hand-drawing" viewBox="0 0 120 180" aria-hidden="true">
+        <svg ref="hand" class="room-strip-hand-drawing" viewBox="0 0 120 180" aria-hidden="true">
           <g v-if="toolInHand === null" class="room-strip-hand-hook">
             <rect
               x="51"
@@ -141,11 +146,13 @@ const handLabel = computed(() => toolInHand.value === null ? 'Nothing in hand' :
           <WelderDrawing v-else-if="toolInHand === 'welder'" />
           <ExtinguisherDrawing v-else-if="toolInHand === 'extinguisher'" />
           <PumpDrawing v-else />
+          <WearPieces :pieces="handWear.fixed" />
         </svg>
       </span>
       <!-- A bug: the developer's tools -->
       <button
         v-if="devTools"
+        v-worn="'dev'"
         type="button"
         class="room-strip-button is-icon"
         aria-label="Dev tools"
@@ -165,6 +172,7 @@ const handLabel = computed(() => toolInHand.value === null ? 'Nothing in hand' :
       </button>
       <!-- The speaker shows whether sound plays; the name says what a press does -->
       <button
+        v-worn="'mute'"
         type="button"
         class="room-strip-button is-icon"
         :aria-label="muted ? 'Sound on' : 'Mute'"
@@ -180,6 +188,7 @@ const handLabel = computed(() => toolInHand.value === null ? 'Nothing in hand' :
       </button>
       <button
         v-if="pausable"
+        v-worn="'pause'"
         type="button"
         class="room-strip-button is-icon"
         aria-label="Pause"

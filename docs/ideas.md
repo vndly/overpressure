@@ -3,6 +3,13 @@ plan-low-oxygen.md
 
 ---
 
+- replace all the texts that can appear and disappear by either:
+  - a light
+  - a message in a etam screen
+- in the debug mode, show the FPS
+
+---
+
 ## Redesign control room
 
 - move the camera view to the navigation room. the mining room should be "blind"

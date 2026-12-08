@@ -2,6 +2,7 @@
 
 - A crew takes a submarine from its start to the dock, mining the seabed on the way, and sells the cargo there. This spec calls the submarine the boat, as the game does.
 - Its rooms are 1960s analog consoles: painted steel panels, cream dials, brass wheels, bakelite knobs and phosphor screens.
+- Everything aboard is worn by damp and use. The panels and walls are in rubbed, chipped and rust-streaked wrinkle paint. Every other part wears as its material would: paint as the panels do, bakelite rubbed shiny, cream faces and cards gone yellow and spotted, black plates chipped to their white core, glass smudged, all of it grimy. Moving parts carry their wear as they turn or slide, and the needles, wires and lamp light stay clean.
 - The prototype is played by one player, who carries every task alone.
 
 # Mission

@@ -2,6 +2,7 @@
 <script setup lang="ts">
 import {ref} from 'vue'
 import {prepareCanvas, tokenColor, useAnimationFrame} from '@/components/displays/canvas_support'
+import {useScreenWear} from '@/components/rooms/part_paint'
 import type {Mission} from '@/game/mission'
 import type {SonarReturn} from '@/game/sonar'
 
@@ -10,6 +11,7 @@ const props = defineProps<{
 }>()
 
 const canvas = ref<HTMLCanvasElement | null>(null)
+const drawWear = useScreenWear(canvas, 'sonar', true) // the round glass's smudges, over the picture
 const FLASH_SECONDS = 0.18 // how long an echo glows blue-white before fading through yellow-green
 
 /**
@@ -130,6 +132,7 @@ function draw(): void {
   }
   ctx.restore()
   ctx.globalAlpha = 1
+  drawWear(ctx, width, height)
 }
 
 useAnimationFrame(draw)

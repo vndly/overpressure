@@ -3,6 +3,7 @@
 import {computed} from 'vue'
 import HoldButton from '@/components/controls/hold_button.vue'
 import IndicatorLamp from '@/components/controls/indicator_lamp.vue'
+import {vWorn} from '@/components/rooms/part_paint'
 import type {RoomId} from '@/game/catalog'
 import type {HeldAction, Mission} from '@/game/mission'
 
@@ -70,7 +71,7 @@ const hazards = computed(() => [
 
 <template>
   <ul v-if="hazards.length > 0" class="room-hazards" aria-label="Damage in this room">
-    <li v-for="hazard in hazards" :key="hazard.key" class="room-hazards-item">
+    <li v-for="hazard in hazards" :key="hazard.key" v-worn="`hazard-${hazard.key}`" class="room-hazards-item">
       <IndicatorLamp state="blink" color="red" :label="hazard.name" />
       <div class="room-hazards-state">
         <label class="room-hazards-gauge">

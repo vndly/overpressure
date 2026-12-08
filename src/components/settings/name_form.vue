@@ -1,6 +1,7 @@
 <!-- The player's name, engraved on a black plate between two brass screws, and the button that keeps it -->
 <script setup lang="ts">
 import {computed, onMounted, ref, useId, useTemplateRef} from 'vue'
+import {vWorn} from '@/components/rooms/part_paint'
 import {cleanPlayerName, PLAYER_NAME_MAX_LENGTH} from '@/settings/player_name'
 
 const props = withDefaults(defineProps<{
@@ -58,7 +59,7 @@ onMounted(() => {
       >
     </span>
     <div class="name-form-actions">
-      <button type="submit" class="push-button" :disabled="cleaned === null">{{ submitLabel }}</button>
+      <button v-worn="'name-submit'" type="submit" class="push-button" :disabled="cleaned === null">{{ submitLabel }}</button>
       <slot />
     </div>
   </form>

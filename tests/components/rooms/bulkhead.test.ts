@@ -37,6 +37,15 @@ function mountLaidOut(room: RoomId, width = 800, height = 500) {
 function paintedWall(address: string | null): WearHold & {released: number} {
   const wall = {
     layers: address === null ? null : `url("${address}") 0px 0px / 800px 500px no-repeat`,
+    pieces: address === null ? null : [
+      {
+        url: address,
+        x: 0,
+        y: 0,
+        width: 800,
+        height: 500,
+      },
+    ],
     released: 0,
     release: () => {
       wall.released++

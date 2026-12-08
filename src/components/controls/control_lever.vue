@@ -3,6 +3,8 @@
 import {computed, inject, ref, useTemplateRef, watch} from 'vue'
 import type {ControlFeel} from '@/audio/sound_board'
 import {SOUND_BOARD} from '@/audio/sound_board_key'
+import {useDrawingWear, vWorn} from '@/components/rooms/part_paint'
+import WearPieces from '@/components/rooms/wear_pieces.vue'
 
 /** A named setting engraved beside the slot, such as Ahead, Stop or Astern */
 interface LeverMark {
@@ -52,6 +54,17 @@ const keySettings: Record<string, (current: number) => number> = {
 
 const sound = inject(SOUND_BOARD, null) // plays the handle's notches and stops; none on screens that hand down no board
 const quadrant = useTemplateRef<SVGSVGElement>('quadrant')
+// The grip is drawn round its own centre at the top of the view box; it is worn slid down into it
+const GRIP_REST = 100
+const wear = useDrawingWear(quadrant, () => `lever-${props.label}`, {
+  moving: [
+    {
+      part: '.control-lever-grip',
+      rest: `translateY(${GRIP_REST}px)`,
+    },
+  ],
+  leftOut: '.control-lever-actual, .control-lever-grip-glint',
+})
 const activePointerId = ref<number | null>(null) // the pointer dragging the grip, if any
 let grabOffset = 0 // the grip's centre minus where the pointer took hold of it, in drawing units
 
@@ -274,6 +287,7 @@ const actualStyle = computed(() => ({
         <text class="control-lever-mark-label" x="39" :y="mark.y">{{ mark.label }}</text>
       </g>
 
+      <WearPieces :pieces="wear.fixed" />
       <polygon
         v-if="actual !== undefined"
         class="control-lever-actual"
@@ -287,9 +301,10 @@ const actualStyle = computed(() => ({
         <rect class="control-lever-grip-body" x="42" y="-8" width="38" height="16" rx="8" />
         <rect class="control-lever-grip-glint" x="47" y="-5.5" width="28" height="2.5" rx="1.25" />
         <circle class="control-lever-boss" cx="61" cy="0" r="3.5" />
+        <WearPieces :pieces="wear.moving[0] ?? []" :transform="`translate(0 ${-GRIP_REST})`" />
       </g>
     </svg>
-    <span class="label-plate" aria-hidden="true">{{ label }}</span>
+    <span v-worn class="label-plate" aria-hidden="true">{{ label }}</span>
   </div>
 </template>
 

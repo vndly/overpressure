@@ -16,6 +16,7 @@ export interface Piece {
 /** A hold on a kept picture: the picture stays while it is held */
 export interface WearHold {
   layers: string | null // the picture's pieces as background layers, or null where the browser can't paint
+  pieces: Piece[] | null // the picture's pieces, or null where the browser can't paint
   release: () => void // lets go of the picture once it is no longer shown
 }
 
@@ -85,6 +86,7 @@ export class PictureShelf {
     let released = false
     return {
       layers: pieces === null ? null : pieces.map((piece) => `url("${piece.url}") ${piece.x}px ${piece.y}px / ${piece.width}px ${piece.height}px no-repeat`).join(', '),
+      pieces: pieces,
       release: () => {
         if (!released) {
           released = true

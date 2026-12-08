@@ -3,6 +3,8 @@
 import {computed, inject, ref, useTemplateRef, watch} from 'vue'
 import {SOUND_BOARD} from '@/audio/sound_board_key'
 import {wireLayout, type WireColor} from '@/components/controls/wire_layout'
+import {useDrawingWear} from '@/components/rooms/part_paint'
+import WearPieces from '@/components/rooms/wear_pieces.vue'
 
 /** A point of the drawing */
 interface DrawingPoint {
@@ -67,6 +69,11 @@ const dragThreshold = 4
 
 const sound = inject(SOUND_BOARD, null) // plays a wire seating or being refused; none on screens that hand down no board
 const box = useTemplateRef<HTMLDivElement>('box')
+const drawing = useTemplateRef<SVGSVGElement>('drawing')
+// The box and its terminals wear; the wires, moved about, are left alone
+const wear = useDrawingWear(drawing, () => `wires-${props.wireCount}`, {
+  leftOut: '.wire-puzzle-cable, .wire-puzzle-cable-edge, .wire-puzzle-selection, .wire-puzzle-pin, .wire-puzzle-plug',
+})
 const connected = ref<WireColor[]>([]) // the colours already in their terminals
 const selectedWire = ref<number | null>(null) // the wire chosen by click, waiting for a terminal
 const drag = ref<WireDrag | null>(null) // the wire being dragged, if any
@@ -351,7 +358,7 @@ const boxStyle = computed(() => ({
     :class="{'is-disabled': disabled}"
     :style="boxStyle"
   >
-    <svg class="wire-puzzle-drawing" :viewBox="`0 0 ${boxWidth} ${boxHeight}`" aria-hidden="true">
+    <svg ref="drawing" class="wire-puzzle-drawing" :viewBox="`0 0 ${boxWidth} ${boxHeight}`" aria-hidden="true">
       <rect class="wire-puzzle-back" x="1" y="1" :width="boxWidth - 2" :height="boxHeight - 2" rx="4" />
 
       <!-- Screw terminals, each with a band of the colour it takes -->
@@ -360,6 +367,8 @@ const boxStyle = computed(() => ({
         <circle class="wire-puzzle-screw" :cx="terminalX" :cy="rowY(index)" r="7" />
         <line class="wire-puzzle-screw-slot" :x1="terminalX - 4" :y1="rowY(index) + 2.5" :x2="terminalX + 4" :y2="rowY(index) - 2.5" />
       </g>
+
+      <WearPieces :pieces="wear.fixed" />
 
       <!-- Wires: each comes in through a grommet on the left and ends in a plug -->
       <g v-for="wire in wireDrawings" :key="`wire-${wire.color}`" :style="colorStyle(wire.color)">

@@ -1,6 +1,8 @@
 <!-- A glass lamp bead in a black bezel: off, steadily lit, or flashing in step with every other flashing lamp -->
 <script setup lang="ts">
 import {computed, useTemplateRef, watch} from 'vue'
+import {useDrawingWear, vWorn} from '@/components/rooms/part_paint'
+import WearPieces from '@/components/rooms/wear_pieces.vue'
 
 /** Whether the lamp is dark, lit, or flashing */
 type LampState = 'off' | 'on' | 'blink'
@@ -47,6 +49,11 @@ const stateNames: Record<LampState, string> = {
 const accessibleName = computed(() => `${props.label || `${colorNames[props.color]} lamp`}, ${props.reading || stateNames[props.state]}`)
 
 const light = useTemplateRef<SVGGElement>('light')
+const drawing = useTemplateRef<SVGSVGElement>('drawing')
+// Worn under its light, so a lamp wears the same lit or dark
+const wear = useDrawingWear(drawing, () => `lamp-${props.label}-${props.color}`, {
+  leftOut: '.indicator-lamp-light, .indicator-lamp-glint',
+})
 
 /** Hands the glass colour to the drawing */
 const lightStyle = computed(() => ({
@@ -77,9 +84,10 @@ watch([
     role="img"
     :aria-label="accessibleName"
   >
-    <svg class="indicator-lamp-drawing" viewBox="0 0 40 40" aria-hidden="true">
+    <svg ref="drawing" class="indicator-lamp-drawing" viewBox="0 0 40 40" aria-hidden="true">
       <circle class="indicator-lamp-bezel" cx="20" cy="20" r="19" />
       <circle class="indicator-lamp-glass" cx="20" cy="20" r="13" />
+      <WearPieces :pieces="wear.fixed" />
       <g v-if="state !== 'off'" ref="light" class="indicator-lamp-light" :style="lightStyle">
         <circle class="indicator-lamp-halo" cx="20" cy="20" r="17" />
         <circle class="indicator-lamp-lit-glass" cx="20" cy="20" r="13" />
@@ -87,7 +95,7 @@ watch([
       </g>
       <ellipse class="indicator-lamp-glint" cx="15" cy="14" rx="4.5" ry="2.75" transform="rotate(-40 15 14)" />
     </svg>
-    <span v-if="label && !bare" class="label-plate" aria-hidden="true">{{ label }}</span>
+    <span v-if="label && !bare" v-worn class="label-plate" aria-hidden="true">{{ label }}</span>
   </div>
 </template>
 

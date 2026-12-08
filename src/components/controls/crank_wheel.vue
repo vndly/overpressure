@@ -3,6 +3,8 @@
 import {computed, inject, useId, useTemplateRef} from 'vue'
 import {SOUND_BOARD} from '@/audio/sound_board_key'
 import {useHandwheelTurning, wheelPoint, type WheelPoint} from '@/components/controls/handwheel_turning'
+import {useDrawingWear, vWorn} from '@/components/rooms/part_paint'
+import WearPieces from '@/components/rooms/wear_pieces.vue'
 
 const props = withDefaults(defineProps<{
   label: string // the valve's name, engraved on the plate under the wheel and read out to assistive technology
@@ -42,6 +44,22 @@ const HOLE_ANGLES = [
 ]
 
 const wheel = useTemplateRef<SVGSVGElement>('wheel')
+// The disc is drawn a tenth larger than the box; its wear, worked out in the box's units, is laid shrunk back
+const UNMAGNIFIED = 'translate(50 50) scale(0.9090909) translate(-50 -50)'
+const wear = useDrawingWear(wheel, () => `crank-${props.label}`, {
+  moving: [
+    {
+      part: '.crank-wheel-spinner',
+    },
+  ],
+  leftOut: '.crank-wheel-glint, .crank-wheel-handle',
+  reading: {
+    // Cast iron, though its dark grey sits nearer the panels' paint
+    remap: {
+      paint: 'iron',
+    },
+  },
+})
 const drawingId = useId() // keeps this wheel's gradient ids apart from every other wheel's
 const sound = inject(SOUND_BOARD, null) // plays the ratchet's clicks; none on screens that hand down no board
 let ratchetTravel = 0 // how far the wheel has turned since the ratchet last clicked, either way, in radians
@@ -175,6 +193,7 @@ const handleStyle = computed(() => ({
         <!-- Shadow the wheel throws on the panel -->
         <circle class="crank-wheel-shadow" cx="51.8" cy="53" r="42" />
 
+        <WearPieces :pieces="wear.fixed" :transform="UNMAGNIFIED" />
         <g class="crank-wheel-spinner" :style="spinnerStyle">
           <circle class="crank-wheel-rim-edge" cx="50" cy="50" r="41.5" />
           <circle class="crank-wheel-face" cx="50" cy="50" r="40" :fill="`url(#${drawingId}-face)`" />
@@ -196,6 +215,7 @@ const handleStyle = computed(() => ({
           <circle class="crank-wheel-boss" cx="50" cy="50" r="9.5" :fill="`url(#${drawingId}-boss)`" />
           <polygon class="crank-wheel-nut" :points="nutPoints" />
           <circle class="crank-wheel-spindle" cx="50" cy="50" r="1.8" />
+          <WearPieces :pieces="wear.moving[0] ?? []" :transform="UNMAGNIFIED" />
         </g>
 
         <!-- Light catching the top left of the rim; it stays put while the wheel turns under it -->
@@ -232,7 +252,7 @@ const handleStyle = computed(() => ({
         </g>
       </g>
     </svg>
-    <span class="label-plate" aria-hidden="true">{{ label }}</span>
+    <span v-worn class="label-plate" aria-hidden="true">{{ label }}</span>
   </div>
 </template>
 

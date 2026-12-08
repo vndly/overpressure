@@ -5,6 +5,7 @@ import {bracketSize, placeTags} from '@/components/displays/camera_tags'
 import {armShoulder, cameraView, depositMarks, elbowPosition, traceBoat, type CameraView, type DepositMark} from '@/components/displays/camera_view'
 import {colorWithAlpha, prefersReducedMotion, prepareCanvas, tokenColor, useAnimationFrame} from '@/components/displays/canvas_support'
 import {drawOre} from '@/components/displays/ore_sprites'
+import {useScreenWear} from '@/components/rooms/part_paint'
 import {settleOnSeabed, traceRockCells, traceRockEdges} from '@/components/displays/seabed_outline'
 import type {Mission} from '@/game/mission'
 
@@ -27,6 +28,7 @@ interface Frame {
 }
 
 const canvas = ref<HTMLCanvasElement | null>(null)
+const drawWear = useScreenWear(canvas, 'arm-camera') // the glass's smudges, over the picture, blank or not
 const startedAt = performance.now() // when the screen came on, in milliseconds, for the blinking brackets and the gold's glints
 
 const DESKTOP_LETTERING = 18 // pixel size of the lettering on desktop screens
@@ -412,6 +414,7 @@ function draw(): void {
   // Without the arm's power the monitor is dead: a blank screen
   if (!props.mission.isPowered('miningArm')) {
     drawScreenCorners(frame)
+    drawWear(frame.ctx, surface.width, surface.height)
     return
   }
   const marks = settleOnSeabed(frame.view, depositMarks(frame.view, props.mission))
@@ -429,6 +432,7 @@ function draw(): void {
     drawProgress(frame, target)
   }
   drawScreenCorners(frame)
+  drawWear(frame.ctx, surface.width, surface.height)
 }
 
 // The screen font is used only on the canvas, which some browsers don't count as a reason to fetch it: ask for it outright

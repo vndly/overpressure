@@ -12,6 +12,7 @@ import DamageControl from '@/components/rooms/damage_control.vue'
 import EngineRoom from '@/components/rooms/engine_room.vue'
 import MaintenanceRoom from '@/components/rooms/maintenance_room.vue'
 import MiningRoom from '@/components/rooms/mining_room.vue'
+import {vWorn} from '@/components/rooms/part_paint'
 import PilotStation from '@/components/rooms/pilot_station.vue'
 import {ROOM_IN_SENTENCE, ROOMS_BOW_TO_STERN, type RoomId} from '@/game/catalog'
 import {crewSizeFromQuery} from '@/game/crew_query'
@@ -388,26 +389,26 @@ onBeforeUnmount(() => {
       <div class="game-room-view">
         <component :is="roomScreen" v-if="roomScreen !== null" :key="`${missionNumber}-${mission.here}`" :mission="mission" />
         <div v-else class="game-corridor">
-          <p class="label-plate game-corridor-plate">Walking to {{ ROOM_IN_SENTENCE[mission.crew.destination] }}</p>
+          <p v-worn class="label-plate game-corridor-plate">Walking to {{ ROOM_IN_SENTENCE[mission.crew.destination] }}</p>
         </div>
       </div>
     </main>
     <div v-if="pausedDialogOpen" class="dialog" role="dialog" aria-modal="true" aria-labelledby="game-paused-title">
-      <div class="dialog-card">
+      <div v-worn="'paused'" class="dialog-card">
         <h2 id="game-paused-title" class="dialog-title">Paused</h2>
         <div class="dialog-actions">
-          <button ref="resumeButton" type="button" class="push-button" @click="togglePause">Resume</button>
-          <button type="button" class="push-button is-danger" @click="leave">Leave mission</button>
+          <button ref="resumeButton" v-worn type="button" class="push-button" @click="togglePause">Resume</button>
+          <button v-worn type="button" class="push-button is-danger" @click="leave">Leave mission</button>
         </div>
       </div>
     </div>
     <div v-if="askingToLeave" class="dialog" role="dialog" aria-modal="true" aria-labelledby="game-leave-title">
-      <div class="dialog-card">
+      <div v-worn="'leave'" class="dialog-card">
         <h2 id="game-leave-title" class="dialog-title">Leave the mission?</h2>
         <!-- Stay comes last, where the Paused dialog's Leave mission was, so a double click there stays -->
         <div class="dialog-actions">
-          <button type="button" class="push-button is-danger" @click="answerLeaveQuestion(true)">Leave</button>
-          <button ref="stayButton" type="button" class="push-button" @click="stay">Stay</button>
+          <button v-worn type="button" class="push-button is-danger" @click="answerLeaveQuestion(true)">Leave</button>
+          <button ref="stayButton" v-worn type="button" class="push-button" @click="stay">Stay</button>
         </div>
       </div>
     </div>

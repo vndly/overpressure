@@ -2,6 +2,7 @@
 <script setup lang="ts">
 import {onBeforeUnmount, onMounted, ref} from 'vue'
 import {controlSpots, holdWear, paintTexture} from '@/components/rooms/panel_paint'
+import {vWorn} from '@/components/rooms/part_paint'
 import type {WearHold} from '@/components/rooms/picture_shelf'
 import {TEXTURE_TILE_SIZE} from '@/components/rooms/panel_wear'
 
@@ -101,7 +102,7 @@ onBeforeUnmount(() => {
 <template>
   <section ref="panel" class="station-panel" :class="{'is-dark': dark}" :style="finish" :aria-label="title">
     <div class="station-panel-head">
-      <h2 class="label-plate station-panel-title">{{ title }}</h2>
+      <h2 v-worn class="label-plate station-panel-title">{{ title }}</h2>
       <slot name="plate" />
       <p v-if="dark" class="station-panel-dark">No power</p>
     </div>

@@ -1,9 +1,11 @@
 <!-- Damage control's tool cabinet: a red-framed compartment behind a glass door for each tool, with no word on it.
      Pressing a compartment takes its tool, or puts it back; a taken tool leaves its door open on an empty compartment -->
 <script setup lang="ts">
-import {useId} from 'vue'
+import {shallowRef, useId, type ComponentPublicInstance, type Ref, type ShallowRef} from 'vue'
 import ExtinguisherDrawing from '@/components/rooms/extinguisher_drawing.vue'
+import {useDrawingWear, type DrawingWear, type WearImage} from '@/components/rooms/part_paint'
 import PumpDrawing from '@/components/rooms/pump_drawing.vue'
+import WearPieces from '@/components/rooms/wear_pieces.vue'
 import WelderDrawing from '@/components/rooms/welder_drawing.vue'
 import {TOOLS, type ToolId} from '@/game/catalog'
 
@@ -32,6 +34,37 @@ const DOOR: Door = {
 }
 
 const cabinetId = useId() // keeps this cabinet's gradient and clip ids apart from every other drawing's
+const drawings = new Map<ToolId, ShallowRef<SVGSVGElement | null>>() // each compartment's drawing
+const wears = new Map<ToolId, Ref<DrawingWear>>() // each compartment's wear, its look open or shut
+
+// Each compartment wears its own way, again once its door opens or shuts; its glass's reflections are left alone
+for (const tool of TOOLS) {
+  const drawing = shallowRef<SVGSVGElement | null>(null)
+  drawings.set(tool, drawing)
+  wears.set(tool, useDrawingWear(drawing, () => `cabinet-${tool}-${isTaken(tool) ? 'open' : 'shut'}`, {
+    leftOut: '.tool-cabinet-reflection, .tool-cabinet-reflection-line',
+  }))
+}
+
+/**
+ * Keeps hold of a compartment's drawing, for its wear.
+ * @param tool The compartment's tool.
+ * @param element The drawing, or null once it goes.
+ */
+function holdDrawing(tool: ToolId, element: Element | ComponentPublicInstance | null): void {
+  const drawing = drawings.get(tool)
+  if (drawing !== undefined) {
+    drawing.value = element instanceof SVGSVGElement ? element : null
+  }
+}
+
+/**
+ * A compartment's wear.
+ * @param tool The compartment's tool.
+ */
+function wearOf(tool: ToolId): WearImage[] {
+  return wears.get(tool)?.value.fixed ?? []
+}
 
 /**
  * Whether the player carries a tool, so its compartment stands open and empty.
@@ -82,7 +115,7 @@ function press(tool: ToolId): void {
       :disabled="isOutOfReach(tool)"
       @click="press(tool)"
     >
-      <svg class="tool-cabinet-drawing" viewBox="0 0 120 185" aria-hidden="true">
+      <svg :ref="(element) => holdDrawing(tool, element)" class="tool-cabinet-drawing" viewBox="0 0 120 185" aria-hidden="true">
         <defs>
           <linearGradient :id="`${cabinetId}-${tool}-frame`" x1="0" y1="0" x2="0" y2="1">
             <stop offset="0" style="stop-color: var(--color-cabinet-red-light)" />
@@ -217,6 +250,7 @@ function press(tool: ToolId): void {
             class="tool-cabinet-knob"
           />
         </g>
+        <WearPieces :pieces="wearOf(tool)" />
       </svg>
     </button>
   </div>

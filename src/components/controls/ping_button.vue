@@ -1,7 +1,9 @@
 <!-- The sonar's ping button: a turned steel cap engraved with a sonar mark, in a ring of twelve lamps that all glow green
      while a ping is ready, go dark when one goes out and relight one by one, clockwise, through the wait -->
 <script setup lang="ts">
-import {computed, ref, useId} from 'vue'
+import {computed, ref, useId, useTemplateRef} from 'vue'
+import {useDrawingWear} from '@/components/rooms/part_paint'
+import WearPieces from '@/components/rooms/wear_pieces.vue'
 
 const props = defineProps<{
   ready: boolean // a ping can go out now; otherwise the button is disabled
@@ -12,6 +14,23 @@ const props = defineProps<{
 const emit = defineEmits<{
   press: [] // the button was clicked while ready
 }>()
+
+const drawing = useTemplateRef<SVGSVGElement>('drawing')
+// The cap carries its own wear, so it sinks with the cap; the lamps and their glow, lit or dark, are left alone
+const wear = useDrawingWear(drawing, () => 'ping', {
+  moving: [
+    {
+      part: '.ping-button-cap',
+    },
+  ],
+  leftOut: '.ping-button-glow, .ping-button-lamp',
+  reading: {
+    // A turned steel cap, though its grey sits nearer the panels' paint
+    remap: {
+      paint: 'steel',
+    },
+  },
+})
 
 const LAMP_COUNT = 12 // lamps round the cap
 const LAMP_GAP = 6 // degrees of bezel between two lamps
@@ -136,7 +155,7 @@ function release(): void {
     @pointercancel="release"
     @click="emit('press')"
   >
-    <svg class="ping-button-drawing" viewBox="0 0 100 100" aria-hidden="true">
+    <svg ref="drawing" class="ping-button-drawing" viewBox="0 0 100 100" aria-hidden="true">
       <defs>
         <linearGradient :id="`${drawingId}-steel`" x1="0.2" y1="0.05" x2="0.8" y2="0.95">
           <stop offset="0" stop-color="var(--color-panel-highlight)" />
@@ -173,6 +192,7 @@ function release(): void {
       />
       <circle class="ping-button-seat" cx="50" cy="50" r="34.2" />
 
+      <WearPieces :pieces="wear.fixed" />
       <g class="ping-button-cap">
         <circle class="ping-button-cap-side" cx="50" cy="51.4" r="31.5" />
         <circle cx="50" cy="50" r="31.5" :fill="`url(#${drawingId}-steel)`" />
@@ -191,6 +211,7 @@ function release(): void {
           <path v-for="arc in markArcs" :key="arc" :d="arc" />
         </g>
         <circle class="ping-button-dot" cx="50" cy="50" :r="MARK_DOT_RADIUS" />
+        <WearPieces :pieces="wear.moving[0] ?? []" />
       </g>
     </svg>
   </button>

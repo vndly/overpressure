@@ -346,7 +346,7 @@ async function paintPiece(area: PieceArea, ratio: number, paint: (ctx: CanvasRen
  * @param paint Paints the picture, in CSS pixels, onto a piece's canvas moved so it shows its own part, the area it
  * shows.
  */
-async function piecesOf(width: number, height: number, ratio: number, paint: (ctx: CanvasRenderingContext2D, area: PieceArea) => void): Promise<Piece[] | null> {
+export async function piecesOf(width: number, height: number, ratio: number, paint: (ctx: CanvasRenderingContext2D, area: PieceArea) => void): Promise<Piece[] | null> {
   const pieces: Piece[] = []
   for (const area of pieceAreas(width, height)) {
     await breathe()

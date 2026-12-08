@@ -1,6 +1,8 @@
 <!-- A round gauge: a needle sweeps 270° over a cream dial face, with red arcs over the dangerous readings -->
 <script setup lang="ts">
-import {computed} from 'vue'
+import {computed, useTemplateRef} from 'vue'
+import {useDrawingWear, vWorn} from '@/components/rooms/part_paint'
+import WearPieces from '@/components/rooms/wear_pieces.vue'
 
 const props = withDefaults(defineProps<{
   value: number // the reading the needle shows; clamped to the scale
@@ -16,6 +18,11 @@ const props = withDefaults(defineProps<{
   dangerBelow: undefined,
   dangerAbove: undefined,
   divisions: 5,
+})
+
+const drawing = useTemplateRef<SVGSVGElement>('drawing')
+const wear = useDrawingWear(drawing, () => `dial-${props.label}`, {
+  leftOut: '.analog-dial-needle',
 })
 
 // The scale sweeps 270°, from 135° anticlockwise of twelve o'clock to 135° clockwise of it
@@ -187,7 +194,7 @@ const needleStyle = computed(() => ({
     :aria-valuemax="max"
     :aria-valuetext="valueText"
   >
-    <svg class="analog-dial-drawing" viewBox="0 0 100 100" aria-hidden="true">
+    <svg ref="drawing" class="analog-dial-drawing" viewBox="0 0 100 100" aria-hidden="true">
       <circle class="analog-dial-bezel" cx="50" cy="50" r="49.5" />
       <circle class="analog-dial-face" cx="50" cy="50" r="44.5" />
       <path
@@ -213,13 +220,14 @@ const needleStyle = computed(() => ({
         :y="numeral.y"
       >{{ numeral.text }}</text>
       <text v-if="unit" class="analog-dial-unit" x="50" y="71">{{ unit }}</text>
+      <WearPieces :pieces="wear.fixed" />
       <g class="analog-dial-needle" :style="needleStyle">
         <path d="M 50 10.5 L 51.3 50 L 50.9 61 L 49.1 61 L 48.7 50 Z" />
       </g>
       <circle class="analog-dial-hub" cx="50" cy="50" r="4.5" />
       <circle class="analog-dial-pivot" cx="50" cy="50" r="1.4" />
     </svg>
-    <span class="label-plate" aria-hidden="true">{{ label }}</span>
+    <span v-worn class="label-plate" aria-hidden="true">{{ label }}</span>
   </div>
 </template>
 

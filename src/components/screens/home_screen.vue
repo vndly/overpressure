@@ -2,6 +2,7 @@
 <script setup lang="ts">
 import {computed, nextTick, ref, useTemplateRef} from 'vue'
 import {useRoute} from 'vue-router'
+import {vWorn} from '@/components/rooms/part_paint'
 import SettingsDialog from '@/components/settings/settings_dialog.vue'
 import {KESTREL_TRENCH} from '@/game/kestrel_trench_layout'
 import {crewSizeFromQuery} from '@/game/crew_query'
@@ -37,10 +38,10 @@ async function closeSettings(): Promise<void> {
   <div class="home-screen">
     <main class="home-main" :inert="settingsOpen">
       <h1 class="screen-title">Overpressure</h1>
-      <p class="label-plate home-mission">
+      <p v-worn="'home-mission'" class="label-plate home-mission">
         {{ KESTREL_TRENCH.name }}<template v-if="crewSize > 1">, balanced for a crew of {{ crewSize }}</template>
       </p>
-      <RouterLink class="home-start" :to="playTarget">Start mission</RouterLink>
+      <RouterLink v-worn="'home-start'" class="home-start" :to="playTarget">Start mission</RouterLink>
       <button ref="settingsButton" type="button" class="home-settings" @click="settingsOpen = true">Settings</button>
     </main>
     <SettingsDialog v-if="settingsOpen" @close="closeSettings" />

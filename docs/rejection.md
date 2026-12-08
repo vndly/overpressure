@@ -298,6 +298,12 @@ Each entry: the idea, the date, why it was cut, and what was chosen instead. Gro
 - **Why cut:** passed over; breathing is slower to read and sounds close to the oxygen generator's hiss.
 - **Instead:** the blur and dark edges swell on each beat of a heartbeat that grows louder and faster as oxygen falls (steady under reduced motion).
 
+### Other wear for the parts beyond the panels and walls: clean parts, the panels' paint wear on every part whatever its material, grime and damp only
+
+- **Date:** 2026-12-08
+- **Why cut:** passed over in the wear on every part review (https://claude.ai/artifact/N4BxSr72x7oX4dLoXUFqwa).
+- **Instead:** each material worn its own way: paint as the panels (wrinkle, rubbed edges, chips), bakelite rubbed shiny, cream faces and cards yellowed and spotted, black plates chipped to their white core, glass smudged, all with grime; rust and brass tarnish kept almost nil (edges 0.20, chips 0.65, scratches 0.60, grime 0.50, rust 0.05, age 0.30, smudges 0.40, relief 0.60).
+
 ### The room strip's hull outline: the rooms set in a steel boat with a rounded bow and a blunt stern
 
 - **Date:** 2026-12-08

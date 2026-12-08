@@ -4,6 +4,7 @@ import {computed} from 'vue'
 import IndicatorLamp from '@/components/controls/indicator_lamp.vue'
 import RoomHazards from '@/components/rooms/room_hazards.vue'
 import SystemPanel from '@/components/rooms/system_panel.vue'
+import {vWorn} from '@/components/rooms/part_paint'
 import ToolCabinet from '@/components/rooms/tool_cabinet.vue'
 import {ROOM_NAMES, ROOM_SHORT_NAMES, ROOMS_BOW_TO_STERN} from '@/game/catalog'
 import type {Mission} from '@/game/mission'
@@ -41,10 +42,10 @@ const handsFull = computed(() => props.mission.crew.tools.length >= props.missio
       class="damage-board-panel"
       :dark="!boardLive"
     >
-      <ol class="damage-board">
+      <ol v-worn="'damage-board'" class="damage-board">
         <li v-for="entry in boardRooms" :key="entry.room" class="damage-board-room">
-          <span class="label-plate damage-board-name">{{ ROOM_NAMES[entry.room] }}</span>
-          <span class="label-plate damage-board-short" aria-hidden="true">{{ ROOM_SHORT_NAMES[entry.room] }}</span>
+          <span v-worn class="label-plate damage-board-name">{{ ROOM_NAMES[entry.room] }}</span>
+          <span v-worn class="label-plate damage-board-short" aria-hidden="true">{{ ROOM_SHORT_NAMES[entry.room] }}</span>
           <div class="damage-board-gauges">
             <div class="damage-board-lamps">
               <IndicatorLamp :state="boardLive && entry.fire ? 'blink' : 'off'" color="red" label="Fire" />
@@ -54,6 +55,7 @@ const handsFull = computed(() => props.mission.crew.tools.length >= props.missio
             <!-- The room's water in a little gauge glass, on the same scale as the depth meter in the room; empty
                  while the board has no power -->
             <span
+              v-worn:glass="`damage-board-glass-${entry.room}`"
               class="damage-board-glass"
               role="meter"
               aria-label="Water"

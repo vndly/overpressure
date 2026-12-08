@@ -5,6 +5,7 @@
 import {onMounted, ref} from 'vue'
 import {colorWithAlpha, prepareCanvas, tokenColor, useAnimationFrame} from '@/components/displays/canvas_support'
 import {COASTLINE_LEVEL, contourLines, type ContourLine} from '@/components/displays/chart_contours'
+import {useScreenWear} from '@/components/rooms/part_paint'
 import type {Mission} from '@/game/mission'
 import type {MissionMap, Point} from '@/game/mission_map'
 
@@ -30,6 +31,7 @@ interface Velocity {
 }
 
 const canvas = ref<HTMLCanvasElement | null>(null)
+const drawWear = useScreenWear(canvas, 'chart') // the glass's smudges, over the picture
 
 const DESKTOP_LETTERING = 16 // pixel size of the lettering on desktop screens
 const SMALLEST_LETTERING = 9 // the smallest it shrinks to on narrow screens
@@ -455,6 +457,7 @@ function draw(): void {
     drawPlotter(screen, mission.track, mission.body, mission.body)
   }
   drawTubeCorners(screen)
+  drawWear(ctx, width, height)
 }
 
 // The screen font is used only on the canvas, which some browsers don't count as a reason to fetch it: ask for it outright

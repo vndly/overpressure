@@ -1,6 +1,8 @@
 <!-- A big square lamp push button: dark glass in a black bezel that glows amber when lit; it acts for as long as it is held down -->
 <script setup lang="ts">
 import {computed, onBeforeUnmount, ref, useId, useTemplateRef, watch} from 'vue'
+import {useDrawingWear, vWorn} from '@/components/rooms/part_paint'
+import WearPieces from '@/components/rooms/wear_pieces.vue'
 
 /** What is holding the button down */
 type HoldSource = 'pointer' | 'keyboard'
@@ -35,6 +37,16 @@ const emit = defineEmits<{
 }>()
 
 const button = useTemplateRef<HTMLButtonElement>('button')
+const drawing = useTemplateRef<SVGSVGElement>('drawing')
+// The lens carries its own wear, so it sinks with the lens; the light it gives off is left alone
+const wear = useDrawingWear(drawing, () => `hold-${props.label}`, {
+  moving: [
+    {
+      part: '.hold-button-lens',
+    },
+  ],
+  leftOut: '.hold-button-spill, .hold-button-hot, .hold-button-glint, .hold-button-bezel-glint',
+})
 const holdSource = ref<HoldSource | null>(null) // what is holding the button down, if anything
 let holdPointerId: number | null = null // the pointer holding the button down, if a pointer is
 const drawingId = useId() // keeps this button's gradient and blur ids apart from every other button's
@@ -160,7 +172,7 @@ onBeforeUnmount(endHold)
       @blur="endHold"
       @contextmenu.prevent
     >
-      <svg class="hold-button-drawing" viewBox="0 0 100 100" aria-hidden="true">
+      <svg ref="drawing" class="hold-button-drawing" viewBox="0 0 100 100" aria-hidden="true">
         <defs>
           <radialGradient :id="`${drawingId}-hot`" cx="0.5" cy="0.45" r="0.62">
             <stop offset="0" stop-color="var(--color-engraving)" stop-opacity="0.75" />
@@ -175,6 +187,7 @@ onBeforeUnmount(endHold)
         <rect class="hold-button-bezel" x="5" y="5" width="90" height="90" rx="5" />
         <path class="hold-button-bezel-glint" d="M 8 90 V 11 Q 8 8 11 8 H 90" />
         <rect class="hold-button-well" x="15" y="15" width="70" height="70" rx="2.5" />
+        <WearPieces :pieces="wear.fixed" />
         <g class="hold-button-lens">
           <rect class="hold-button-glass" x="17" y="17" width="66" height="66" rx="2" />
           <rect class="hold-button-hot" x="17" y="17" width="66" height="66" rx="2" :fill="`url(#${drawingId}-hot)`" />
@@ -188,10 +201,11 @@ onBeforeUnmount(endHold)
             :y2="ridge"
           />
           <path class="hold-button-glint" d="M 19 19 H 58 L 19 47 Z" />
+          <WearPieces :pieces="wear.moving[0] ?? []" />
         </g>
       </svg>
     </button>
-    <span v-if="!bare" class="label-plate" aria-hidden="true">{{ plate ?? label }}</span>
+    <span v-if="!bare" v-worn class="label-plate" aria-hidden="true">{{ plate ?? label }}</span>
   </div>
 </template>
 

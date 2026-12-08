@@ -2,6 +2,8 @@
 <script setup lang="ts">
 import {computed, useTemplateRef} from 'vue'
 import {useHandwheelTurning, wheelPoint} from '@/components/controls/handwheel_turning'
+import {useDrawingWear, vWorn} from '@/components/rooms/part_paint'
+import WearPieces from '@/components/rooms/wear_pieces.vue'
 
 const props = withDefaults(defineProps<{
   label: string // the valve's name, engraved on the plate under the wheel and read out to assistive technology
@@ -27,6 +29,14 @@ const spokeAngles = [
 const gripCount = 18
 
 const wheel = useTemplateRef<SVGSVGElement>('wheel')
+const wear = useDrawingWear(wheel, () => `valve-${props.label}`, {
+  moving: [
+    {
+      part: '.valve-wheel-spinner',
+    },
+  ],
+  leftOut: '.valve-wheel-glint',
+})
 const {
   degrees,
   grabbed,
@@ -93,6 +103,7 @@ const spinnerStyle = computed(() => ({
       <circle class="valve-wheel-shadow-rim" cx="51.5" cy="52.5" r="41" />
       <circle class="valve-wheel-shadow-hub" cx="51.5" cy="52.5" r="10" />
 
+      <WearPieces :pieces="wear.fixed" />
       <g class="valve-wheel-spinner" :style="spinnerStyle">
         <line
           v-for="spoke in spokes"
@@ -125,12 +136,13 @@ const spinnerStyle = computed(() => ({
         <circle class="valve-wheel-hub" cx="50" cy="50" r="10" />
         <polygon class="valve-wheel-nut" :points="nutPoints" />
         <circle class="valve-wheel-spindle" cx="50" cy="50" r="2" />
+        <WearPieces :pieces="wear.moving[0] ?? []" />
       </g>
 
       <!-- Light catching the top left of the rim; it stays put while the wheel turns under it -->
       <path class="valve-wheel-glint" d="M 11.47 35.98 A 41 41 0 0 1 35.98 11.47" />
     </svg>
-    <span class="label-plate" aria-hidden="true">{{ label }}</span>
+    <span v-worn class="label-plate" aria-hidden="true">{{ label }}</span>
   </div>
 </template>
 
