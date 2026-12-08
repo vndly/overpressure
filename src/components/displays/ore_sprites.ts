@@ -1,6 +1,7 @@
 /**
- * Deposits drawn as the things they are: methane as pointed ice crystals, manganese as round nodules,
- * cobalt as flat crust plates, gold as flecks in a lump of rock. Sizes are in metres of deposit.
+ * Deposits drawn as the things they are: methane as pointed ice crystals, lithium as round nodules, gold as flecks
+ * in a lump of rock, platinum as flat crust plates, uranium as a bulging lump of pitchblende split by bright veins.
+ * Sizes are in metres of deposit.
  */
 import type {ResourceKind} from '@/game/catalog'
 
@@ -36,15 +37,24 @@ export function drawOre(ctx: CanvasRenderingContext2D, resource: ResourceKind, x
     case 'methane':
       drawCrystals(ctx, unit, palette)
       break
-    case 'manganese':
+    case 'lithium':
       drawNodules(ctx, unit, palette)
-      break
-    case 'cobalt':
-      drawCrust(ctx, unit, palette)
       break
     case 'gold':
       drawFlecks(ctx, unit, palette, clock, seed)
       break
+    case 'platinum':
+      drawCrust(ctx, unit, palette)
+      break
+    case 'uranium':
+      drawVeins(ctx, unit, palette)
+      break
+    default: {
+      // Every resource has its drawing: a new one stops the build here until it gets one. No throw: one error would
+      // end the camera's frames for good
+      const undrawn: never = resource
+      void undrawn
+    }
   }
   ctx.restore()
 }
@@ -386,4 +396,165 @@ function drawFlecks(ctx: CanvasRenderingContext2D, unit: number, palette: OrePal
       ctx.stroke()
     }
   })
+}
+
+/**
+ * Pitchblende: a dark lump of rounded swellings, like a bunch of grapes, split by branching veins of light.
+ * @param ctx The drawing context, its origin at the deposit's foot.
+ * @param unit Pixels per metre of deposit.
+ * @param palette The deposit's colours.
+ */
+function drawVeins(ctx: CanvasRenderingContext2D, unit: number, palette: OrePalette): void {
+  // Each swelling over the lump, from its left foot round to its right: the point it ends at, in metres across and up
+  // from the deposit's foot, and how far it swells out past the straight line from where it starts, in metres
+  const swellings: [number, number, number][] = [
+    [
+      -6,
+      -2.6,
+      0.6,
+    ],
+    [
+      -3.2,
+      -4.3,
+      0.9,
+    ],
+    [
+      0.6,
+      -4.7,
+      1,
+    ],
+    [
+      3.9,
+      -3.7,
+      0.9,
+    ],
+    [
+      6.3,
+      -1.7,
+      0.7,
+    ],
+    [
+      7.4,
+      0,
+      0.5,
+    ],
+  ]
+  let fromX = -7.4
+  let fromY = 0
+  ctx.beginPath()
+  ctx.moveTo(fromX * unit, fromY * unit)
+  for (const [
+    toX,
+    toY,
+    swell,
+  ] of swellings) {
+    // A curve rises halfway to its control point, so that point sits twice the swell out from the middle of the line
+    const length = Math.hypot(toX - fromX, toY - fromY)
+    const outX = (toY - fromY) / length
+    const outY = (fromX - toX) / length
+    const controlX = (fromX + toX) / 2 + outX * swell * 2
+    const controlY = (fromY + toY) / 2 + outY * swell * 2
+    ctx.quadraticCurveTo(controlX * unit, controlY * unit, toX * unit, toY * unit)
+    fromX = toX
+    fromY = toY
+  }
+  ctx.closePath()
+  ctx.fillStyle = palette.fill
+  ctx.fill()
+  ctx.lineWidth = 1
+  ctx.strokeStyle = palette.edge
+  ctx.stroke()
+  // Each vein: the points it runs through, in metres across and up from the deposit's foot, the seam that splits the
+  // lump first and the veins branching off it after. They run out past the lump, whose outline cuts them off
+  const veins: [number, number][][] = [
+    [
+      [
+        -0.6,
+        0,
+      ],
+      [
+        -0.2,
+        -1.4,
+      ],
+      [
+        -1.3,
+        -2.8,
+      ],
+      [
+        -0.7,
+        -4.2,
+      ],
+      [
+        -1.5,
+        -6.2,
+      ],
+    ],
+    [
+      [
+        -0.2,
+        -1.4,
+      ],
+      [
+        2,
+        -2.2,
+      ],
+      [
+        3,
+        -3.6,
+      ],
+      [
+        4.6,
+        -5,
+      ],
+    ],
+    [
+      [
+        -1.3,
+        -2.8,
+      ],
+      [
+        -3.4,
+        -3,
+      ],
+      [
+        -4.8,
+        -4.8,
+      ],
+    ],
+    [
+      [
+        2,
+        -2.2,
+      ],
+      [
+        4.4,
+        -1.5,
+      ],
+      [
+        7.6,
+        -2,
+      ],
+    ],
+  ]
+  ctx.save()
+  ctx.clip()
+  // The veins glow in their own light, wherever the screen draws a glow round its lines
+  ctx.shadowColor = palette.glint
+  ctx.strokeStyle = palette.glint
+  veins.forEach((vein, veinIndex) => {
+    ctx.beginPath()
+    vein.forEach(([
+      x,
+      y,
+    ], i) => {
+      if (i === 0) {
+        ctx.moveTo(x * unit, y * unit)
+      } else {
+        ctx.lineTo(x * unit, y * unit)
+      }
+    })
+    ctx.lineWidth = veinIndex === 0 ? 1.6 : 1
+    ctx.stroke()
+  })
+  ctx.restore()
 }

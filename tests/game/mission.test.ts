@@ -774,18 +774,18 @@ describe('Mission', () => {
 
     it('should dump cargo during a blackout', () => {
       const mission = testMission()
-      mission.cargo.add('cobalt')
+      mission.cargo.add('platinum')
       walk(mission, 'mining')
       mission.grid.battery = 0
       mission.grid.blackout = true
 
       mission.hold({
         kind: 'dump',
-        resource: 'cobalt',
+        resource: 'platinum',
       })
       run(mission, mission.balance.dumpSecondsPerUnit + 0.1)
 
-      expect(mission.cargo.units.cobalt).toBe(0)
+      expect(mission.cargo.units.platinum).toBe(0)
     })
 
     it('should put out a fire during a blackout', () => {
@@ -1316,7 +1316,7 @@ describe('Mission', () => {
   describe('outcome', () => {
     it('should end docked, paid for the cargo, on reaching the destination', () => {
       const mission = testMission()
-      mission.cargo.add('cobalt')
+      mission.cargo.add('platinum')
       mission.body.x = mission.map.destination.x + 5
       mission.body.y = mission.map.destination.y + 5
 
@@ -1324,14 +1324,14 @@ describe('Mission', () => {
 
       expect(mission.outcome).toEqual({
         kind: 'docked',
-        money: RESOURCE_BALANCE.cobalt.value,
+        money: RESOURCE_BALANCE.platinum.value,
       })
     })
 
     it('should pay each player a solo crew\'s price, so the money grows in proportion to the crew', () => {
       for (let crewSize = 1; crewSize <= MAX_CREW; crewSize++) {
         const mission = testMission(crewSize)
-        mission.cargo.add('cobalt')
+        mission.cargo.add('platinum')
         mission.cargo.add('gold')
         mission.body.x = mission.map.destination.x + 5
         mission.body.y = mission.map.destination.y + 5
@@ -1340,7 +1340,7 @@ describe('Mission', () => {
 
         expect(mission.outcome).toEqual({
           kind: 'docked',
-          money: (RESOURCE_BALANCE.cobalt.value + RESOURCE_BALANCE.gold.value) * crewSize,
+          money: (RESOURCE_BALANCE.platinum.value + RESOURCE_BALANCE.gold.value) * crewSize,
         })
       }
     })

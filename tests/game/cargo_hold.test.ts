@@ -18,11 +18,11 @@ describe('CargoHold', () => {
 
     cargo.add('gold')
     cargo.add('gold')
-    cargo.add('cobalt')
+    cargo.add('platinum')
 
     expect(cargo.worthOf('gold')).toBe(2 * RESOURCE_BALANCE.gold.value * 3)
     expect(cargo.worthOf('methane')).toBe(0)
-    expect(cargo.value).toBe((2 * RESOURCE_BALANCE.gold.value + RESOURCE_BALANCE.cobalt.value) * 3)
+    expect(cargo.value).toBe((2 * RESOURCE_BALANCE.gold.value + RESOURCE_BALANCE.platinum.value) * 3)
   })
 
   it('should give the weight of each resource aboard', () => {
@@ -30,14 +30,15 @@ describe('CargoHold', () => {
 
     cargo.add('gold')
     cargo.add('gold')
-    cargo.add('cobalt')
+    cargo.add('platinum')
 
     expect(cargo.massOf('gold')).toBe(RESOURCE_BALANCE.gold.mass * 2)
     expect(cargo.masses).toEqual({
       methane: 0,
-      manganese: 0,
-      cobalt: RESOURCE_BALANCE.cobalt.mass,
+      lithium: 0,
       gold: RESOURCE_BALANCE.gold.mass * 2,
+      platinum: RESOURCE_BALANCE.platinum.mass,
+      uranium: 0,
     })
   })
 

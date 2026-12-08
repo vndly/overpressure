@@ -514,13 +514,13 @@ Each entry: the idea, the date, why it was cut, and what was chosen instead. Gro
 
 - **Date:** 2026-12-08
 - **Why cut:** passed over; the user wants the map to bear the spec out as written, where cobalt sat above manganese.
-- **Instead:** Kestrel trench was redrawn so cobalt lies deeper than manganese (see the next entry).
+- **Instead:** Kestrel trench was redrawn so cobalt lies deeper than manganese (see the next entry); since the resources changed (2026-12-08), gold and lithium hold those places.
 
 ### Other Kestrel trench layouts: today's (cobalt on the ridge above the manganese basin), both resources in the basin with the ridge bare
 
 - **Date:** 2026-12-08
 - **Why cut:** passed over in the map layout review (https://claude.ai/artifact/Q97jegTQLNQX72RMi2mPTb); today's layout broke "the richer, the deeper", and the bare ridge left one place fewer to mine and one manganese deposit fewer.
-- **Instead:** "swap, with ledges on the ridge": cobalt on the basin floor (413 m), manganese on five ledges down the ridge's lower sides (313–363 m), made by widening the ridge's foot a step a row; the mine at its west foot moved up to the ridge's side, five deposits each as before. One more cell of rock fills the corner at the top of the west steps, so the chart's coastline stays within half a cell of the rock.
+- **Instead:** "swap, with ledges on the ridge": cobalt on the basin floor (413 m), manganese on five ledges down the ridge's lower sides (313–363 m), made by widening the ridge's foot a step a row; the mine at its west foot moved up to the ridge's side, five deposits each as before. One more cell of rock fills the corner at the top of the west steps, so the chart's coastline stays within half a cell of the rock. Since the resources changed (2026-12-08), gold sits on the basin floor and lithium on the ledges.
 
 ### Dropping "and more crowded" from the spec, or adding hazards so each richer zone is more crowded
 

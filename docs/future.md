@@ -7,3 +7,4 @@
 - Magnetic pockets (shown in the map) that mess with the gauges so it's difficult to navigate, handle emegencies, etc. But these pockets are usually in the way of very rich resource deposits
 - should we go to the surface to get air or not?
 - allow for the submarine to move sideways. implement a PPI (Plan Position Indicator) to show with a sonar the top view of the submarine
+- After a burst the reactor stays shut down until someone restarts it by hand in the engine room, replacing the timer: a restart held a few seconds (longer the bigger the crew), working without power, and only once the steam is vented below the warning level

@@ -226,15 +226,19 @@ const armBlocker = computed(() => {
   width: 9rem;
 }
 
+/* Three gauges to a row, a shorter last row centred under the ones above */
 .mining-stowages {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
   gap: 1rem 0.75rem;
   width: 100%;
 }
 
 .mining-stowage {
   display: grid;
+  flex: 0 0 calc((100% - 1.5rem) / 3);
+  min-width: 0;
   justify-items: center;
   align-content: start;
   gap: 0.5rem;
@@ -260,8 +264,8 @@ const armBlocker = computed(() => {
     grid-template-columns: minmax(0, 1fr);
   }
 
-  .mining-stowages {
-    grid-template-columns: repeat(auto-fit, minmax(6.5rem, 1fr));
+  .mining-stowage {
+    flex-basis: 6.5rem;
   }
 }
 
@@ -281,8 +285,11 @@ const armBlocker = computed(() => {
   }
 
   .mining-stowages {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
     gap: 0.75rem 0.375rem;
+  }
+
+  .mining-stowage {
+    flex-basis: calc((100% - 0.75rem) / 3);
   }
 
   .mining-stowage-dial {

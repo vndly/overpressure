@@ -209,14 +209,14 @@ describe('DevPanel', () => {
 
   it('should dock at once, paid for the cargo, and then offer no way to end the mission again', async () => {
     const mission = reactiveMission()
-    mission.cargo.add('cobalt')
+    mission.cargo.add('platinum')
     const wrapper = mountPanel(mission)
 
     await button(wrapper, 'Dock now').trigger('click')
 
     expect(mission.outcome).toEqual({
       kind: 'docked',
-      money: RESOURCE_BALANCE.cobalt.value,
+      money: RESOURCE_BALANCE.platinum.value,
     })
     expect(button(wrapper, 'Lose now').attributes('disabled')).toBeDefined()
   })

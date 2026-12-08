@@ -141,15 +141,16 @@ describe('MissionMap', () => {
 
       expect(resources).toEqual(new Set([
         'methane',
-        'manganese',
-        'cobalt',
+        'lithium',
         'gold',
+        'platinum',
+        'uranium',
       ]))
       expect(map.isSolid(map.start.x, map.start.y)).toBe(false)
       expect(map.mines.length).toBeGreaterThan(5)
     })
 
-    it('should lay every dearer resource deeper than all of a cheaper one, the gold below the depth limit and the cobalt above it', () => {
+    it('should lay every dearer resource deeper than all of a cheaper one, the gold above the depth limit and the platinum and uranium below it', () => {
       const map = new MissionMap(KESTREL_TRENCH)
       const depths = RESOURCES.map((resource) => map.deposits.filter((deposit) => deposit.resource === resource).map((deposit) => deposit.y))
 
@@ -157,8 +158,9 @@ describe('MissionMap', () => {
         expect(Math.min(...(depths[i] ?? []))).toBeGreaterThan(Math.max(...(depths[i - 1] ?? [])))
       }
       const depthLimit = resolveBalance(1).depthLimit
-      expect(map.deposits.filter((deposit) => deposit.resource === 'gold').every((deposit) => deposit.y > depthLimit)).toBe(true)
-      expect(map.deposits.filter((deposit) => deposit.resource === 'cobalt').every((deposit) => deposit.y < depthLimit)).toBe(true)
+      expect(map.deposits.filter((deposit) => deposit.resource === 'gold').every((deposit) => deposit.y < depthLimit)).toBe(true)
+      expect(map.deposits.filter((deposit) => deposit.resource === 'platinum').every((deposit) => deposit.y > depthLimit)).toBe(true)
+      expect(map.deposits.filter((deposit) => deposit.resource === 'uranium').every((deposit) => deposit.y > depthLimit)).toBe(true)
     })
 
     it('should rest every deposit on rock, with open water above it, inside a zone of its own resource', () => {
@@ -173,7 +175,7 @@ describe('MissionMap', () => {
       }
     })
 
-    it('should keep five deposits each of methane, manganese and cobalt, and four of gold', () => {
+    it('should keep five deposits each of methane, lithium and gold, four of platinum and two of uranium', () => {
       const map = new MissionMap(KESTREL_TRENCH)
       const count = (resource: ResourceKind) => map.deposits.filter((deposit) => deposit.resource === resource).length
 
@@ -182,6 +184,7 @@ describe('MissionMap', () => {
         5,
         5,
         4,
+        2,
       ])
     })
   })

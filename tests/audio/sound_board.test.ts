@@ -70,7 +70,7 @@ const EVENTS: MissionEvent[] = [
   },
   {
     kind: 'dumped',
-    resource: 'manganese',
+    resource: 'lithium',
   },
   {
     kind: 'pumped',

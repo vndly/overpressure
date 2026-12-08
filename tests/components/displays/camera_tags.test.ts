@@ -28,12 +28,12 @@ function mark(id: number, x: number, y: number, inReach = false): DepositMark {
   return {
     deposit: {
       id: id,
-      resource: 'manganese',
+      resource: 'lithium',
       x: 0,
       y: 0,
       extracted: false,
     },
-    name: 'Manganese',
+    name: 'Lithium',
     x: x,
     y: y,
     inReach: inReach,
@@ -83,9 +83,9 @@ describe('camera_tags', () => {
         mark(2, 700, 400),
       ], LETTERING)
 
-      expect(tagFor(tags, 1).text).toBe('Manganese, in reach')
-      expect(tagFor(tags, 2).text).toBe('Manganese')
-      expect(tagFor(tags, 2).width).toBe('Manganese'.length * 8 + 10)
+      expect(tagFor(tags, 1).text).toBe('Lithium, in reach')
+      expect(tagFor(tags, 2).text).toBe('Lithium')
+      expect(tagFor(tags, 2).width).toBe('Lithium'.length * 8 + 10)
     })
 
     it('should centre a tag over its deposit, above the brackets', () => {

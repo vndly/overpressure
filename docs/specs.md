@@ -7,8 +7,8 @@
 # Mission
 
 - The goal is to reach the dock with a hold worth as much as possible. Reaching the dock sells the cargo: the mission's result is the money it brings, with no minimum (no upgrades yet).
-- There is one mission for now, on one hand-drawn map, Kestrel trench, seen from the side: the boat moves ahead and astern, up and down. Open water near the surface is the safe way across, guarded by a few mines. The dock lies at the far end of the map, 200 to 300 m down, so every route ends with a dive off that safe way. The richer the resource, the deeper and more crowded its zone; the gold lies below the depth limit, and some rock is missing from the chart.
-- Four resources lie on the seabed: methane, manganese, cobalt and gold. The dearer the resource, the heavier it is and the longer the arm takes to extract it. Each deposit is one unit, gone once taken.
+- There is one mission for now, on one hand-drawn map, Kestrel trench, seen from the side: the boat moves ahead and astern, up and down. Open water near the surface is the safe way across, guarded by a few mines. The dock lies at the far end of the map, 200 to 300 m down, so every route ends with a dive off that safe way. The richer the resource, the deeper and more crowded its zone; the gold lies just above the depth limit, the platinum and the uranium below it, and some rock is missing from the chart.
+- Five resources lie on the seabed, cheapest first: methane, lithium, gold, platinum and uranium. The dearer the resource, the heavier it is and the longer the arm takes to extract it. Each deposit is one unit, gone once taken.
 - The hold is limited by weight: a deposit that doesn't fit can't be extracted.
 - The fuel is limited for the whole mission. Only methane, the cheapest resource, can be turned into fuel. Carrying it is insurance that costs weight to trim and hold space that could carry something worth more.
 - The boat is lost when the oxygen reaches 0, the hull reaches 0, the boat floods (the water in all rooms together reaches full), or the fuel and the battery are both empty with no methane left to burn.

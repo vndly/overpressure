@@ -193,7 +193,7 @@ describe('MiningRoom', () => {
     const mission = reactiveMission()
     placePlayer(mission, 'mining')
     hoverOverMethane(mission)
-    mission.cargo.units.gold = mission.balance.cargoCapacity / RESOURCE_BALANCE.gold.mass
+    mission.cargo.units.platinum = mission.balance.cargoCapacity / RESOURCE_BALANCE.platinum.mass
     const wrapper = mountRoom(mission)
 
     expect(armNotes(wrapper)).toContain('The hold is full')
@@ -244,7 +244,8 @@ describe('MiningRoom', () => {
   it('should show the load and a gauge of each resource\'s weight in tonnes, each on the hold\'s scale, and no money', () => {
     const mission = reactiveMission()
     mission.cargo.units.gold = 2
-    mission.cargo.units.cobalt = 1
+    mission.cargo.units.platinum = 1
+    mission.cargo.units.uranium = 1
     const wrapper = mountRoom(mission)
 
     const cargo = wrapper.get('section[aria-label="Cargo hold"]')
@@ -258,7 +259,8 @@ describe('MiningRoom', () => {
     expect(dialReading(wrapper, 'Load')).toBe(mission.cargo.mass)
     expect(dialReading(wrapper, 'Methane')).toBe(0)
     expect(dialReading(wrapper, 'Gold')).toBe(2 * RESOURCE_BALANCE.gold.mass)
-    expect(dialReading(wrapper, 'Cobalt')).toBe(RESOURCE_BALANCE.cobalt.mass)
+    expect(dialReading(wrapper, 'Platinum')).toBe(RESOURCE_BALANCE.platinum.mass)
+    expect(dialReading(wrapper, 'Uranium')).toBe(RESOURCE_BALANCE.uranium.mass)
     expect(cargo.text()).not.toContain('$')
   })
 
@@ -270,8 +272,8 @@ describe('MiningRoom', () => {
 
     expect(holdButton(wrapper, 'Dump gold').props('disabled')).toBe(false)
     expect(stowageNote(wrapper, 'Gold')).toBeNull()
-    expect(holdButton(wrapper, 'Dump cobalt').props('disabled')).toBe(true)
-    expect(stowageNote(wrapper, 'Cobalt')).toBe('No cobalt in the hold')
+    expect(holdButton(wrapper, 'Dump platinum').props('disabled')).toBe(true)
+    expect(stowageNote(wrapper, 'Platinum')).toBe('No platinum in the hold')
   })
 
   it('should dump a resource while its button is held, lightening the load', async () => {

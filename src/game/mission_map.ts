@@ -8,7 +8,7 @@ export interface MapLayout {
   name: string // what the mission is called on screen
   cellSize: number // metres each character covers, across and down
   rows: readonly string[] // '.' water, '#' charted rock, '%' rock missing from the chart, '*' mine,
-  // 'm' 'n' 'c' 'g' methane, manganese, cobalt and gold deposits, 'A' the start, 'B' the destination
+  // 'm' 'l' 'g' 'p' 'u' methane, lithium, gold, platinum and uranium deposits, 'A' the start, 'B' the destination
   zones: readonly ZoneLayout[] // charted areas where a resource is found, in cells
 }
 
@@ -58,9 +58,10 @@ export type CellKind = 'water' | 'rock' | 'hiddenRock'
 
 const RESOURCE_SYMBOLS: Record<string, ResourceKind> = {
   m: 'methane',
-  n: 'manganese',
-  c: 'cobalt',
+  l: 'lithium',
   g: 'gold',
+  p: 'platinum',
+  u: 'uranium',
 }
 
 /**
