@@ -62,7 +62,7 @@ Each entry: the idea, the date, why it was cut, and what was chosen instead. Gro
 
 - **Date:** 2026-12-06
 - **Why cut:** a pop-up costs an extra tap; the user chose to fix the panel they look at.
-- **Instead:** the wires lie over the dead controls, and go under them only where the controls still work by hand (helm levers, engine room valves and burn button, tool rack).
+- **Instead:** the wires lie over the dead controls, and go under them only where the controls still work by hand (helm levers, engine room valves, the mining room's burn and dump buttons, tool rack).
 
 ### One engine gauges breaker, shown on all four engine panels or in a breaker box of its own
 
@@ -86,7 +86,7 @@ Each entry: the idea, the date, why it was cut, and what was chosen instead. Gro
 
 - **Date:** 2026-12-06
 - **Why cut:** the user wanted the manifest to match the load gauge.
-- **Instead:** each resource's weight in tonnes, shown as a bare number with no unit; no worth column or total.
+- **Instead:** each resource's weight in tonnes, with no worth or money; since 2026-12-08 on a gauge of its own rather than a typed table.
 
 ### Reordering only the room strip, not the boat
 
@@ -146,7 +146,7 @@ Each entry: the idea, the date, why it was cut, and what was chosen instead. Gro
 
 - **Date:** 2026-12-06
 - **Why cut:** the user had them taken off.
-- **Instead:** the panels show no always-on notes; the notes left appear only while something is wrong. The methane ice in the hold still shows, by weight, in the mining room's cargo manifest, a taken tool still leaves its cabinet door open, and the room strip shows the tool in hand as a drawing.
+- **Instead:** the panels show no always-on notes; the notes left appear only while something is wrong. The methane in the hold still shows, by weight, on the mining room's methane gauge, a taken tool still leaves its cabinet door open, and the room strip shows the tool in hand as a drawing.
 
 ### A blinking submarine on the chart
 
@@ -249,6 +249,18 @@ Each entry: the idea, the date, why it was cut, and what was chosen instead. Gro
 - **Date:** 2026-12-08
 - **Why cut:** passed over; the user chose to leave these controls without a note.
 - **Instead:** the two buttons and the cabinet's doors are simply disabled; a taken tool still leaves its door open.
+
+### A typed manifest of each resource's weight in the cargo hold
+
+- **Date:** 2026-12-08
+- **Why cut:** the user wanted a gauge for each resource's weight beside the total.
+- **Instead:** the cargo hold shows the load dial, then a gauge per resource on the hold's scale, each over the button that dumps it.
+
+### The fuel gauge moved out of the engine room with the burn button, or the two fuel gauges sharing one breaker
+
+- **Date:** 2026-12-08
+- **Why cut:** passed over; the user wanted the fuel gauge in both rooms when the burn button moved to the mining room, each on a breaker of its own like every other panel.
+- **Instead:** the engine room keeps its Fuel panel, a gauge alone, and the mining room's Fuel panel has a second fuel gauge on its own breaker ("Hold fuel gauge", reset there) beside the burn button.
 
 ## Controls
 
@@ -483,6 +495,12 @@ Each entry: the idea, the date, why it was cut, and what was chosen instead. Gro
   - Wire seated: the old sound, over a plug's firm thock and a spring clip snapping shut.
   - Wire refused: the old sound, over a spark with a sizzle and a dull double bonk.
   - Breaker closes: the old sound, over a knife switch slammed home and a rotary switch with relays.
+
+### Bubbling in the oxygen generator's and the hydraulic pump's sounds
+
+- **Date:** 2026-12-08
+- **Why cut:** the user had the bubbles taken off both buttons' sounds; the oxygen generator's take kept from the sound review had gas bubbling through water, and the pump's had its oil gurgling with air.
+- **Instead:** the oxygen generator hums with a faint hiss of gas; the hydraulic pump's vanes whine over its motor's hum and the swish of the oil.
 
 ## Map
 

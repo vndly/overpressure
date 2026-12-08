@@ -7,12 +7,13 @@ import {KESTREL_TRENCH} from '@/game/kestrel_trench_layout'
 import {Mission, type LossCause, type MissionOutcome} from '@/game/mission'
 
 /**
- * A reactive solo mission on the Kestrel trench, as the game screen makes it.
+ * A reactive mission on the Kestrel trench, as the game screen makes it.
+ * @param crewSize The crew size, solo by default.
  */
-function reactiveMission(): Mission {
+function reactiveMission(crewSize = 1): Mission {
   return reactive(new Mission({
     layout: KESTREL_TRENCH,
-    crewSize: 1,
+    crewSize: crewSize,
     seed: 1,
   })) as Mission
 }
@@ -72,6 +73,23 @@ describe('MissionReport', () => {
     expect(wrapper.findAll('.mission-report-manifest li').map((line) => line.text())).toEqual([
       `1 × Methane: $${RESOURCE_BALANCE.methane.value}`,
       `2 × Gold: $${2 * RESOURCE_BALANCE.gold.value}`,
+    ])
+  })
+
+  it('should show each resource sold at the full crew\'s price, four times a solo crew\'s', () => {
+    const mission = reactiveMission(4)
+    mission.cargo.units.gold = 2
+    mission.cargo.units.methane = 1
+
+    const wrapper = mountReport(mission, {
+      kind: 'docked',
+      money: mission.cargo.value,
+    })
+
+    expect(wrapper.get('.mission-report-money').text()).toBe(`$${4 * (2 * RESOURCE_BALANCE.gold.value + RESOURCE_BALANCE.methane.value)}`)
+    expect(wrapper.findAll('.mission-report-manifest li').map((line) => line.text())).toEqual([
+      `1 × Methane: $${4 * RESOURCE_BALANCE.methane.value}`,
+      `2 × Gold: $${4 * 2 * RESOURCE_BALANCE.gold.value}`,
     ])
   })
 

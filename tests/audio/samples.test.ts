@@ -1,5 +1,5 @@
 import {describe, it, expect} from 'vitest'
-import {bubbles, crackle, crunch, type RandomSource} from '@/audio/samples'
+import {crackle, crunch, type RandomSource} from '@/audio/samples'
 import {Random} from '@/game/random'
 
 const SAMPLE_RATE = 48000 // samples per second, as a browser's audio runs
@@ -40,16 +40,6 @@ describe('samples', () => {
       expect(shareAbove(samples, 0.3)).toBeGreaterThan(0.005)
       expect(shareAbove(samples, 0.3)).toBeLessThan(0.1)
       expect(shareAbove(samples, 0.05)).toBeLessThan(0.5)
-    })
-  })
-
-  describe('bubbles', () => {
-    it('should be bubbles with quiet between them, within -1 and 1', () => {
-      const samples = bubbles(SAMPLE_RATE * 3, SAMPLE_RATE, seeded())
-
-      expect(peak(samples, 0, samples.length)).toBeGreaterThan(0.2)
-      expect(peak(samples, 0, samples.length)).toBeLessThanOrEqual(1)
-      expect(1 - shareAbove(samples, 0.01)).toBeGreaterThan(0.3)
     })
   })
 

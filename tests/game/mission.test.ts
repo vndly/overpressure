@@ -1,5 +1,5 @@
 import {describe, it, expect, vi, afterEach} from 'vitest'
-import {MAX_CREW, RESOURCE_BALANCE} from '@/game/balance'
+import {MAX_CREW, RESOURCE_BALANCE, TOOL_WALK_FACTORS} from '@/game/balance'
 import type {RoomId} from '@/game/catalog'
 import {KESTREL_TRENCH} from '@/game/kestrel_trench_layout'
 import {Mission, type HeldAction} from '@/game/mission'
@@ -247,6 +247,46 @@ describe('Mission', () => {
 
       run(mission, 2)
       expect(footsteps()).toEqual([])
+    })
+  })
+
+  describe('walkSecondsPerRoom', () => {
+    it('should walk slower with the welder or the extinguisher in hand, and at the usual pace with the pump or empty hands, at every crew size', () => {
+      for (let crewSize = 1; crewSize <= MAX_CREW; crewSize++) {
+        for (const [
+          tool,
+          slower,
+        ] of [
+            [
+              'welder',
+              true,
+            ],
+            [
+              'extinguisher',
+              true,
+            ],
+            [
+              'pump',
+              false,
+            ],
+          ] as const) {
+          const mission = testMission(crewSize)
+          walk(mission, 'damage')
+          const usual = mission.walkSecondsPerRoom
+          expect(usual).toBe(mission.balance.walkSecondsPerRoom)
+          expect(mission.takeTool(tool)).toBe(true)
+
+          expect(mission.walkSecondsPerRoom).toBeCloseTo(usual * TOOL_WALK_FACTORS[tool])
+          expect(mission.walkSecondsPerRoom > usual).toBe(slower)
+
+          // One room's walk at the usual pace leaves a heavy tool's carrier still on the way
+          mission.walkTo('mining')
+          run(mission, usual + Mission.STEP_SECONDS)
+          expect(mission.here).toBe(slower ? null : 'mining')
+          run(mission, mission.walkSecondsPerRoom)
+          expect(mission.here).toBe('mining')
+        }
+      }
     })
   })
 
@@ -523,6 +563,19 @@ describe('Mission', () => {
       expect(mission.blocker({
         kind: 'burn',
       })).toBe('No methane in the hold')
+      expect(mission.blocker({
+        kind: 'dump',
+        resource: 'gold',
+      })).toBe('No gold in the hold')
+      mission.cargo.add('methane')
+      mission.cargo.add('gold')
+      expect(mission.blocker({
+        kind: 'burn',
+      })).toBe('Only from the mining room')
+      expect(mission.blocker({
+        kind: 'dump',
+        resource: 'gold',
+      })).toBe('Only from the mining room')
     })
 
     it('should seal a leak with the welder fetched from damage control', () => {
@@ -624,11 +677,11 @@ describe('Mission', () => {
       expect(mission.holding).toBeNull()
     })
 
-    it('should burn methane from the hold into fuel', () => {
+    it('should burn methane from the hold into fuel, from the mining room', () => {
       const mission = testMission()
       mission.cargo.add('methane')
       mission.reactor.fuel = 50
-      walk(mission, 'engine')
+      walk(mission, 'mining')
 
       mission.hold({
         kind: 'burn',
@@ -638,13 +691,73 @@ describe('Mission', () => {
       expect(mission.cargo.units.methane).toBe(0)
       expect(mission.reactor.fuel).toBeGreaterThan(50 + mission.balance.fuelPerMethane - 2)
     })
+
+    it('should dump one unit of the held resource each time its time per unit passes, lightening the boat, at every crew size', () => {
+      for (let crewSize = 1; crewSize <= MAX_CREW; crewSize++) {
+        const mission = testMission(crewSize)
+        mission.cargo.add('gold')
+        mission.cargo.add('gold')
+        mission.cargo.add('methane')
+        walk(mission, 'mining')
+        mission.takeEvents()
+        const weight = mission.weights.total
+
+        mission.hold({
+          kind: 'dump',
+          resource: 'gold',
+        })
+        run(mission, mission.balance.dumpSecondsPerUnit - 0.1)
+        expect(mission.cargo.units.gold).toBe(2)
+
+        run(mission, 0.2)
+        expect(mission.cargo.units.gold).toBe(1)
+        expect(mission.weights.total).toBeCloseTo(weight - RESOURCE_BALANCE.gold.mass, 1)
+        expect(mission.takeEvents().filter((event) => event.kind === 'dumped')).toEqual([
+          {
+            kind: 'dumped',
+            resource: 'gold',
+          },
+        ])
+
+        run(mission, mission.balance.dumpSecondsPerUnit * 2)
+        expect(mission.cargo.units.gold).toBe(0)
+        expect(mission.cargo.units.methane).toBe(1)
+        expect(mission.working).toBeNull()
+      }
+    })
+
+    it('should carry a dump\'s work over a pause on the same resource, and start afresh on another', () => {
+      const mission = testMission()
+      mission.cargo.add('gold')
+      mission.cargo.add('gold')
+      mission.cargo.add('methane')
+      walk(mission, 'mining')
+      const half = mission.balance.dumpSecondsPerUnit / 2 + 0.05
+      const holdFor = (resource: 'gold' | 'methane') => {
+        mission.hold({
+          kind: 'dump',
+          resource: resource,
+        })
+        run(mission, half)
+        mission.release()
+      }
+
+      holdFor('gold')
+      holdFor('gold')
+      expect(mission.cargo.units.gold).toBe(1)
+
+      holdFor('methane')
+      holdFor('gold')
+      expect(mission.cargo.units.gold).toBe(1)
+      expect(mission.cargo.units.methane).toBe(1)
+    })
   })
 
   describe('jobs done by hand', () => {
     it('should burn methane during a blackout with empty tanks, so the reactor can restart', () => {
       const mission = testMission()
       mission.cargo.add('methane')
-      walk(mission, 'engine')
+      walk(mission, 'mining')
       mission.reactor.fuel = 0
       mission.grid.battery = 0
       mission.grid.blackout = true
@@ -657,6 +770,22 @@ describe('Mission', () => {
       expect(mission.cargo.units.methane).toBe(0)
       expect(mission.reactor.fuel).toBeGreaterThan(0)
       expect(mission.outcome).toBeNull()
+    })
+
+    it('should dump cargo during a blackout', () => {
+      const mission = testMission()
+      mission.cargo.add('cobalt')
+      walk(mission, 'mining')
+      mission.grid.battery = 0
+      mission.grid.blackout = true
+
+      mission.hold({
+        kind: 'dump',
+        resource: 'cobalt',
+      })
+      run(mission, mission.balance.dumpSecondsPerUnit + 0.1)
+
+      expect(mission.cargo.units.cobalt).toBe(0)
     })
 
     it('should put out a fire during a blackout', () => {
@@ -1199,6 +1328,23 @@ describe('Mission', () => {
       })
     })
 
+    it('should pay each player a solo crew\'s price, so the money grows in proportion to the crew', () => {
+      for (let crewSize = 1; crewSize <= MAX_CREW; crewSize++) {
+        const mission = testMission(crewSize)
+        mission.cargo.add('cobalt')
+        mission.cargo.add('gold')
+        mission.body.x = mission.map.destination.x + 5
+        mission.body.y = mission.map.destination.y + 5
+
+        mission.step(Mission.STEP_SECONDS)
+
+        expect(mission.outcome).toEqual({
+          kind: 'docked',
+          money: (RESOURCE_BALANCE.cobalt.value + RESOURCE_BALANCE.gold.value) * crewSize,
+        })
+      }
+    })
+
     it('should be lost when the oxygen runs out, the hull fails or the boat floods', () => {
       const suffocated = testMission()
       suffocated.oxygen.level = 0
@@ -1392,6 +1538,19 @@ describe('Mission', () => {
         'mining',
         'control',
       ]))
+    })
+
+    it('should warn of low fuel in the mining room, where methane is burnt into fuel', () => {
+      const mission = testMission()
+      mission.reactor.fuel = mission.balance.fuelWarning - 1
+
+      expect(mission.emergencies).toContainEqual({
+        kind: 'fuel',
+        severity: 'warning',
+        room: 'mining',
+        message: 'Fuel low',
+      })
+      expect(mission.roomsWithEmergencies).toEqual(new Set(['mining']))
     })
 
     it('should warn of water standing in a room, even once its leak is welded', () => {

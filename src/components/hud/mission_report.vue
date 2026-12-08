@@ -1,7 +1,6 @@
 <!-- The end of a mission: what the cargo sold for, or how the boat was lost -->
 <script setup lang="ts">
 import {computed, onMounted, ref} from 'vue'
-import {RESOURCE_BALANCE} from '@/game/balance'
 import {RESOURCE_NAMES, RESOURCES} from '@/game/catalog'
 import type {LossCause, Mission, MissionOutcome} from '@/game/mission'
 
@@ -27,7 +26,7 @@ const LOSSES: Record<LossCause, string> = {
 const manifest = computed(() => RESOURCES.filter((resource) => props.mission.cargo.units[resource] > 0).map((resource) => ({
   name: RESOURCE_NAMES[resource],
   units: props.mission.cargo.units[resource],
-  value: props.mission.cargo.units[resource] * RESOURCE_BALANCE[resource].value,
+  value: props.mission.cargo.worthOf(resource),
 })))
 
 const playAgainButton = ref<HTMLButtonElement | null>(null)
@@ -78,7 +77,7 @@ const duration = computed(() => {
   background: var(--color-scrim);
 }
 
-/* A cream report card, typed like the manifest */
+/* A cream report card, typed like a dial's face */
 .mission-report-card {
   display: grid;
   gap: 0.75rem;

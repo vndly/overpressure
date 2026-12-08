@@ -50,6 +50,16 @@ describe('ToolCabinet', () => {
     expect(wrapper.find('.tool-cabinet-door.is-open').exists()).toBe(false)
   })
 
+  it('should hang the extinguisher first, then the welder, then the pump, from left to right', () => {
+    const wrapper = mountCabinet()
+
+    expect(wrapper.findAll('button').map((button) => button.attributes('aria-label'))).toEqual([
+      'Take the extinguisher',
+      'Take the welder',
+      'Take the pump',
+    ])
+  })
+
   it('should hinge every door on the right, shut or swung open', () => {
     const shut = mountCabinet()
     const open = mountCabinet([

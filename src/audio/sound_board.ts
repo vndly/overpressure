@@ -1,7 +1,7 @@
 /**
  * The game's sounds, synthesised with the Web Audio API so the prototype needs no audio files.
  */
-import {bubbles, crackle, crunch} from '@/audio/samples'
+import {crackle, crunch} from '@/audio/samples'
 import {SoundLoop, type LoopParts} from '@/audio/sound_loop'
 import type {ToolId} from '@/game/catalog'
 import type {HeldAction, MissionEvent} from '@/game/mission'
@@ -13,7 +13,7 @@ export type ControlFeel = 'notch' | 'stop' | 'ratchet' | 'seated' | 'refused'
 type WorkSound = 'weld' | 'extinguish' | 'extract' | 'oxygen' | 'hydraulics'
 
 /** A ready-made stretch of sound, made the first time it is needed */
-type SampleKind = 'crackle' | 'bubbles' | 'crunch'
+type SampleKind = 'crackle' | 'crunch'
 
 /** Wires a loop's sources into the volume control it is given, and says how the loop moves */
 type LoopBuilder = (context: AudioContext, volume: GainNode) => Omit<LoopParts, 'volume'>
@@ -24,7 +24,7 @@ interface Envelope {
   decay: number // seconds to fade from full to silence
 }
 
-/** The held jobs with a sound of their own; burning methane and pumping water sound once per unit and per stroke */
+/** The held jobs with a sound of their own; burning methane and dumping cargo sound once per unit, pumping water once per stroke */
 const WORK_SOUNDS: readonly WorkSound[] = [
   'weld',
   'extinguish',
@@ -36,7 +36,6 @@ const WORK_SOUNDS: readonly WorkSound[] = [
 /** How long each ready-made stretch lasts before it loops, in seconds */
 const SAMPLE_SECONDS: Record<SampleKind, number> = {
   crackle: 3,
-  bubbles: 3,
   crunch: 2,
 }
 
@@ -112,8 +111,6 @@ function makeSample(kind: SampleKind, length: number, sampleRate: number): Float
   switch (kind) {
     case 'crackle':
       return crackle(length, sampleRate)
-    case 'bubbles':
-      return bubbles(length, sampleRate)
     case 'crunch':
       return crunch(length, sampleRate)
   }
@@ -361,6 +358,9 @@ export class SoundBoard {
           attack: 0.05,
           decay: 0.6,
         })
+        return
+      case 'dumped':
+        this.chuteDump()
         return
       case 'pumped':
         this.plungerStroke()
@@ -678,12 +678,11 @@ export class SoundBoard {
   }
 
   /**
-   * The oxygen generator running: the hum of its cell, gas bubbling up through the water, and a faint hiss of gas.
+   * The oxygen generator running: the hum of its cell and a faint hiss of gas.
    */
   private oxygenLoop(): SoundLoop | null {
-    const rising = this.sample('bubbles')
     const noise = this.noise
-    if (rising === null || noise === null) {
+    if (noise === null) {
       return null
     }
     return this.startLoop((context, volume) => {
@@ -698,14 +697,11 @@ export class SoundBoard {
         oscillator.connect(gainNode(context, 0.5 / harmonic ** 1.2)).connect(hum)
         return oscillator
       })
-      const bubbling = loopedNode(context, rising)
-      bubbling.connect(filterNode(context, 'lowpass', 2800)).connect(gainNode(context, 0.9)).connect(volume)
       const gas = loopedNode(context, noise)
       gas.connect(filterNode(context, 'highpass', 3500, 0.7)).connect(gainNode(context, 0.06)).connect(volume)
       return {
         sources: [
           ...harmonics,
-          bubbling,
           gas,
         ],
         release: 0.25,
@@ -715,12 +711,11 @@ export class SoundBoard {
 
   /**
    * The hydraulic pump running: a rotary vane pump's smooth whine, dropping and straining harder as the pressure
-   * builds, over its motor's hum, the oil gurgling with air while the pressure is low.
+   * builds, over its motor's hum and the swish of the oil through it.
    */
   private hydraulicPumpLoop(): SoundLoop | null {
-    const air = this.sample('bubbles')
     const noise = this.noise
-    if (air === null || noise === null) {
+    if (noise === null) {
       return null
     }
     return this.startLoop((context, volume) => {
@@ -734,10 +729,6 @@ export class SoundBoard {
       vanes.connect(filterNode(context, 'lowpass', 300, 0.7)).connect(gainNode(context, 0.18)).connect(volume)
       const hum = oscillatorNode(context, 'triangle', 100)
       hum.connect(gainNode(context, 0.08)).connect(volume)
-      const gurgle = loopedNode(context, air)
-      gurgle.playbackRate.value = 1.8
-      const gurgling = gainNode(context, 0.45)
-      gurgle.connect(filterNode(context, 'bandpass', 1500, 0.8)).connect(gurgling).connect(volume)
       const swish = loopedNode(context, noise)
       swish.connect(filterNode(context, 'bandpass', 1200, 2)).connect(gainNode(context, 0.08)).connect(volume)
       let steeredLevel = -1 // the level last steered to, so a level that barely moved sets nothing
@@ -745,7 +736,6 @@ export class SoundBoard {
         sources: [
           vanes,
           hum,
-          gurgle,
           swish,
           wobble(context, vanes.frequency, 5, 1.5),
         ],
@@ -758,7 +748,6 @@ export class SoundBoard {
           vanes.frequency.setTargetAtTime(250 - 45 * level, at, 0.25)
           vaneFilter.frequency.setTargetAtTime(750 - 130 * level, at, 0.25)
           strain.gain.setTargetAtTime(0.2 + 0.22 * level, at, 0.25)
-          gurgling.gain.setTargetAtTime(0.45 * (1 - level) ** 2, at, 0.3)
         },
         windDown: (at, seconds) => {
           vanes.frequency.setTargetAtTime(70, at, seconds / 2)
@@ -1361,6 +1350,28 @@ export class SoundBoard {
       decay: 0.14,
     }, 0.25)
     this.ring(520, STEEL_PLATE.slice(0, 4), 0.03, 0.2, 0.25)
+  }
+
+  /**
+   * One unit of cargo let out of the hold: the chute's hatch unlatching and clanking open against its stop, then the
+   * load rumbling down the chute and sliding out into the sea.
+   */
+  private chuteDump(): void {
+    this.crack(2600, 0.15, 0.015)
+    this.tone(95, 'sine', 0.22, {
+      attack: 0.002,
+      decay: 0.12,
+    }, 0.03)
+    this.crack(600, 0.2, 0.05, 0.03, 1)
+    this.ring(190, STEEL_PLATE, 0.045, 0.3, 0.03)
+    this.noiseBurst(420, 0.3, {
+      attack: 0.12,
+      decay: 0.55,
+    }, 'lowpass', 0.8, 0.08, 160)
+    this.noiseBurst(1100, 0.07, {
+      attack: 0.06,
+      decay: 0.45,
+    }, 'bandpass', 1.2, 0.1, 500)
   }
 
   /**

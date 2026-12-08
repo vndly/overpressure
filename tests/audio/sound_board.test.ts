@@ -69,6 +69,10 @@ const EVENTS: MissionEvent[] = [
     kind: 'burnt',
   },
   {
+    kind: 'dumped',
+    resource: 'manganese',
+  },
+  {
     kind: 'pumped',
   },
   {
@@ -158,6 +162,12 @@ function fakeNode(kind: string) {
   }
 }
 
+/** A stand-in buffer of silent samples */
+interface FakeBuffer {
+  length: number // how many samples it holds
+  getChannelData: () => Float32Array // its samples
+}
+
 /**
  * Stands in for the browser's AudioContext, recording what the sound board asks of it.
  */
@@ -170,6 +180,8 @@ class FakeAudioContext {
   readonly destination = fakeNode('speakers') // where the master volume goes
   readonly gains: ReturnType<typeof fakeNode>[] = [] // every volume control created, oldest first
   readonly oscillators: ReturnType<typeof fakeNode>[] = [] // every tone source created, oldest first
+  readonly bufferSources: ReturnType<typeof fakeNode>[] = [] // every source playing a buffer created, oldest first
+  readonly buffers: FakeBuffer[] = [] // every buffer created, oldest first
 
   /**
    * Records the new context.
@@ -218,10 +230,12 @@ class FakeAudioContext {
   }
 
   /**
-   * A source that plays a buffer, here always noise.
+   * A source that plays a buffer, logged as noise whatever the buffer holds.
    */
   createBufferSource() {
-    return fakeNode('noise')
+    const source = fakeNode('noise')
+    this.bufferSources.push(source)
+    return source
   }
 
   /**
@@ -229,11 +243,14 @@ class FakeAudioContext {
    * @param _ The number of channels.
    * @param length The number of samples.
    */
-  createBuffer(_: number, length: number) {
+  createBuffer(_: number, length: number): FakeBuffer {
     const samples = new Float32Array(length)
-    return {
+    const buffer = {
+      length: length,
       getChannelData: () => samples,
     }
+    this.buffers.push(buffer)
+    return buffer
   }
 
   /**
@@ -425,12 +442,32 @@ describe('SoundBoard', () => {
       }
     })
 
-    it('should leave burning methane and pumping water to their own sounds', () => {
+    it.each([
+      'oxygen',
+      'hydraulics',
+    ] as const)('should play the %s job with no bubbling, from tones and the one second of noise alone', (kind) => {
+      vi.stubGlobal('AudioContext', FakeAudioContext)
+      const sound = new SoundBoard()
+      sound.unlock()
+      const context = latestContext()
+      const noise = context.buffers.find((buffer) => buffer.length === context.sampleRate)
+
+      sound.work(kind, 0.2)
+
+      expect(noise).toBeDefined()
+      expect(context.bufferSources.length).toBeGreaterThan(0)
+      for (const source of context.bufferSources) {
+        expect(source.buffer).toBe(noise)
+      }
+    })
+
+    it('should leave burning methane, dumping cargo and pumping water to their own sounds', () => {
       vi.stubGlobal('AudioContext', FakeAudioContext)
       const sound = new SoundBoard()
       sound.unlock()
 
       sound.work('burn')
+      sound.work('dump')
       sound.work('pump')
 
       expect(audioLog.started).toEqual([])

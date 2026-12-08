@@ -1,23 +1,18 @@
-<!-- The engine room: the reactor's power valve (a crank wheel), the steam vent (a brass handwheel), fuel, and the battery and load gauges, each panel's gauges on a breaker of its own -->
+<!-- The engine room: the reactor's power valve (a crank wheel), the steam vent (a brass handwheel), the fuel gauge, and the battery and load gauges, each panel's gauges on a breaker of its own -->
 <script setup lang="ts">
 import {computed} from 'vue'
 import AnalogDial from '@/components/controls/analog_dial.vue'
 import CrankWheel from '@/components/controls/crank_wheel.vue'
-import HoldButton from '@/components/controls/hold_button.vue'
 import IndicatorLamp from '@/components/controls/indicator_lamp.vue'
 import ValveWheel from '@/components/controls/valve_wheel.vue'
 import RoomHazards from '@/components/rooms/room_hazards.vue'
 import SystemPanel from '@/components/rooms/system_panel.vue'
 import type {SystemId} from '@/game/catalog'
-import type {HeldAction, Mission} from '@/game/mission'
+import type {Mission} from '@/game/mission'
 
 const props = defineProps<{
   mission: Mission // the mission aboard
 }>()
-
-const BURN: HeldAction = {
-  kind: 'burn',
-}
 
 /**
  * The reactor's state lamp: green running, red flashing after a burst, off without fuel; without its gauges' power it
@@ -126,7 +121,6 @@ function reading(system: SystemId, value: number): number {
       title="Fuel"
       class="engine-fuel"
       :dark="!mission.isPowered('fuelGauges')"
-      hand-controls
     >
       <div class="engine-pair">
         <AnalogDial
@@ -136,16 +130,6 @@ function reading(system: SystemId, value: number): number {
           label="Fuel"
           :danger-below="mission.balance.fuelWarning"
         />
-        <div class="engine-burn">
-          <HoldButton
-            label="Burn methane"
-            :disabled="mission.blocker(BURN) !== null"
-            :lit="mission.isHolding(BURN)"
-            @hold-start="mission.hold(BURN)"
-            @hold-end="mission.release()"
-          />
-          <p v-if="mission.blocker(BURN) !== null" class="room-note">{{ mission.blocker(BURN) }}</p>
-        </div>
       </div>
     </SystemPanel>
     <SystemPanel
@@ -213,12 +197,9 @@ function reading(system: SystemId, value: number): number {
   width: 100%;
 }
 
-/* The burn button, with why it is dead under it */
-.engine-burn {
-  display: grid;
-  gap: 0.25rem;
-  width: 7rem;
-  justify-self: center;
+/* The fuel gauge alone, as large as each of its neighbours' gauges */
+.engine-fuel .engine-pair {
+  grid-template-columns: minmax(0, 12rem);
 }
 
 .engine-lamp {
@@ -235,7 +216,8 @@ function reading(system: SystemId, value: number): number {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
-  .engine-pair {
+  .engine-pair,
+  .engine-fuel .engine-pair {
     grid-template-columns: minmax(0, 10rem);
     gap: 0.5rem;
   }
@@ -271,26 +253,17 @@ function reading(system: SystemId, value: number): number {
 }
 
 /* Phones: smaller gauges keep the room on one screen; the valves stay big enough to turn,
-   and the battery and fuel pairs sit side by side */
+   and the battery's two gauges sit side by side */
 @media (max-width: 30rem) {
-  .engine-pair {
+  .engine-pair,
+  .engine-fuel .engine-pair {
     grid-template-columns: minmax(0, 6.75rem);
   }
 
-  .engine-battery .engine-pair,
-  .engine-fuel .engine-pair {
+  .engine-battery .engine-pair {
     grid-template-columns: repeat(2, minmax(0, 4.5rem));
     align-items: start;
     gap: 0.375rem;
-  }
-
-  /* The burn button takes its column, and why it is dead runs under the gauge too, so the room stays on one screen */
-  .engine-burn {
-    display: contents;
-  }
-
-  .engine-burn .room-note {
-    grid-column: 1 / -1;
   }
 }
 </style>

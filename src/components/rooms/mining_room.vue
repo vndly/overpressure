@@ -1,4 +1,5 @@
-<!-- The mining room: the arm camera, the deposits within the arm's reach, and the cargo hold -->
+<!-- The mining room: the arm camera, the deposits within the arm's reach, the fuel the hold's methane burns into,
+     and the cargo hold with a gauge for each resource and a button that dumps it -->
 <script setup lang="ts">
 import {computed} from 'vue'
 import AnalogDial from '@/components/controls/analog_dial.vue'
@@ -8,18 +9,28 @@ import MiningCamera from '@/components/displays/mining_camera.vue'
 import RoomHazards from '@/components/rooms/room_hazards.vue'
 import StationPanel from '@/components/rooms/station_panel.vue'
 import SystemPanel from '@/components/rooms/system_panel.vue'
-import {RESOURCE_BALANCE} from '@/game/balance'
-import {RESOURCE_NAMES, RESOURCES} from '@/game/catalog'
+import {RESOURCE_NAMES, RESOURCES, type ResourceKind} from '@/game/catalog'
 import type {Deposit, HeldAction, Mission} from '@/game/mission'
 
 const props = defineProps<{
   mission: Mission // the mission aboard
 }>()
 
+const BURN: HeldAction = {
+  kind: 'burn',
+}
+
 /** A deposit in reach and the job of pulling it free */
 interface Target {
   deposit: Deposit // the deposit
   action: HeldAction // holding the extract button
+}
+
+/** A resource in the hold and the job of dumping it */
+interface Stowage {
+  resource: ResourceKind // the resource
+  name: string // what it is called on screen
+  action: HeldAction // holding the dump button
 }
 
 /** The deposits within reach, each with the job of pulling it free */
@@ -30,6 +41,16 @@ const targets = computed(() => props.mission.depositsInReach.map((deposit): Targ
     depositId: deposit.id,
   },
 })))
+
+/** Every resource the hold carries, cheapest first, each with the job of dumping it */
+const stowages: readonly Stowage[] = RESOURCES.map((resource): Stowage => ({
+  resource: resource,
+  name: RESOURCE_NAMES[resource],
+  action: {
+    kind: 'dump',
+    resource: resource,
+  },
+}))
 
 /** Why the arm can't work at all right now, before any deposit is picked */
 const armBlocker = computed(() => {
@@ -72,10 +93,38 @@ const armBlocker = computed(() => {
         </li>
       </ul>
     </SystemPanel>
+    <SystemPanel
+      :mission="mission"
+      system="holdFuelGauge"
+      title="Fuel"
+      class="mining-fuel"
+      :dark="!mission.isPowered('holdFuelGauge')"
+      hand-controls
+    >
+      <div class="mining-fuel-layout">
+        <AnalogDial
+          :value="mission.isPowered('holdFuelGauge') ? mission.reactor.fuel : 0"
+          :min="0"
+          :max="mission.balance.fuelCapacity"
+          label="Fuel"
+          :danger-below="mission.balance.fuelWarning"
+        />
+        <div class="mining-burn">
+          <HoldButton
+            label="Burn methane"
+            :disabled="mission.blocker(BURN) !== null"
+            :lit="mission.isHolding(BURN)"
+            @hold-start="mission.hold(BURN)"
+            @hold-end="mission.release()"
+          />
+          <p v-if="mission.blocker(BURN) !== null" class="room-note">{{ mission.blocker(BURN) }}</p>
+        </div>
+      </div>
+    </SystemPanel>
     <StationPanel title="Cargo hold" class="mining-cargo">
       <div class="mining-cargo-layout">
         <AnalogDial
-          class="mining-dial"
+          class="mining-load"
           :value="mission.cargo.mass"
           :min="0"
           :max="mission.balance.cargoCapacity"
@@ -84,20 +133,27 @@ const armBlocker = computed(() => {
           :danger-above="mission.balance.cargoCapacity * (1 - mission.balance.cargoWarningShare)"
           :divisions="6"
         />
-        <table class="mining-manifest">
-          <thead>
-            <tr>
-              <th scope="col">Resource</th>
-              <th scope="col">Weight</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr v-for="resource in RESOURCES" :key="resource">
-              <th scope="row">{{ RESOURCE_NAMES[resource] }}</th>
-              <td>{{ mission.cargo.units[resource] * RESOURCE_BALANCE[resource].mass }}</td>
-            </tr>
-          </tbody>
-        </table>
+        <ul class="mining-stowages">
+          <li v-for="stowage in stowages" :key="stowage.resource" class="mining-stowage">
+            <AnalogDial
+              class="mining-stowage-dial"
+              :value="mission.cargo.massOf(stowage.resource)"
+              :min="0"
+              :max="mission.balance.cargoCapacity"
+              :label="stowage.name"
+              unit="t"
+              :divisions="6"
+            />
+            <HoldButton
+              :label="`Dump ${stowage.name.toLowerCase()}`"
+              :disabled="mission.blocker(stowage.action) !== null"
+              :lit="mission.isHolding(stowage.action)"
+              @hold-start="mission.hold(stowage.action)"
+              @hold-end="mission.release()"
+            />
+            <p v-if="mission.blocker(stowage.action) !== null" class="room-note">{{ mission.blocker(stowage.action) }}</p>
+          </li>
+        </ul>
       </div>
     </StationPanel>
   </div>
@@ -107,13 +163,18 @@ const armBlocker = computed(() => {
 .mining-room {
   grid-template-areas:
     'hazards hazards'
-    'arm cargo';
-  grid-template-columns: minmax(28rem, 52rem) minmax(14rem, 18rem);
+    'arm cargo'
+    'fuel cargo';
+  grid-template-columns: minmax(28rem, 52rem) minmax(22rem, 28rem);
   justify-content: center;
 }
 
 .mining-arm {
   grid-area: arm;
+}
+
+.mining-fuel {
+  grid-area: fuel;
 }
 
 .mining-cargo {
@@ -139,82 +200,97 @@ const armBlocker = computed(() => {
   width: 7.5rem;
 }
 
-.mining-dial {
-  width: 11rem;
-  justify-self: center;
+/* The fuel gauge beside the burn button */
+.mining-fuel-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 9rem) 7rem;
+  align-items: center;
+  justify-content: center;
+  gap: 2rem;
 }
 
-/* The manifest, typed on a card under the dial */
-.mining-manifest {
-  border-collapse: collapse;
-  background: var(--color-dial);
-  color: var(--color-ink);
-  font-family: var(--font-label);
-  font-size: 0.9375rem;
+/* The burn button, with why it is dead under it */
+.mining-burn {
+  display: grid;
+  gap: 0.25rem;
 }
 
-.mining-manifest th,
-.mining-manifest td {
-  padding: 0.25rem 0.5rem;
-  text-align: left;
-}
-
-.mining-manifest td {
-  text-align: right;
-  font-variant-numeric: tabular-nums;
-}
-
-.mining-manifest thead th {
-  border-bottom: 1px solid var(--color-ink);
-  font-weight: 400;
-}
-
-.mining-manifest thead th + th {
-  text-align: right;
-}
-
+/* The load over a gauge for each resource, each over the button that dumps it */
 .mining-cargo-layout {
   display: grid;
-  gap: 0.75rem;
+  justify-items: center;
+  gap: 1.25rem;
 }
 
-/* Narrow screens: camera, then the hold with its dial beside the manifest */
+.mining-load {
+  width: 9rem;
+}
+
+.mining-stowages {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 1rem 0.75rem;
+  width: 100%;
+}
+
+.mining-stowage {
+  display: grid;
+  justify-items: center;
+  align-content: start;
+  gap: 0.5rem;
+  --hold-button-size: 3rem;
+}
+
+.mining-stowage-dial {
+  width: 6.5rem;
+}
+
+.mining-stowage .room-note {
+  text-align: center;
+}
+
+/* Narrow screens: camera, fuel, then the hold, its gauges as many to a row as fit */
 @media (max-width: 64rem) {
   .mining-room {
     grid-template-areas:
       'hazards'
       'arm'
+      'fuel'
       'cargo';
     grid-template-columns: minmax(0, 1fr);
   }
 
-  .mining-cargo-layout {
-    grid-template-columns: minmax(0, 11rem) minmax(0, 1fr);
-    align-items: center;
-  }
-
-  .mining-dial {
-    width: 100%;
+  .mining-stowages {
+    grid-template-columns: repeat(auto-fit, minmax(6.5rem, 1fr));
   }
 }
 
-/* Phones: a smaller dial leaves the manifest its width */
+/* Phones: smaller gauges, three to a row */
 @media (max-width: 30rem) {
-  .mining-cargo-layout {
-    grid-template-columns: minmax(0, 7rem) minmax(0, 1fr);
-  }
-
-  .mining-manifest {
-    font-size: 0.875rem;
-  }
-
-  .mining-manifest th,
-  .mining-manifest td {
-    padding: 0.1875rem 0.375rem;
-  }
-
   .mining-target {
     width: 6rem;
+  }
+
+  .mining-fuel-layout {
+    grid-template-columns: minmax(0, 8rem) 6.5rem;
+    gap: 1rem;
+  }
+
+  .mining-load {
+    width: 8rem;
+  }
+
+  .mining-stowages {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 0.75rem 0.375rem;
+  }
+
+  .mining-stowage-dial {
+    width: 5.5rem;
+  }
+
+  .mining-stowage {
+    --hold-button-size: 2.75rem;
   }
 }
 </style>

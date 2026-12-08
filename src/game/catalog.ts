@@ -55,6 +55,7 @@ export type SystemId =
   | 'helm'
   | 'pilotPanel'
   | 'miningArm'
+  | 'holdFuelGauge'
   | 'damageBoard'
   | 'welder'
   | 'oxygenGenerator'
@@ -73,6 +74,7 @@ export const SYSTEMS: readonly SystemId[] = [
   'helm',
   'pilotPanel',
   'miningArm',
+  'holdFuelGauge',
   'damageBoard',
   'welder',
   'oxygenGenerator',
@@ -92,6 +94,7 @@ export const SYSTEM_ROOMS: Record<SystemId, RoomId> = {
   helm: 'pilot',
   pilotPanel: 'pilot',
   miningArm: 'mining',
+  holdFuelGauge: 'mining',
   damageBoard: 'damage',
   welder: 'damage',
   oxygenGenerator: 'maintenance',
@@ -111,6 +114,7 @@ export const SYSTEM_NAMES: Record<SystemId, string> = {
   helm: 'Helm',
   pilotPanel: 'Indicators',
   miningArm: 'Robotic arm',
+  holdFuelGauge: 'Hold fuel gauge',
   damageBoard: 'Damage board',
   welder: 'Welder',
   oxygenGenerator: 'Oxygen generator',
@@ -124,10 +128,10 @@ export const SYSTEM_NAMES: Record<SystemId, string> = {
 /** A hand tool kept on the damage control rack */
 export type ToolId = 'welder' | 'extinguisher' | 'pump'
 
-/** Every tool on the rack */
+/** Every tool on the rack, in its order from left to right */
 export const TOOLS: readonly ToolId[] = [
-  'welder',
   'extinguisher',
+  'welder',
   'pump',
 ]
 

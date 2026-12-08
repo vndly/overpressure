@@ -206,9 +206,10 @@ onBeforeUnmount(endHold)
   opacity: 0.55;
 }
 
+/* The lens is --hold-button-size across (the button's full width unless an ancestor sets it), its plate under it */
 .hold-button-press {
   display: block;
-  width: 100%;
+  width: var(--hold-button-size, 100%);
   padding: 0;
   border: 0;
   border-radius: 0.375rem;

@@ -5,7 +5,7 @@
  * to its full-crew value (MAX_CREW players, demanding); crews in between get a value in between.
  * Plain numbers are the same for every crew size. Units: seconds, metres, tonnes; gauges run 0–100.
  */
-import type {ResourceKind} from '@/game/catalog'
+import type {ResourceKind, ToolId} from '@/game/catalog'
 
 /** The crew size at which every scaled value reaches its full-crew end */
 export const MAX_CREW = 4
@@ -87,6 +87,7 @@ const BALANCE_TABLE = {
   pilotPanelDraw: 0.06, // energy per second, always
   damageBoardDraw: 0.04, // energy per second, always
   engineGaugeDraw: 0.01, // energy per second each of the engine room's four gauge panels draws, always
+  holdFuelGaugeDraw: 0.01, // energy per second the mining room's fuel gauge draws, always
   thrustDraw: 1.6, // energy per second at full thrust
   blowDraw: 1.2, // energy per second while the ballast tanks are blown; flooding them is free
   sonarPingEnergy: 5, // energy for one ping
@@ -154,6 +155,8 @@ const BALANCE_TABLE = {
   cargoCapacity: 60, // tonnes the hold carries
   cargoWarningShare: 0.1, // the last share of the hold's capacity that its gauges mark red
   extractTimeMultiplier: scaled(1, 1.5), // multiplies each resource's extraction time
+  dumpSecondsPerUnit: scaled(1, 2), // seconds of holding the dump button to let one unit of cargo out of the hold
+  priceFactor: scaled(1, MAX_CREW), // multiplies each resource's price: the crew's size, so each player adds a solo crew's price
 
   // ==== Breakers ====
   wiresPerBreaker: scaled(5, 8), // wires to match to reset a breaker: the crew size plus four (rounded)
@@ -164,7 +167,7 @@ export type Balance = {readonly [Key in keyof typeof BALANCE_TABLE]: number}
 
 /** What one resource is worth, weighs and takes to extract */
 export interface ResourceBalance {
-  value: number // money it sells for at the destination
+  value: number // money it sells for at the destination with a solo crew, before the crew's price factor
   mass: number // tonnes it adds to the hold
   extractSeconds: number // seconds the arm needs to pull it free, before the crew multiplier
 }
@@ -191,6 +194,17 @@ export const RESOURCE_BALANCE: Record<ResourceKind, ResourceBalance> = {
     mass: 12,
     extractSeconds: 9,
   },
+}
+
+/**
+ * How much longer each room takes to cross with a tool in hand: the welder and the extinguisher are heavy to carry.
+ * A full crew's welder trip from the far end, two largest breaches sealed and pumped dry, still beats a steam burst
+ * left unvented (the repairs tests): it fails from about 1.2.
+ */
+export const TOOL_WALK_FACTORS: Record<ToolId, number> = {
+  extinguisher: 1.15,
+  welder: 1.15,
+  pump: 1,
 }
 
 /**

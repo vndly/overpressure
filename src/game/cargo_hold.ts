@@ -14,6 +14,15 @@ export class CargoHold {
     cobalt: 0,
     gold: 0,
   } // units of each resource aboard
+  readonly priceFactor: number // multiplies every resource's price, which grows with the crew's size
+
+  /**
+   * Makes an empty hold.
+   * @param priceFactor Multiplies every resource's price at the destination.
+   */
+  constructor(priceFactor: number) {
+    this.priceFactor = priceFactor
+  }
 
   /** Tonnes of cargo aboard */
   get mass(): number {
@@ -32,7 +41,15 @@ export class CargoHold {
 
   /** What the cargo sells for at the destination */
   get value(): number {
-    return RESOURCES.reduce((sum, resource) => sum + this.units[resource] * RESOURCE_BALANCE[resource].value, 0)
+    return RESOURCES.reduce((sum, resource) => sum + this.worthOf(resource), 0)
+  }
+
+  /**
+   * What the units of one resource aboard sell for at the destination.
+   * @param resource The resource.
+   */
+  worthOf(resource: ResourceKind): number {
+    return this.units[resource] * RESOURCE_BALANCE[resource].value * this.priceFactor
   }
 
   /**

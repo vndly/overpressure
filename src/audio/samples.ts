@@ -1,7 +1,7 @@
 /**
- * Ready-made stretches of sound for the loops that a plain tone or noise can't make: an electric arc's crackle,
- * rising bubbles and stone crunching under a grinding head. Each one loops without a seam: whatever runs past its end
- * goes on at its start.
+ * Ready-made stretches of sound for the loops that a plain tone or noise can't make: an electric arc's crackle and
+ * stone crunching under a grinding head. Each one loops without a seam: whatever runs past its end goes on at its
+ * start.
  */
 
 /** Gives a random number from 0 to 1 */
@@ -62,36 +62,6 @@ export function crackle(length: number, sampleRate: number, random: RandomSource
     addWrapped(samples, start, sign * amplitude)
     for (let j = 1; j < decay * 5; j++) {
       addWrapped(samples, start + j, amplitude * Math.exp(-j / decay) * (random() * 2 - 1))
-    }
-  }
-  return clip(samples)
-}
-
-/**
- * Gas bubbling up through water, as the oxygen generator makes: little bubbles at random, each a short whistle that
- * rises in pitch as it breaks free, the small ones higher and quicker.
- * @param length How many samples.
- * @param sampleRate Samples per second.
- * @param random Random numbers from 0 to 1.
- */
-export function bubbles(length: number, sampleRate: number, random: RandomSource = Math.random): Float32Array {
-  const samples = new Float32Array(length)
-  const seconds = length / sampleRate
-  let rate = 22 // bubbles per second, wandering
-  for (let time = randomGap(rate, random); time < seconds; time += randomGap(rate, random)) {
-    rate = Math.max(8, Math.min(45, rate + (random() - 0.5) * 10))
-    const pitch = 280 * 2 ** (random() * 2.3) // a small bubble sings higher
-    const duration = Math.min(0.06, 9 / pitch + 0.01 * random())
-    const rise = 0.3 + 0.9 * random() // how far its pitch climbs, as a part of where it starts
-    const amplitude = 0.12 + 0.4 * random()
-    const start = Math.floor(time * sampleRate)
-    const steps = Math.floor(duration * sampleRate)
-    let phase = 0
-    for (let j = 0; j < steps; j++) {
-      const age = j / sampleRate
-      phase += (2 * Math.PI * pitch * (1 + rise * age / duration)) / sampleRate
-      const envelope = (1 - Math.exp(-age / 0.0008)) * Math.exp(-age / (duration / 3))
-      addWrapped(samples, start + j, amplitude * envelope * Math.sin(phase))
     }
   }
   return clip(samples)

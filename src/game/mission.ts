@@ -1,10 +1,11 @@
 /**
  * One mission from start to finish: every system aboard, the seabed, and the rules that tie them together.
  */
-import {resolveBalance, RESOURCE_BALANCE, type Balance} from '@/game/balance'
+import {resolveBalance, RESOURCE_BALANCE, TOOL_WALK_FACTORS, type Balance} from '@/game/balance'
 import {BreakerBox} from '@/game/breaker_box'
 import {CargoHold} from '@/game/cargo_hold'
-import {ROOM_IN_SENTENCE,
+import {RESOURCE_NAMES,
+  ROOM_IN_SENTENCE,
   ROOMS_BOW_TO_STERN,
   SYSTEM_NAMES,
   SYSTEM_ROOMS,
@@ -38,6 +39,8 @@ export type HeldAction =
     fireId: number}
   | {kind: 'extract',
     depositId: number}
+  | {kind: 'dump',
+    resource: ResourceKind}
 
 /** Why a mission was lost */
 export type LossCause = 'oxygen' | 'hull' | 'flooded' | 'stranded'
@@ -67,6 +70,8 @@ export type MissionEvent =
   | {kind: 'extracted',
     resource: ResourceKind}
   | {kind: 'burnt'}
+  | {kind: 'dumped',
+    resource: ResourceKind} // one unit of cargo let out of the hold into the sea
   | {kind: 'pumped'}
   | {kind: 'vented',
     turn: number, // the part of the vent valve's turn that let steam out, in radians
@@ -168,12 +173,14 @@ export class Mission {
   hull: Hull // strength, leaks and flooding
   fireWatch: FireWatch // fires aboard
   sonar: Sonar // pings and returns
-  cargo = new CargoHold() // what has been mined
+  cargo: CargoHold // what has been mined
   deposits: Deposit[] // every deposit on the seabed
   mines: Mine[] // every mine in the water
   holding: HeldAction | null = null // what the player is holding down, if anything
   extractSeconds = 0 // work done on the deposit the arm is on
   extractDepositId: number | null = null // the deposit the arm is on
+  dumpSeconds = 0 // time spent letting the current unit of cargo out of the hold
+  dumpResource: ResourceKind | null = null // the resource being let out of the hold
   pumpSeconds = 0 // how long the pump has run since it was last pressed
   track: Point[] = [] // where the chart table's plotter has marked the boat, oldest first
   private lastTrackMarkAt = -Infinity // mission time of the last track mark
@@ -192,6 +199,7 @@ export class Mission {
     this.balance = resolveBalance(options.crewSize)
     this.map = new MissionMap(options.layout)
     this.random = new Random(options.seed)
+    this.cargo = new CargoHold(this.balance.priceFactor)
     this.crew = new CrewMember('control')
     this.grid = new PowerGrid(this.balance)
     this.reactor = new Reactor(this.balance)
@@ -263,6 +271,12 @@ export class Mission {
     return this.balance.toolSlots
   }
 
+  /** Time to walk from one room to the next, longer with a heavy tool in hand */
+  get walkSecondsPerRoom(): number {
+    const factor = Math.max(1, ...this.crew.tools.map((tool) => TOOL_WALK_FACTORS[tool]))
+    return this.balance.walkSecondsPerRoom * factor
+  }
+
   /** How many wires a breaker's reset puzzle has */
   get wiresPerBreaker(): number {
     return Math.round(this.balance.wiresPerBreaker)
@@ -332,7 +346,7 @@ export class Mission {
       list.push(this.emergency('battery', 'warning', 'engine', 'Battery low'))
     }
     if (this.reactor.fuel < this.balance.fuelWarning) {
-      list.push(this.emergency('fuel', 'warning', 'engine', 'Fuel low'))
+      list.push(this.emergency('fuel', 'warning', 'mining', 'Fuel low'))
     }
     if (this.hydraulics.pressure < this.balance.hydraulicsSlowBelow) {
       list.push(this.emergency('hydraulics', 'warning', 'maintenance', 'Hydraulic pressure low'))
@@ -390,7 +404,12 @@ export class Mission {
         if (this.cargo.units.methane <= 0) {
           return 'No methane in the hold'
         }
-        return this.roomBlocker('engine') ?? (this.reactor.fuel >= this.balance.fuelCapacity ? 'The tanks are full' : null)
+        return this.roomBlocker('mining') ?? (this.reactor.fuel >= this.balance.fuelCapacity ? 'The tanks are full' : null)
+      case 'dump':
+        if (this.cargo.units[action.resource] <= 0) {
+          return `No ${RESOURCE_NAMES[action.resource].toLowerCase()} in the hold`
+        }
+        return this.roomBlocker('mining')
       case 'weld': {
         const leak = this.hull.leaks.find((candidate) => candidate.id === action.leakId)
         if (leak === undefined) {
@@ -440,6 +459,8 @@ export class Mission {
         return held.kind === 'extinguish' && held.fireId === action.fireId
       case 'extract':
         return held.kind === 'extract' && held.depositId === action.depositId
+      case 'dump':
+        return held.kind === 'dump' && held.resource === action.resource
       default:
         return true
     }
@@ -620,7 +641,7 @@ export class Mission {
     } else {
       this.footfalls = 0
     }
-    this.crew.step(seconds, this.balance.walkSecondsPerRoom)
+    this.crew.step(seconds, this.walkSecondsPerRoom)
     if (this.crew.walking) {
       this.holding = null
     } else if (wasWalking) {
@@ -740,6 +761,10 @@ export class Mission {
         this.balance.pilotPanelDraw,
       ],
       [
+        'holdFuelGauge',
+        this.balance.holdFuelGaugeDraw,
+      ],
+      [
         'damageBoard',
         this.balance.damageBoardDraw,
       ],
@@ -777,6 +802,7 @@ export class Mission {
       case 'extract':
         return this.balance.armDraw
       case 'burn':
+      case 'dump':
       case 'extinguish':
       case 'pump':
         return 0
@@ -798,6 +824,7 @@ export class Mission {
       case 'extract':
         return 'miningArm'
       case 'burn':
+      case 'dump':
       case 'extinguish':
       case 'pump':
         return null
@@ -827,6 +854,9 @@ export class Mission {
             kind: 'burnt',
           })
         }
+        return
+      case 'dump':
+        this.dump(action.resource, seconds)
         return
       case 'weld':
         if (this.hull.weld(action.leakId, seconds)) {
@@ -919,6 +949,29 @@ export class Mission {
     this.events.push({
       kind: 'extracted',
       resource: deposit.resource,
+    })
+  }
+
+  /**
+   * Lets cargo out of the hold for one step, one unit each time the dump's time per unit has passed. Work on a unit
+   * carries over between presses of the same resource's button.
+   * @param resource The resource let out, already checked to be aboard.
+   * @param seconds The length of the step.
+   */
+  private dump(resource: ResourceKind, seconds: number): void {
+    if (this.dumpResource !== resource) {
+      this.dumpResource = resource
+      this.dumpSeconds = 0
+    }
+    this.dumpSeconds += seconds
+    if (this.dumpSeconds < this.balance.dumpSecondsPerUnit) {
+      return
+    }
+    this.dumpSeconds = 0
+    this.cargo.remove(resource)
+    this.events.push({
+      kind: 'dumped',
+      resource: resource,
     })
   }
 

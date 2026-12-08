@@ -4,7 +4,7 @@ import {CargoHold} from '@/game/cargo_hold'
 
 describe('CargoHold', () => {
   it('should add up the mass and value of what is aboard', () => {
-    const cargo = new CargoHold()
+    const cargo = new CargoHold(1)
 
     cargo.add('gold')
     cargo.add('methane')
@@ -13,8 +13,20 @@ describe('CargoHold', () => {
     expect(cargo.value).toBe(RESOURCE_BALANCE.gold.value + RESOURCE_BALANCE.methane.value)
   })
 
+  it('should sell each resource for its price times the price factor', () => {
+    const cargo = new CargoHold(3)
+
+    cargo.add('gold')
+    cargo.add('gold')
+    cargo.add('cobalt')
+
+    expect(cargo.worthOf('gold')).toBe(2 * RESOURCE_BALANCE.gold.value * 3)
+    expect(cargo.worthOf('methane')).toBe(0)
+    expect(cargo.value).toBe((2 * RESOURCE_BALANCE.gold.value + RESOURCE_BALANCE.cobalt.value) * 3)
+  })
+
   it('should give the weight of each resource aboard', () => {
-    const cargo = new CargoHold()
+    const cargo = new CargoHold(1)
 
     cargo.add('gold')
     cargo.add('gold')
@@ -31,7 +43,7 @@ describe('CargoHold', () => {
 
   describe('fits', () => {
     it('should refuse a unit that would go over the capacity', () => {
-      const cargo = new CargoHold()
+      const cargo = new CargoHold(1)
       cargo.add('gold')
 
       expect(cargo.fits('gold', RESOURCE_BALANCE.gold.mass * 2)).toBe(true)
@@ -41,7 +53,7 @@ describe('CargoHold', () => {
 
   describe('remove', () => {
     it('should take a unit out only when there is one', () => {
-      const cargo = new CargoHold()
+      const cargo = new CargoHold(1)
       cargo.add('methane')
 
       expect(cargo.remove('methane')).toBe(true)
