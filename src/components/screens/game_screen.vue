@@ -428,6 +428,8 @@ onBeforeUnmount(() => {
   grid-template-rows: auto minmax(0, 1fr);
   height: 100%;
   height: 100dvh;
+  /* A shaking room moves past the screen's edges; clip it so the page never grows scroll bars */
+  overflow: hidden;
   -webkit-touch-callout: none;
   -webkit-user-select: none;
   user-select: none;

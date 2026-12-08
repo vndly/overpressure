@@ -121,6 +121,12 @@ Each entry: the rule, then one line on what broke and one on what now guards it,
 - **Guard:** `.station-panel-cover` in `src/components/rooms/station_panel.vue` is positioned with no z-index; no automated test (checked in the browser with the game paused).
 - **Seen:** 2026-12-06
 
+#### Clip anything that moves past the screen's edges, or the page grows scroll bars while it moves
+
+- **Bug:** the room's shake moved it up to 6 px past the window's edges, so the page showed scroll bars on every hit and on each depth shudder; found by the user once the shudder made it frequent.
+- **Guard:** `overflow: hidden` on `.game-screen` in `src/components/screens/game_screen.vue`; no automated test, since happy-dom does no layout (checked in the browser: the page overflowed 6 px across and 17 px down while shuddering before the fix, and not at all after).
+- **Seen:** 2026-12-08
+
 #### Let grid children shrink below their content, or one wide item pushes the screen sideways
 
 - **Bug:** a fire card was 1 px too wide on a 360 px phone, so the room scrolled sideways.
