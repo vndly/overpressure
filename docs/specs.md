@@ -32,7 +32,7 @@
 
 ## Oxygen and hydraulics
 
-- The oxygen runs out as the crew breathes, faster while fires burn. Holding the oxygen generator's button refills it, using more energy the emptier the supply.
+- The oxygen runs out as the crew breathes, a full crew's three times as fast as one player's, and faster while fires burn (a full crew's fires twice as fast). Holding the oxygen generator's button refills it, using more energy the emptier the supply.
 - Hydraulic pressure lets the helm's levers move the thrust and the ballast tanks. Moving them uses pressure, and the system also leaks on its own, a full crew's five times as fast as one player's. In the gauge's red zone the thrust and the tanks move slowly; at 0 they stop. Holding the hydraulic pump's button refills it.
 
 ## Hull damage
