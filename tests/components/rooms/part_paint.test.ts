@@ -10,6 +10,7 @@ import PingButton from '@/components/controls/ping_button.vue'
 import ValveWheel from '@/components/controls/valve_wheel.vue'
 import WirePuzzle from '@/components/controls/wire_puzzle.vue'
 import RoomStrip from '@/components/hud/room_strip.vue'
+import {inTurn, paintTextureTile} from '@/components/rooms/panel_paint'
 import {holdPartWear, useScreenWear, vWorn} from '@/components/rooms/part_paint'
 import ToolCabinet from '@/components/rooms/tool_cabinet.vue'
 import {KESTREL_TRENCH} from '@/game/kestrel_trench_layout'
@@ -206,6 +207,42 @@ describe('part_paint', () => {
       expect(wider.pieces).not.toEqual(first.pieces)
     })
 
+    it('should let the panels and walls paint first, so a room\'s panels never wait behind the parts on them', async () => {
+      enableDrawing()
+      // The wrinkle tile is painted already, as it is once the home screen has shown
+      await paintTextureTile()
+      const order: string[] = []
+      let unblock: () => void = () => undefined
+      const blocked = new Promise<void>((resolve) => {
+        unblock = resolve
+      })
+      // A painting under way holds the line while the part and then a panel ask for their turns
+      const running = inTurn(async () => {
+        await blocked
+      })
+      const part = holdPartWear('Part asking first', 60, 20, () => {
+        order.push('part')
+        return Promise.resolve(document.createElement('canvas'))
+      })
+      await flushPromises()
+      const panel = inTurn(() => {
+        order.push('panel')
+        return Promise.resolve()
+      })
+
+      unblock()
+      await Promise.all([
+        running,
+        part,
+        panel,
+      ])
+
+      expect(order).toEqual([
+        'panel',
+        'part',
+      ])
+    })
+
     it('should give no picture where the part can\'t be drawn', async () => {
       enableDrawing()
 
@@ -382,6 +419,113 @@ describe('part_paint', () => {
       wrapper.unmount()
     })
 
+    it('should leave out of a box only what wears its own way, never a drawing laid over it such as the crew figure', async () => {
+      enableDrawing()
+      const calls: string[] = []
+      const context: object = new Proxy(drawingContext(), {
+        get: (target, property, receiver) => {
+          calls.push(String(property))
+          return Reflect.get(target, property, receiver) as unknown
+        },
+      })
+      vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(context as CanvasRenderingContext2D)
+      const wrapper = mount({
+        render: () => withDirectives(h('header', {
+          style: {
+            backgroundColor: 'rgba(66, 71, 75, 1)',
+          },
+        }, [
+          h('svg', {
+            class: 'figure',
+          }),
+          h('span', {
+            'data-worn': '',
+          }),
+        ]), [
+          [
+            vWorn,
+            'strip with a figure',
+          ],
+        ]),
+      }, {
+        attachTo: document.body,
+      })
+
+      await letPaint()
+
+      // The box's own shape, then one hole: the worn span's, not the figure's
+      expect(calls.filter((call) => call === 'roundRect').length).toBe(2)
+      wrapper.unmount()
+    })
+
+    it('should keep no picture under a box\'s old name when the box changed before its turn to paint came', async () => {
+      const {
+        made,
+      } = enableDrawing()
+      // Frames run only when the test says, and pictures are made only when it lets them
+      let frames: FrameRequestCallback[] = []
+      vi.stubGlobal('requestAnimationFrame', (callback: FrameRequestCallback) => {
+        frames.push(callback)
+        return frames.length
+      })
+      vi.stubGlobal('cancelAnimationFrame', () => undefined)
+      const held: (() => void)[] = []
+      vi.spyOn(HTMLCanvasElement.prototype, 'toBlob').mockImplementation((callback: BlobCallback) => {
+        held.push(() => {
+          callback(new Blob(['png']))
+        })
+      })
+      /**
+       * Runs the frames asked for so far, then what they set going.
+       */
+      const nextFrame = async (): Promise<void> => {
+        const due = frames
+        frames = []
+        for (const callback of due) {
+          callback(performance.now())
+        }
+        await flushPromises()
+      }
+      /**
+       * Lets every painting finish, frame by frame.
+       */
+      const finish = async (): Promise<void> => {
+        for (let step = 0; step < 200 && (held.length > 0 || frames.length > 0); step++) {
+          for (const release of held.splice(0)) {
+            release()
+          }
+          await nextFrame()
+        }
+      }
+      const blocker = mountPlate('rgba(22, 23, 22, 1)', 'Plate painting first')
+      for (let step = 0; step < 20 && held.length === 0; step++) {
+        await nextFrame()
+      }
+      const plate = mountPlate('rgba(66, 71, 75, 1)', 'room-engine-away')
+      await nextFrame()
+      await nextFrame()
+
+      // The crew arrives while the plate waits its turn; its turn comes before its repaint's frame
+      await plate.setProps({
+        name: 'room-engine-here',
+      })
+      for (const release of held.splice(0)) {
+        release()
+      }
+      await flushPromises()
+      await finish()
+      const before = made.length
+      await plate.setProps({
+        name: 'room-engine-away',
+      })
+      await finish()
+
+      expect(made.length).toBeGreaterThan(before)
+      blocker.unmount()
+      plate.unmount()
+      vi.unstubAllGlobals()
+    })
+
     it('should leave a box with no background as it is', async () => {
       enableDrawing()
       const wrapper = mountPlate('', 'Bare plate')
@@ -439,6 +583,76 @@ describe('part_paint', () => {
       drawWear(ctx, 200, 80)
       expect(drawImage).not.toHaveBeenCalled()
       wrapper.unmount()
+    })
+
+    it('should draw no wear on a resized screen until its new wear is painted, not the old size\'s out of place', async () => {
+      enableDrawing()
+      let width = 140
+      vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockImplementation(() => width)
+      vi.spyOn(HTMLElement.prototype, 'clientHeight', 'get').mockReturnValue(90)
+      vi.spyOn(HTMLImageElement.prototype, 'complete', 'get').mockReturnValue(true)
+      vi.spyOn(HTMLImageElement.prototype, 'naturalWidth', 'get').mockReturnValue(140)
+      const resized: ResizeObserverCallback[] = []
+      vi.stubGlobal('ResizeObserver', class {
+        /**
+         * Keeps the callback, to call it as the screen is resized.
+         * @param callback Called on every resize.
+         */
+        constructor(callback: ResizeObserverCallback) {
+          resized.push(callback)
+        }
+
+        /** Watches nothing: the test calls the callback itself */
+        observe(): void {}
+
+        /** Stops nothing */
+        disconnect(): void {}
+      })
+      let drawWear: ReturnType<typeof useScreenWear> = () => undefined
+      const wrapper = mount({
+        setup: () => {
+          const screen = ref<HTMLCanvasElement | null>(null)
+          drawWear = useScreenWear(screen, 'arm camera resized')
+          return () => h('canvas', {
+            ref: screen,
+          })
+        },
+      })
+      await letPaint()
+      // The new size's pictures are held back, so the painting stays under way
+      const held: (() => void)[] = []
+      vi.spyOn(HTMLCanvasElement.prototype, 'toBlob').mockImplementation((callback: BlobCallback) => {
+        held.push(() => {
+          callback(new Blob(['png']))
+        })
+      })
+      width = 220
+      for (const callback of resized) {
+        callback([], {} as ResizeObserver)
+      }
+      await new Promise((resolve) => {
+        setTimeout(resolve, 250)
+      })
+      await letPaint()
+      const drawImage = vi.fn()
+      const ctx = {
+        save: vi.fn(),
+        restore: vi.fn(),
+        drawImage: drawImage,
+      } as unknown as CanvasRenderingContext2D
+
+      expect(held.length).toBeGreaterThan(0)
+      drawWear(ctx, 220, 90)
+      expect(drawImage).not.toHaveBeenCalled()
+
+      while (held.length > 0) {
+        held.shift()?.()
+        await letPaint()
+      }
+      drawWear(ctx, 220, 90)
+      expect(drawImage).toHaveBeenCalled()
+      wrapper.unmount()
+      vi.unstubAllGlobals()
     })
   })
 })

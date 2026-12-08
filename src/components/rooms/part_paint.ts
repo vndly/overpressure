@@ -8,7 +8,7 @@
  */
 import {onBeforeUnmount, onMounted, ref, watch, type Directive, type Ref} from 'vue'
 import {colorChannels, colorWithAlpha, tokenColor} from '@/components/displays/canvas_support'
-import {blankCanvas, breathe, drawStreak, inTurn, paintTextureTile, piecesOf, pixelRatio, traceChip, traceScratch} from '@/components/rooms/panel_paint'
+import {blankCanvas, breathe, drawStreak, inLesserTurn, paintTextureTile, piecesOf, pixelRatio, traceChip, traceScratch} from '@/components/rooms/panel_paint'
 import {seedOf} from '@/components/rooms/panel_wear'
 import {MATERIALS, partWearSteps, PART_FINISH, TOKEN_MATERIALS, type Channels, type Material, type MaterialReading, type PartChip, type PartColors, type PartWear} from '@/components/rooms/part_wear'
 import {PictureShelf, type Piece, type WearHold} from '@/components/rooms/picture_shelf'
@@ -151,7 +151,8 @@ export async function holdPartWear(
   ].join('|')
   // Fetched before the turn: the tile is painted in a turn of its own, which would wait behind this one
   const tile = PART_FINISH.relief > 0 ? await paintTextureTile() : null
-  return await partPictures.hold(key, (stillWanted) => inTurn(async () => {
+  // After the panels and walls: a room's panels never wait behind the many parts on them
+  return await partPictures.hold(key, (stillWanted) => inLesserTurn(async () => {
     if (!stillWanted()) {
       return null
     }
@@ -447,7 +448,7 @@ async function drawingOnCanvas(svg: SVGSVGElement, frame: DrawingFrame, ratio: n
 
 /**
  * Draws a box as the page shows it, onto a canvas: its background in its rounded corners, its border, and nothing
- * where something on it wears its own way (a drawing, a screen, another worn box); null while it isn't laid out or
+ * where something on it wears its own way (a worn drawing, a screen, another worn box); null while it isn't laid out or
  * has no background.
  * @param element The box.
  * @param ratio Device pixels per CSS pixel.
@@ -484,7 +485,7 @@ function boxOnCanvas(element: HTMLElement, ratio: number, material: Material | u
   const box = element.getBoundingClientRect()
   const magnified = box.width / width || 1
   ctx.globalCompositeOperation = 'destination-out'
-  for (const inner of element.querySelectorAll('svg, canvas, [data-worn]')) {
+  for (const inner of element.querySelectorAll('canvas, [data-worn]')) {
     const area = inner.getBoundingClientRect()
     if (area.width > 0 && area.height > 0) {
       ctx.beginPath()
@@ -671,8 +672,20 @@ export function useDrawingWear(drawing: Readonly<Ref<SVGSVGElement | null>>, nam
     const movers = moving.map((part) => svg.querySelector(part.part))
     const width = frame.width * frame.scale
     const height = frame.height * frame.scale
-    const fixed = holdPartWear(`${name()}-fixed`, width, height, (ratio) => drawingOnCanvas(svg, frame, ratio, (element) => isLeftOut(element) || movers.includes(element) ? 'drop' : 'keep'), parts.reading, current)
-    const moved = movers.map((mover, index) => mover === null ? null : holdPartWear(`${name()}-moving-${index}`, width, height, (ratio) => drawingOnCanvas(svg, frame, ratio, (element) => {
+    const named = name()
+    /**
+     * Draws the drawing for its wear, unless its look or size has changed since the wear was asked for: its picture
+     * would be kept under the old name and size. Its repaint is on its way.
+     * @param ratio Device pixels per CSS pixel.
+     * @param keep Which elements to draw, and how.
+     */
+    const read = (ratio: number, keep: Parameters<typeof drawingOnCanvas>[3]): Promise<HTMLCanvasElement | null> => {
+      const now = frameOf(svg)
+      const unchanged = name() === named && now !== null && now.width * now.scale === width && now.height * now.scale === height
+      return unchanged ? drawingOnCanvas(svg, frame, ratio, keep) : Promise.resolve(null)
+    }
+    const fixed = holdPartWear(`${named}-fixed`, width, height, (ratio) => read(ratio, (element) => isLeftOut(element) || movers.includes(element) ? 'drop' : 'keep'), parts.reading, current)
+    const moved = movers.map((mover, index) => mover === null ? null : holdPartWear(`${named}-moving-${index}`, width, height, (ratio) => read(ratio, (element) => {
       if (isLeftOut(element)) {
         return 'drop'
       }
@@ -711,6 +724,8 @@ export function useDrawingWear(drawing: Readonly<Ref<SVGSVGElement | null>>, nam
   onMounted(() => {
     worn.repaint()
     if (drawing.value !== null) {
+      // Marked as wearing its own way, so a worn box it sits on leaves it out
+      drawing.value.dataset.worn = ''
       worn.observe(drawing.value)
     }
   })
@@ -753,7 +768,10 @@ export const vWorn: Directive<HTMLElement, string | undefined> = {
         if (width < SMALLEST_WORN || height < SMALLEST_WORN) {
           return null
         }
-        return await holdPartWear(kept.name, width, height, (ratio) => Promise.resolve(boxOnCanvas(element, ratio, material)), material === undefined ? {} : {
+        const named = kept.name
+        // A box changed since its wear was asked for is not drawn: its picture would be kept under the old name and size
+        const unchanged = (): boolean => kept.name === named && element.offsetWidth === width && element.offsetHeight === height
+        return await holdPartWear(named, width, height, (ratio) => Promise.resolve(unchanged() ? boxOnCanvas(element, ratio, material) : null), material === undefined ? {} : {
           forced: material,
         }, current)
       }, (hold) => {
@@ -801,11 +819,18 @@ export function useScreenWear(screen: Readonly<Ref<HTMLCanvasElement | null>>, n
     }
     const width = canvas.clientWidth
     const height = canvas.clientHeight
-    size = `${width}x${height}`
-    return await holdPartWear(name, width, height, (ratio) => Promise.resolve(glassOnCanvas(canvas, ratio, round)), {
+    // A screen resized since its wear was asked for is not drawn: its picture would be kept under the old size
+    const unchanged = (): boolean => canvas.clientWidth === width && canvas.clientHeight === height
+    const hold = await holdPartWear(name, width, height, (ratio) => Promise.resolve(unchanged() ? glassOnCanvas(canvas, ratio, round) : null), {
       forced: 'glass',
     }, current)
+    return {
+      ...hold,
+      size: `${width}x${height}`,
+    }
   }, (hold) => {
+    // The size the wear was painted for, so it is drawn only there, never out of place while a new size is painted
+    size = hold?.size ?? ''
     pictures = (hold?.pieces ?? []).map((piece) => {
       const image = new Image()
       image.src = piece.url

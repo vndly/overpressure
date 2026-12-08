@@ -171,11 +171,23 @@ Each entry: the rule, then one line on what broke and one on what now guards it,
 - **Guard:** `src/components/rooms/panel_paint.ts` waits for the next frame whenever painting has used 8 ms of it, works out only the stretches near an edge or a control, the soft wear once per CSS pixel, and paints and pictures each piece of at most 192 CSS pixels on its own canvas; the bulkhead paints through the same pieces (`src/components/rooms/bulkhead_paint.ts`). Tests in `tests/components/rooms/panel_paint.test.ts`, `tests/components/rooms/panel_wear.test.ts` and `tests/components/rooms/bulkhead_paint.test.ts`; checked in the browser at 2×: no painting step over 12 ms, and a 1920×1002 wall painted in about 2 s with no frame over 17 ms.
 - **Seen:** 2026-12-07
 
-#### Let background canvas work give way: skip work a newer request overtakes, and give up work nothing wants any more
+#### Let background canvas work give way: skip work a newer request overtakes, give up work nothing wants any more, and put the many small paintings behind the few that matter
 
-- **Bug:** a window drag queued a full painting of the panels for every size it passed through, so the right one came seconds late. Then the bulkhead's wall held the panels' painting line for its whole 2 s, so a room's panels waited behind it on arrival, and a wall the crew had turned away from still painted in full. All caught by review.
-- **Guard:** a resized panel or wall repaints once its size has held for 200 ms (`src/components/rooms/station_panel.vue`, `src/components/rooms/bulkhead.vue`); the wall paints each piece in a turn of its own, a frame apart, so panels go between its pieces, and gives up when no hold on it still wants it (`piecesInTurns` in `src/components/rooms/panel_paint.ts`, the wants in `src/components/rooms/picture_shelf.ts`). Tests in `tests/components/rooms/station_panel.test.ts`, `tests/components/rooms/bulkhead.test.ts` and `tests/components/rooms/bulkhead_paint.test.ts`.
-- **Seen:** 2026-12-07
+- **Bug:** a window drag queued a full painting of the panels for every size it passed through, so the right one came seconds late. Then the bulkhead's wall held the panels' painting line for its whole 2 s, so a room's panels waited behind it on arrival, and a wall the crew had turned away from still painted in full. Again when every part (dial, wheel, plate) got its own wear: parts mount before their panel, so on a room's first visit all of them queued ahead of the panels. All caught by review.
+- **Guard:** a resized panel or wall repaints once its size has held for 200 ms (`src/components/rooms/station_panel.vue`, `src/components/rooms/bulkhead.vue`); the wall paints each piece in a turn of its own, a frame apart, so panels go between its pieces, and gives up when no hold on it still wants it (`piecesInTurns` in `src/components/rooms/panel_paint.ts`, the wants in `src/components/rooms/picture_shelf.ts`); parts paint in lesser turns that join the line only once it stands empty (`inLesserTurn` in `src/components/rooms/panel_paint.ts`). Tests in `tests/components/rooms/station_panel.test.ts`, `tests/components/rooms/bulkhead.test.ts`, `tests/components/rooms/bulkhead_paint.test.ts` and `tests/components/rooms/part_paint.test.ts`, "should let the panels and walls paint first, …".
+- **Seen:** 2026-12-07, 2026-12-08
+
+#### Tie a painted picture to what it was painted from: check that still holds when the painting reads it, and record it when the picture is done, not when it is asked for
+
+- **Bug:** a part's wear was kept under the name and size it had when asked for, but drawn from the part as it stood when its turn came, so a tool cabinet door opened meanwhile could leave its open shape kept under "shut". A resized screen took its new size as soon as its repaint began, so every frame until the new wear was done drew the old size's smudges out of place. Both caught by review.
+- **Guard:** each part's painting gives up when its name or size has changed since it was asked for, and a screen draws its wear only at the size it was painted for (`src/components/rooms/part_paint.ts`); `tests/components/rooms/part_paint.test.ts`, "should keep no picture under a box's old name …" and "should draw no wear on a resized screen until its new wear is painted, …".
+- **Seen:** 2026-12-08
+
+#### Leave out of a painted background only what paints itself, never a drawing that moves over it
+
+- **Bug:** the room strip's wear cut a hole for every drawing on it, the walking crew figure's included, so a bare patch stayed where the figure first stood; caught by review.
+- **Guard:** a worn box leaves out only what wears its own way (`[data-worn]` and screens, in `src/components/rooms/part_paint.ts`); `tests/components/rooms/part_paint.test.ts`, "should leave out of a box only what wears its own way, …".
+- **Seen:** 2026-12-08
 
 #### A cache that frees the least recently used counts letting go as use
 

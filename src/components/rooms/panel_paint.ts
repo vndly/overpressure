@@ -65,6 +65,8 @@ const textureTiles = new Map<number, Promise<HTMLCanvasElement | null>>() // the
 const texturePictures = new Map<number, Promise<string | null>>() // the wrinkle tile as a picture, by pixel density
 let paintings = 0 // paintings under way or waiting their turn
 let line: Promise<unknown> = Promise.resolve() // the paintings, one after another
+let lesserLine: Promise<unknown> = Promise.resolve() // the lesser paintings, one after another, each joining the line once it stands empty
+let emptyLineWaits: (() => void)[] = [] // lesser paintings waiting for the line to stand empty
 let sliceStart = 0 // when the painting's share of the current frame began
 
 /**
@@ -78,8 +80,33 @@ export function inTurn<T>(work: () => Promise<T>): Promise<T> {
   paintings++
   const turn = line.then(work).finally(() => {
     paintings--
+    if (paintings === 0) {
+      const waits = emptyLineWaits
+      emptyLineWaits = []
+      for (const wait of waits) {
+        wait()
+      }
+    }
   })
   line = turn.catch(() => undefined)
+  return turn
+}
+
+/**
+ * Paints in a lesser turn: only once no other painting is under way or waiting, one lesser painting at a time, so
+ * the panels and walls asked for meanwhile always go first. The parts' wear paints this way.
+ * @param work The painting.
+ */
+export function inLesserTurn<T>(work: () => Promise<T>): Promise<T> {
+  const turn = lesserLine.then(async () => {
+    if (paintings > 0) {
+      await new Promise<void>((resolve) => {
+        emptyLineWaits.push(resolve)
+      })
+    }
+    return await inTurn(work)
+  })
+  lesserLine = turn.catch(() => undefined)
   return turn
 }
 
