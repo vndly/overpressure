@@ -280,6 +280,18 @@ Each entry: the idea, the date, why it was cut, and what was chosen instead. Gro
 - **Why cut:** the player stays below the limit on purpose to mine platinum and uranium, and nonstop shaking would make fine controls (arm, wires, crank, welder) hard to use and blur the shake that marks a hit.
 - **Instead:** the room shudders once with each hull creak below the limit, faintly just past it and harder the deeper, up to a hit's strength at 100 m below.
 
+### Low-oxygen blur and dark edges over the whole screen, or the blur over the room strip too
+
+- **Date:** 2026-12-08
+- **Why cut:** passed over; the strip's room lamps would blur and darken just when the player needs them to find the way.
+- **Instead:** below the oxygen gauge's red mark, only the room view under the strip blurs and darkens at its edges; the strip stays sharp.
+
+### Low-oxygen effects that stay steady, or that pulse with gasping breaths
+
+- **Date:** 2026-12-08
+- **Why cut:** passed over; breathing is slower to read and sounds close to the oxygen generator's hiss.
+- **Instead:** the blur and dark edges swell on each beat of a heartbeat that grows louder and faster as oxygen falls (steady under reduced motion).
+
 ## Controls
 
 ### A helm that moves the boat only while held
@@ -471,6 +483,36 @@ Each entry: the idea, the date, why it was cut, and what was chosen instead. Gro
 - **Date:** 2026-12-08
 - **Why cut:** passed over when picking the resources to replace manganese and cobalt.
 - **Instead:** Methane, Lithium, Gold, Platinum and Uranium; only methane burns into fuel.
+
+### Low oxygen sparing the walk to maintenance, or not slowing walks at all
+
+- **Date:** 2026-12-08
+- **Why cut:** passed over; one walk that ignores the slowdown reads as a bug, and the user wants moving around to cost more too.
+- **Instead:** below the oxygen gauge's red mark every walk slows, more the lower it goes; the oxygen generator keeps its full speed.
+
+### Low-oxygen slowdowns that may make an emergency unwinnable, or a fixed half speed with the tools retuned
+
+- **Date:** 2026-12-08
+- **Why cut:** passed over; the user keeps "no emergency is beyond repair" even at 0% oxygen.
+- **Instead:** the slowdown's floor is set so that, at 0% oxygen, the extinguisher still beats a fire's growth, the pump still gains on the largest breach and the longest walk still reaches the generator in time, held by tests.
+
+### One low-oxygen slowdown for every job, or dropping the pump's guarantee at low oxygen for bigger crews
+
+- **Date:** 2026-12-08
+- **Why cut:** passed over; a full crew's pump only just gains on the largest breach, so one shared limit would leave a full crew barely slowed, and dropping the guarantee would let one player lose the boat to that breach.
+- **Instead:** the pump has its own low-oxygen limit, gentler the bigger the crew; walking, welding and the extinguisher share another.
+
+### Low oxygen slowing the hydraulic pump button, the mining arm, the crank wheel or a breaker's wires
+
+- **Date:** 2026-12-08
+- **Why cut:** passed over; the user keeps the slowdown to hard physical work.
+- **Instead:** only walking, welding, pumping and putting out fires slow down.
+
+### Shaky hands at low oxygen: drags on dials, levers, the crank and the wire puzzle wobbling
+
+- **Date:** 2026-12-08
+- **Why cut:** passed over; like nonstop depth shaking, it would spoil the fine controls.
+- **Instead:** low oxygen blurs and darkens the room view, muffles the sound and slows hard work; fires also grow more slowly.
 
 ## Sound
 

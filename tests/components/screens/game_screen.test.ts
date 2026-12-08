@@ -379,6 +379,96 @@ describe('GameScreen', () => {
     expect(button(wrapper, 'Mute').exists()).toBe(true)
   })
 
+  describe('depth shudder', () => {
+    /**
+     * Puts the boat in open water in the trench, a set depth below its limit (negative for above it).
+     * @param mission The mission being played.
+     * @param below Metres below the depth limit.
+     */
+    function sinkTo(mission: Mission, below: number): void {
+      mission.body.x = 1250
+      mission.body.y = mission.balance.depthLimit + below
+    }
+
+    /**
+     * The room's shake strength, or null while it isn't shaking.
+     * @param wrapper The mounted app.
+     */
+    function shakeOf(wrapper: VueWrapper): number | null {
+      const room = wrapper.get('main.game-room')
+      if (!room.classes().includes('is-shaking')) {
+        return null
+      }
+      return Number((room.element as HTMLElement).style.getPropertyValue('--shake-strength'))
+    }
+
+    beforeEach(() => {
+      // The shake ends on a timer, so this suite runs timers on the fake clock too
+      vi.useFakeTimers({
+        toFake: [
+          'requestAnimationFrame',
+          'cancelAnimationFrame',
+          'performance',
+          'setTimeout',
+          'clearTimeout',
+        ],
+      })
+    })
+
+    it('should shudder the room with each hull creak below the depth limit, harder the deeper', async () => {
+      const creak = vi.spyOn(SoundBoard.prototype, 'creak').mockReturnValue(false)
+      const wrapper = await openMission()
+      const mission = missionOf(wrapper)
+
+      sinkTo(mission, 10)
+      await wait(50)
+      expect(shakeOf(wrapper)).toBeNull()
+
+      creak.mockReturnValueOnce(true)
+      await wait(50)
+      const shallow = shakeOf(wrapper)
+      expect(shallow).toBeGreaterThan(0)
+
+      await wait(500)
+      expect(shakeOf(wrapper)).toBeNull()
+
+      sinkTo(mission, 40)
+      creak.mockReturnValueOnce(true)
+      await wait(50)
+      const deep = shakeOf(wrapper)
+      expect(deep).toBeGreaterThan(shallow ?? 1)
+      expect(deep).toBeLessThanOrEqual(1)
+    })
+
+    it('should keep a hit\'s full shake when the hull creaks below the limit in the same frame', async () => {
+      const creak = vi.spyOn(SoundBoard.prototype, 'creak').mockReturnValue(false)
+      const wrapper = await openMission()
+      const mission = missionOf(wrapper)
+      sinkTo(mission, 10)
+      await wait(50)
+
+      vi.spyOn(mission, 'takeEvents').mockReturnValueOnce([
+        {
+          kind: 'burst',
+        },
+      ])
+      creak.mockReturnValueOnce(true)
+      await wait(50)
+
+      expect(shakeOf(wrapper)).toBe(1)
+    })
+
+    it('should leave the room still when the hull creaks near the limit but above it', async () => {
+      vi.spyOn(SoundBoard.prototype, 'creak').mockReturnValue(true)
+      const wrapper = await openMission()
+
+      sinkTo(missionOf(wrapper), -10)
+      await wait(100)
+
+      expect(shakeOf(wrapper)).toBeNull()
+    })
+  })
+
   it('should keep the sound of a held job going while it gets done, and stop it while blocked or paused', async () => {
     const work = vi.spyOn(SoundBoard.prototype, 'work')
     const wrapper = await openMission()

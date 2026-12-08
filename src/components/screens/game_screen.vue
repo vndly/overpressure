@@ -34,7 +34,8 @@ const ROOM_SCREENS: Record<RoomId, Component> = {
 }
 
 const ALARM_GAP_MS = 1500 // the alarm sounds at most this often
-const SHAKE_MS = 450 // how long the room shakes after a hit
+const SHAKE_MS = 450 // how long the room shakes after a hit or a creak below the depth limit
+const FAINTEST_SHUDDER = 0.2 // how hard a creak just below the depth limit shakes the room, where a hit's shake is 1
 
 /** The dev drawer, loaded only on the dev server so the production build leaves it out */
 const DevPanel = import.meta.env.DEV ? defineAsyncComponent(() => import('@/components/dev/dev_panel.vue')) : null
@@ -59,12 +60,14 @@ const askingToLeave = ref(false) // whether the Leave the mission? dialog is ope
 const muted = ref(false)
 const devOpen = ref(false) // whether the dev drawer is open; only the dev server has one
 const shaking = ref(false)
+const shakeStrength = ref(1) // how hard the room shakes, where a hit's shake is 1
 const sound = new SoundBoard()
 provide(SOUND_BOARD, sound) // the controls play their own feel under the hand on it
 let frame = 0 // the pending animation frame
 let lastFrameAt = 0 // when the last frame ran, in milliseconds
 let unsimulated = 0 // seconds of real time not yet simulated
 let shakeTimer = 0 // ends the current shake
+let shakeFrame = 0 // the frame that starts the shake asked for, 0 when none is waiting
 let lastAlarmAt = -Infinity // when the alarm last sounded
 let knownEmergencies = new Set<string>() // emergency messages already announced
 let answerLeaving: ((leave: boolean) => void) | null = null // lets the navigation waiting on the Leave the mission? dialog go on, or stops it
@@ -131,13 +134,16 @@ function tick(now: number): void {
   for (const event of current.takeEvents()) {
     sound.play(event)
     if (event.kind === 'collision' || event.kind === 'mine' || event.kind === 'burst') {
-      shake()
+      shake(1)
     }
   }
   const running = !halted.value && current.outcome === null
   sound.work(running ? current.working?.kind ?? null : null, current.hydraulics.pressure / 100)
   if (running) {
-    sound.creak(current.depthState)
+    // Below the depth limit the hull's every creak shudders the room
+    if (sound.creak(current.depthState) && current.depthState === 'below') {
+      shake(shudderStrength(current))
+    }
     announceEmergencies(current, now)
   }
   frame = requestAnimationFrame(tick)
@@ -160,12 +166,31 @@ function announceEmergencies(current: Mission, now: number): void {
 }
 
 /**
- * Shakes the room for a moment.
+ * How hard a creak shakes the room below the depth limit: faintly just below it, as hard as a hit where depth opens
+ * the largest seams.
+ * @param current The running mission.
  */
-function shake(): void {
+function shudderStrength(current: Mission): number {
+  const balance = current.balance
+  const share = Math.min(1, Math.max(0, (current.body.depth - balance.depthLimit) / balance.depthLeakFullSizeBelow))
+  return FAINTEST_SHUDDER + (1 - FAINTEST_SHUDDER) * share
+}
+
+/**
+ * Shakes the room for a moment, unless a harder shake is still going.
+ * @param strength How hard, where a hit's shake is 1.
+ */
+function shake(strength: number): void {
+  // A shake asked for earlier in this frame counts as going, so a creak can't weaken a hit in the same frame
+  if ((shaking.value || shakeFrame !== 0) && strength < shakeStrength.value) {
+    return
+  }
+  shakeStrength.value = strength
   shaking.value = false
   window.clearTimeout(shakeTimer)
-  requestAnimationFrame(() => {
+  cancelAnimationFrame(shakeFrame)
+  shakeFrame = requestAnimationFrame(() => {
+    shakeFrame = 0
     shaking.value = true
     shakeTimer = window.setTimeout(() => {
       shaking.value = false
@@ -357,7 +382,7 @@ onBeforeUnmount(() => {
       @toggle-mute="toggleMute"
       @toggle-dev="toggleDev"
     />
-    <main class="game-room" :class="{'is-shaking': shaking}" :inert="covered">
+    <main class="game-room" :class="{'is-shaking': shaking}" :style="{'--shake-strength': shakeStrength}" :inert="covered">
       <!-- The wall of the room the crew is in or walking to, so the next room's wall is painted during the walk -->
       <Bulkhead class="game-room-bulkhead" :room="mission.crew.destination" />
       <div class="game-room-view">
@@ -432,7 +457,7 @@ onBeforeUnmount(() => {
   overflow: auto;
 }
 
-/* A hit against the hull jolts the whole room */
+/* A hit against the hull jolts the whole room, and below the depth limit each creak shudders it, harder the deeper */
 .game-room.is-shaking {
   animation: game-shake 0.45s linear;
 }
@@ -444,19 +469,19 @@ onBeforeUnmount(() => {
   }
 
   20% {
-    transform: translate(-0.375rem, 0.25rem);
+    transform: translate(calc(-0.375rem * var(--shake-strength)), calc(0.25rem * var(--shake-strength)));
   }
 
   40% {
-    transform: translate(0.375rem, -0.25rem);
+    transform: translate(calc(0.375rem * var(--shake-strength)), calc(-0.25rem * var(--shake-strength)));
   }
 
   60% {
-    transform: translate(-0.25rem, -0.125rem);
+    transform: translate(calc(-0.25rem * var(--shake-strength)), calc(-0.125rem * var(--shake-strength)));
   }
 
   80% {
-    transform: translate(0.25rem, 0.125rem);
+    transform: translate(calc(0.25rem * var(--shake-strength)), calc(0.125rem * var(--shake-strength)));
   }
 }
 

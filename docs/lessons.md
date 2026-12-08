@@ -101,6 +101,12 @@ Each entry: the rule, then one line on what broke and one on what now guards it,
 - **Guard:** the lamp sets `startTime = 0` on its flash (`src/components/controls/indicator_lamp.vue`); `tests/components/controls/indicator_lamp.test.ts`, "should flash in step with every other flashing lamp, however late it starts"; checked in the browser: four lamps lit at four moments share one phase.
 - **Seen:** 2026-12-06
 
+#### When an effect starts on the next frame, record what was asked for at once and count the queued one as already running
+
+- **Bug:** the room's shake set its strength only in the frame callback that starts it, so a hit and a depth creak in the same frame queued two shakes and the creak's faint one overwrote the hit's full one; caught by review.
+- **Guard:** `shake` in `src/components/screens/game_screen.vue` sets the strength when asked and keeps the waiting frame, which its guard counts as a shake going; `tests/components/screens/game_screen.test.ts`, "should keep a hit's full shake when the hull creaks below the limit in the same frame".
+- **Seen:** 2026-12-08
+
 ### Layout
 
 #### Gate any narrow-screen adjustment on the same breakpoint as the layout (64rem), so desktop never changes

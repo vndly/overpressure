@@ -469,16 +469,18 @@ export class SoundBoard {
   }
 
   /**
-   * Lets the hull's frames groan now and then while the boat is near or below its depth limit.
+   * Lets the hull's frames groan now and then while the boat is near or below its depth limit. Returns true when they
+   * groaned, heard or muted, so the screen can shudder with it.
    * @param state How deep the boat is against its limit.
    */
-  creak(state: 'safe' | 'near' | 'below'): void {
+  creak(state: 'safe' | 'near' | 'below'): boolean {
     const context = this.context
     if (context === null || state === 'safe' || context.currentTime < this.nextCreakAt) {
-      return
+      return false
     }
     this.nextCreakAt = context.currentTime + (state === 'below' ? 1.5 : 4) + Math.random() * 2
     this.frameGroan(state === 'below')
+    return true
   }
 
   /**

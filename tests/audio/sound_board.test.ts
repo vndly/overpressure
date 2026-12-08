@@ -614,6 +614,20 @@ describe('SoundBoard', () => {
         ...oneCreak,
       ])
     })
+
+    it('should say whenever the hull groans, muted or not, so the screen can shudder with it', () => {
+      vi.stubGlobal('AudioContext', FakeAudioContext)
+      const sound = new SoundBoard()
+      sound.unlock()
+      sound.muted = true
+
+      expect(sound.creak('safe')).toBe(false)
+      expect(sound.creak('below')).toBe(true)
+      expect(sound.creak('below')).toBe(false)
+
+      latestContext().currentTime = 10
+      expect(sound.creak('near')).toBe(true)
+    })
   })
 
   describe('close', () => {

@@ -40,7 +40,7 @@
 - The hull is damaged by collisions, mines and going below the depth limit. Lost hull strength never comes back.
 - Collisions: a soft bump does no harm and the boat bounces off. A harder hit costs hull in proportion to its speed, trips breakers (more the harder it is) and may open a leak (more likely the harder it is) and start a fire, all in the room along the hull that struck.
 - Mines: a mine goes off once, when the boat comes close. It costs hull, opens a leak (two for a crew of 3 or 4), starts a fire and trips breakers in the nearest room, and shoves the boat away.
-- Depth: below the depth limit the hull loses strength every second, faster the deeper the boat goes. Each second below it also has a chance to open a leak in a random room. Near the limit the hull creaks, and below it creaks more often.
+- Depth: below the depth limit the hull loses strength every second, faster the deeper the boat goes. Each second below it also has a chance to open a leak in a random room. Near the limit the hull creaks, and below it creaks more often, each creak shuddering the screen: faintly just below the limit, harder the deeper, as hard as a hit 100 m below it.
 
 ## Emergencies
 
@@ -107,7 +107,7 @@ Each panel of a powered system has its breaker lamp beside its name. A tripped b
 - Leaving a mission under way from inside the game (the Paused dialog's Leave mission button, or the browser's back button) asks first ("Leave the mission?"): a solo mission waits while it asks, a crew's runs on. Leaving the site any other way (typing an address, closing or reloading the tab) gets only the browser's own question, and only in the built game. A finished mission leaves at once.
 - The mission ends with a report: the money and what each resource sold for (or that the hold was empty), or how the boat was lost; the mission time; Play again and Back to the start screen.
 - There is no teaching: controls carry only their names and readouts. Where a control that can't be used has a note beside it, the note says why, never what to do ("No welder in hand", "Too fast to mine").
-- Every sound is synthesised. The klaxon sounds for every new emergency or warning but depth, which the hull's creaking warns of instead. It sounds at most once every 1.5 s, and not again for a new leak or fire in a room that already has one. A hit shakes the screen.
+- Every sound is synthesised. The klaxon sounds for every new emergency or warning but depth, which the hull's creaking warns of instead. It sounds at most once every 1.5 s, and not again for a new leak or fire in a room that already has one. A hit shakes the screen, and so does each hull creak below the depth limit, harder the deeper; a creak never cuts short a harder shake.
 
 # Balance by crew size
 
