@@ -1,11 +1,3 @@
-read @docs/specs.md
-is the document aligned with the current implementation?
-should reorganize the document? change the structure? etc?
-should we say something is not said? add/update/remove?
-any other improvement?
-
----
-
 Cleanup lessons.md and rejection.md
 
 ---

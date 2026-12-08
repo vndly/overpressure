@@ -131,6 +131,7 @@ function reading(system: SystemId, value: number): number {
             @hold-start="mission.hold(BURN)"
             @hold-end="mission.release()"
           />
+          <p v-if="mission.blocker(BURN) !== null" class="room-note">{{ mission.blocker(BURN) }}</p>
         </div>
       </div>
     </SystemPanel>
@@ -199,7 +200,10 @@ function reading(system: SystemId, value: number): number {
   width: 100%;
 }
 
+/* The burn button, with why it is dead under it */
 .engine-burn {
+  display: grid;
+  gap: 0.25rem;
   width: 7rem;
   justify-self: center;
 }
@@ -267,8 +271,13 @@ function reading(system: SystemId, value: number): number {
     gap: 0.375rem;
   }
 
+  /* The burn button takes its column, and why it is dead runs under the gauge too, so the room stays on one screen */
   .engine-burn {
-    width: 100%;
+    display: contents;
+  }
+
+  .engine-burn .room-note {
+    grid-column: 1 / -1;
   }
 }
 </style>

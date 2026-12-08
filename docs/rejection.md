@@ -6,12 +6,6 @@ Each entry: the idea, the date, why it was cut, and what was chosen instead. Gro
 
 ## Scope
 
-### Prototype only a small slice first
-
-- **Date:** 2026-12-05
-- **Why cut:** the user wants every idea in the spec, except "Future", in the prototype.
-- **Instead:** the full prototype: every room, station and rule.
-
 ### A cargo quota per mission
 
 - **Date:** 2026-12-05
@@ -20,23 +14,11 @@ Each entry: the idea, the date, why it was cut, and what was chosen instead. Gro
 
 ## Learning
 
-### Hints on each station
+### Teaching the player: hints on each station, a guided first mission, a how-to-play page
 
 - **Date:** 2026-12-05
 - **Why cut:** the user wants no learning or teaching in the prototype "for the moment".
-- **Instead:** controls carry only their names and status readouts.
-
-### A guided first mission
-
-- **Date:** 2026-12-05
-- **Why cut:** no learning or teaching in the prototype "for the moment".
-- **Instead:** the mission starts straight away.
-
-### A how-to-play page
-
-- **Date:** 2026-12-05
-- **Why cut:** no learning or teaching in the prototype "for the moment".
-- **Instead:** the home screen has only the title, the mission name and "Start mission" (a Settings button joined them on 2026-12-06, for the player's name).
+- **Instead:** controls carry only their names and status readouts, the mission starts straight away, and the home screen has no how-to-play page.
 
 ## Screens and look
 
@@ -112,65 +94,53 @@ Each entry: the idea, the date, why it was cut, and what was chosen instead. Gro
 - **Why cut:** the boat moves only along and down, so a view from above would show it stuck on one line; the user chose to skip it.
 - **Instead:** the side-view chart only.
 
-### Other fonts: Futura and DIN from the device (the old look), Jost with Barlow Semi Condensed, Michroma with Sofia Sans Condensed, VT323 with Share Tech Mono
+### Other fonts: Jost with Barlow Semi Condensed, Michroma with Sofia Sans Condensed, VT323 with Share Tech Mono
 
 - **Date:** 2026-12-06
 - **Why cut:** passed over in the look review (https://claude.ai/artifact/L4D4BZMCFUY3eC8tcggMUo).
 - **Instead:** Saira Stencil One for titles and Saira Semi Condensed for plates, bundled with the game.
 
-### Other panel colours: submarine green-grey (the old look), hammertone blue, control-room teal, red night lighting
+### Other panel colours: hammertone blue, control-room teal, red night lighting
 
 - **Date:** 2026-12-06
 - **Why cut:** passed over in the look review (https://claude.ai/artifact/L4D4BZMCFUY3eC8tcggMUo).
 - **Instead:** haze grey panels and a matching dark grey behind them.
 
-### Other screen backgrounds: the plain seam grid (the old look), hull frames with frame numbers, pipe runs, painted cork lining
+### Other screen backgrounds: hull frames with frame numbers, pipe runs, painted cork lining
 
 - **Date:** 2026-12-06
 - **Why cut:** passed over in the look review (https://claude.ai/artifact/L4D4BZMCFUY3eC8tcggMUo).
 - **Instead:** riveted steel plates laid like brickwork, kept faint (60% strength).
 
-### Other walking markers: the amber dot (the old look), a radio-dial needle, lamps along the keel, a route bar under the rooms
+### Other walking markers: a radio-dial needle, lamps along the keel, a route bar under the rooms
 
 - **Date:** 2026-12-06
 - **Why cut:** passed over in the look review (https://claude.ai/artifact/L4D4BZMCFUY3eC8tcggMUo).
 - **Instead:** a small crew figure that walks along the strip, facing where it is going.
 
-### Other hold buttons: the round button in a lamp ring (the old look), a mushroom head, a ring of lamps that fills with the job, a telegraph key
+### Other hold buttons: a mushroom head, a ring of lamps that fills with the job, a telegraph key
 
 - **Date:** 2026-12-06
 - **Why cut:** passed over in the look review (https://claude.ai/artifact/L4D4BZMCFUY3eC8tcggMUo).
 - **Instead:** a square lamp lens: dark glass at rest, amber when lit, sinking while held.
 
-### Other arm camera views: the flat floodlit view (the old look), a detailed floodlit seabed, an engineer's reach plot, pixel art
+### Other charts: an Admiralty chart, grease pencil on plotting glass, a pen plotter, an oscilloscope graticule with depth and distance scales, rock filled with horizontal scan lines
 
 - **Date:** 2026-12-06
-- **Why cut:** passed over in the look review (https://claude.ai/artifact/L4D4BZMCFUY3eC8tcggMUo).
-- **Instead:** a 1960s underwater TV monitor, with name tags on the deposits.
+- **Why cut:** passed over in the look review (https://claude.ai/artifact/L4D4BZMCFUY3eC8tcggMUo) and the room alternatives review (https://claude.ai/artifact/SG4zQaXeY9Vhu2uwvSZWCi).
+- **Instead:** a 1980s vector display, green lines on black, with smooth contours: the rock's outline rounded, filled with a faint glow, with two fainter contour lines inside it.
 
-### Other chart styles: the cream chart (the old look), an Admiralty chart, grease pencil on plotting glass, a pen plotter
-
-- **Date:** 2026-12-06
-- **Why cut:** passed over in the look review (https://claude.ai/artifact/L4D4BZMCFUY3eC8tcggMUo).
-- **Instead:** a 1980s vector display: green lines on black.
-
-### Other vector charts: stepped cell outlines with dotted rock (the old look), an oscilloscope graticule with depth and distance scales, rock filled with horizontal scan lines
+### Other arm camera views: a detailed floodlit seabed, an engineer's reach plot, pixel art, a green phosphor television, rock drawn as strata lines
 
 - **Date:** 2026-12-06
-- **Why cut:** passed over in the room alternatives review (https://claude.ai/artifact/SG4zQaXeY9Vhu2uwvSZWCi).
-- **Instead:** smooth contours: the rock's outline rounded, filled with a faint glow, with two fainter contour lines inside it.
-
-### Other green arm camera views: the pale underwater television (the old look), a green phosphor television, rock drawn as strata lines
-
-- **Date:** 2026-12-06
-- **Why cut:** passed over in the room alternatives review (https://claude.ai/artifact/SG4zQaXeY9Vhu2uwvSZWCi).
-- **Instead:** a vector monitor in glowing strokes like the chart, with a teardrop submarine.
+- **Why cut:** passed over in the look review (https://claude.ai/artifact/L4D4BZMCFUY3eC8tcggMUo) and the room alternatives review (https://claude.ai/artifact/SG4zQaXeY9Vhu2uwvSZWCi).
+- **Instead:** a vector monitor in glowing strokes like the chart, with a teardrop submarine and name tags on the deposits.
 
 ### Always-on notes under panels: the oxygen generator's draw a second, the methane ice in the hold (", feeding…" while burning), the tool in hand
 
 - **Date:** 2026-12-06
 - **Why cut:** the user had them taken off.
-- **Instead:** the panels show no always-on notes; the notes left appear only while something is wrong. The methane ice in the hold still shows, by weight, in the mining room's cargo manifest, and a taken tool still leaves its cabinet door open. Since 2026-12-06 the room strip shows the tool in hand as a drawing, not a note.
+- **Instead:** the panels show no always-on notes; the notes left appear only while something is wrong. The methane ice in the hold still shows, by weight, in the mining room's cargo manifest, a taken tool still leaves its cabinet door open, and the room strip shows the tool in hand as a drawing.
 
 ### A blinking submarine on the chart
 
@@ -184,7 +154,7 @@ Each entry: the idea, the date, why it was cut, and what was chosen instead. Gro
 - **Why cut:** the user wanted icons on them.
 - **Instead:** a speaker (crossed out while muted) and a pause sign; screen readers and the tooltip still name each button.
 
-### Other ways to show the tool in hand: only the open cabinet door (the old way), the strip's crew figure carrying it, its drawing held up from the screen's bottom corner, a tool badge on the mouse pointer
+### Other ways to show the tool in hand: the strip's crew figure carrying it, its drawing held up from the screen's bottom corner, a tool badge on the mouse pointer
 
 - **Date:** 2026-12-06
 - **Why cut:** passed over in the tool-in-hand review (https://claude.ai/artifact/8mfZ9eNoMacQUwMEu8G1Ff).
@@ -213,12 +183,6 @@ Each entry: the idea, the date, why it was cut, and what was chosen instead. Gro
 - **Date:** 2026-12-06
 - **Why cut:** the user had both taken off.
 - **Instead:** the button stays disabled while the field is empty, and the blinking caret shows the field has the keyboard.
-
-### The names "Status panel", "Alarm panel", "Pilot gauges" and "Dive planes"
-
-- **Date:** 2026-12-06
-- **Why cut:** the user renamed them.
-- **Instead:** "Panel" and "Alarms" in the control room, "Indicators" and "Pitch" at the pilot station; breaker labels and alarm messages use the same names. Since 2026-12-07 the Pitch lever is the Ballast lever.
 
 ### White leak lamps and steady amber breaker lamps on the damage board
 
@@ -250,13 +214,13 @@ Each entry: the idea, the date, why it was cut, and what was chosen instead. Gro
 - **Why cut:** the user wanted the damage board's red lamps to flash at the same time.
 - **Instead:** every flashing lamp in the game keeps one shared one-second beat, so a lamp lit later flashes in step with the rest.
 
-### Other panel finishes: flat paint (the old look), hammertone (hammered enamel, scratched, grime in the low corners), navy repaint (brushed enamel, chips through to red oxide primer, touch-up patches), the wrinkle finish without damp, the damp boat (sprayed orange-peel enamel, rusting)
+### Other panel finishes: hammertone (hammered enamel, scratched, grime in the low corners), navy repaint (brushed enamel, chips through to red oxide primer, touch-up patches), the wrinkle finish without damp, the damp boat (sprayed orange-peel enamel, rusting)
 
 - **Date:** 2026-12-07
 - **Why cut:** passed over in the panel finish review (https://claude.ai/artifact/HKv48mGmWQYrHWVLYtxdoR); hammertone and navy repaint in its first round, the rest in its second.
 - **Instead:** "damp wrinkle", the merge of the last two: crinkle enamel in the same haze grey, edges and corners rubbed to bare steel, chips and scratches round the controls and paint rubbed thin there, rust weeping from the rivets and the bigger chips, water streaks, and grime gathered low.
 
-### Other bulkhead wears: identical flat plates (the old look), patchwork plates (each plate its own shade in blotchy paint, light wear), a sweating hull (heavy rust and long water streaks from every seam), battle scars (plates dished between their rivets, welded patches over old breaches, dents, heavy scuffs)
+### Other bulkhead wears: patchwork plates (each plate its own shade in blotchy paint, light wear), a sweating hull (heavy rust and long water streaks from every seam), battle scars (plates dished between their rivets, welded patches over old breaches, dents, heavy scuffs)
 
 - **Date:** 2026-12-07
 - **Why cut:** passed over in the bulkhead wear review (https://claude.ai/artifact/FaouFhq5isxcPC3abVDGQ4).
@@ -270,13 +234,7 @@ Each entry: the idea, the date, why it was cut, and what was chosen instead. Gro
 - **Why cut:** a solo player can't stay at the helm; the boat would stop whenever they left.
 - **Instead:** the levers stay where they are set, and the boat keeps going with inertia.
 
-### A bilge pump handle dragged up and down
-
-- **Date:** 2026-12-06
-- **Why cut:** the user wanted a button that pumps like a pump: press, let go, press again.
-- **Instead:** each press pumps for about a second, then the button must be let go and pressed again (the carried pump that replaced it on 2026-12-06 is held down instead).
-
-### Other ping buttons: the bakelite button with "Ping" on it (the old look), a bakelite cap in a green glass ring, a cap that is all green lens
+### Other ping buttons: a bakelite cap in a green glass ring, a cap that is all green lens
 
 - **Date:** 2026-12-06
 - **Why cut:** passed over in the room alternatives review (https://claude.ai/artifact/SG4zQaXeY9Vhu2uwvSZWCi); the user wanted no word on the button.
@@ -294,13 +252,13 @@ Each entry: the idea, the date, why it was cut, and what was chosen instead. Gro
 - **Why cut:** the user wanted the crank wheel only on the power valve.
 - **Instead:** the vent valve keeps the five-spoke brass handwheel.
 
-### Other tool racks: text buttons (the old look), a shadow board with painted outlines, spring clips on the bulkhead
+### Other tool racks: a shadow board with painted outlines, spring clips on the bulkhead
 
 - **Date:** 2026-12-06
 - **Why cut:** passed over in the room alternatives review (https://claude.ai/artifact/SG4zQaXeY9Vhu2uwvSZWCi).
-- **Instead:** a red-framed glass cabinet, a door and a drawing for each tool: a welder's hand shield with its electrode holder, and a red CO2 extinguisher; a taken tool leaves its door open.
+- **Instead:** a red-framed glass cabinet, a door and a drawing for each tool: a welder's hand shield with its electrode holder, a red CO2 extinguisher and a deck piston pump; a taken tool leaves its door open.
 
-### Other extinguishers in the tool cabinet: the copper soda-acid one (its first drawing), the red powder one with a gauge
+### Other extinguishers in the tool cabinet: the red powder one with a gauge
 
 - **Date:** 2026-12-06
 - **Why cut:** the user picked the shadow board's red CO2 extinguisher from the room alternatives review (https://claude.ai/artifact/SG4zQaXeY9Vhu2uwvSZWCi).
@@ -312,10 +270,10 @@ Each entry: the idea, the date, why it was cut, and what was chosen instead. Gro
 - **Why cut:** the user wants the drawings to speak for themselves.
 - **Instead:** the extinguisher's label shows only a fire, it has no tag, and the cabinet has no plates.
 
-### Press, let go, press again for the carried pump
+### Other ways to work the pump: a handle dragged up and down, or press, let go, press again
 
 - **Date:** 2026-12-06
-- **Why cut:** chosen at first, then the user wanted the pump to work like welding.
+- **Why cut:** the handle was cut for a button that pumps like a pump; press, let go, press again was chosen at first, then the user wanted the pump to work like welding.
 - **Instead:** the pump works for as long as its button is held.
 
 ### Other pump tools: a semi-rotary wing pump, a stirrup pump, a diaphragm pump
@@ -348,7 +306,7 @@ Each entry: the idea, the date, why it was cut, and what was chosen instead. Gro
 
 - **Date:** 2026-12-05
 - **Why cut:** it cancels the pressure of walking to where the damage is.
-- **Instead:** fires, leaks and breakers are dealt with in the room where they happen; damage control keeps the tool rack and the damage board (its bilge pump became a carried tool on 2026-12-06).
+- **Instead:** fires, leaks and breakers are dealt with in the room where they happen; damage control keeps the tool rack and the damage board.
 
 ### Overfilling the battery trips breakers
 
@@ -390,7 +348,7 @@ Each entry: the idea, the date, why it was cut, and what was chosen instead. Gro
 
 - **Date:** 2026-12-06
 - **Why cut:** passed over; the user wanted pumping to hold an open leak steady with a full crew and gain on it alone.
-- **Instead:** with a full crew one person pumping holds the water steady while another welds; a solo player's pumping gains on it. Since breaches have sizes (2026-12-07), a full crew's pump only just gains on the largest and gains faster on a smaller one.
+- **Instead:** with a full crew one person pumping only just gains on the largest breach (faster on a smaller one) while another welds; a solo player's pumping gains on it.
 
 ### Other ways to show a room's water: a sight-glass plate, water drawn rising in the room
 
@@ -403,12 +361,6 @@ Each entry: the idea, the date, why it was cut, and what was chosen instead. Gro
 - **Date:** 2026-12-06
 - **Why cut:** passed over; the user wanted each room's water seen where it is and the alarm to follow the losing rule.
 - **Instead:** each room shows its water level beside its fire and leak plates, the damage board shows every room's level, and the flooding alarm follows the water in all rooms together.
-
-### Dropping the auto-pump upgrade, or keeping its old wording
-
-- **Date:** 2026-12-06
-- **Why cut:** the user wanted the future upgrade kept and fitted to water in each room.
-- **Instead:** a future upgrade fits a small pump in every room that slowly drains its water on its own.
 
 ### Pausing with a crew bigger than one
 
@@ -463,35 +415,35 @@ Each entry: the idea, the date, why it was cut, and what was chosen instead. Gro
 - **Instead:** for each sound, the take picked, over the ones passed over ("the old sound" is the one the game had before):
   - Footsteps: hobnailed boots on diamond plate with the hull's echo, over rubber soles on a steel deck plate, work boots on open steel grating, and light steps on a hollow catwalk.
   - Hatch on arrival: the old sound, over a door dogged shut by its wheel (picked first, then dropped the same day) and a hatch dropping with the hull booming.
-  - Sonar ping: a low ping with long hull echoes, over the old sound and a sharp transducer chirp.
-  - Alarm bell: a klaxon horn's two blasts, over the old sound and a ship's bell struck three times.
-  - Hull creak: the frames groaning in a long stretch, over the old sound and rivets popping.
+  - Sonar ping: a low ping with long hull echoes, over a sharp transducer chirp.
+  - Alarm bell: a klaxon horn's two blasts, over a ship's bell struck three times.
+  - Hull creak: the frames groaning in a long stretch, over rivets popping.
   - Docked tune: the old sound, over a vibraphone's rising chord and a harbour horn.
   - Boat lost tune: the old sound, over a low bell tolling twice and the hull groaning as it sinks.
-  - Lever notch: a steel ball detent's snick, over the old sound and a soft bakelite detent.
-  - Lever stop: a clunk on a rubber stop, over the old sound and a steel gate's clack.
-  - Hitting rock: a heavy clang through the hull, over the old sound and the hull scraping along rock.
+  - Lever notch: a steel ball detent's snick, over a soft bakelite detent.
+  - Lever stop: a clunk on a rubber stop, over a steel gate's clack.
+  - Hitting rock: a heavy clang through the hull, over the hull scraping along rock.
   - Mine blast: the old sound, over a blast with rattling fittings and a pressure wave with gurgling.
   - Crank ratchet: the old sound, over an oiled pawl's tick and a coarse cast-iron clack.
   - Venting steam: the old sound, over a whistling jet and a blow-down roar.
-  - Pipe burst: a bang and a screaming steam jet, over the old sound and water hammer then a steam roar.
+  - Pipe burst: a bang and a screaming steam jet, over water hammer then a steam roar.
   - Methane ice burnt: the old sound, over a burner's whoomph and a hopper door with the ice rattling in.
   - Oxygen generator: the old sound, over a fizzing oxygen candle and a chuffing compressor.
-  - Hydraulic pump: a rotary vane pump's whine, over the old sound (a motor with piston knocks) and a hand wobble pump.
-  - Arm cutting: a hydraulic ram grinding, over the old sound and a diamond saw's shriek.
-  - Deposit freed: the claw clamping shut with its hydraulics sighing, over the old sound and the rock cracking free into the hopper.
-  - Cabinet door: a glass panel sliding in its runner, over the old sound and a steel door on a magnetic catch.
-  - Welder knock: a heavy box on a rubber mat, over the old sound and the electrode holder rattling on its hook.
-  - Extinguisher knock: a full cylinder bumping with a slosh, over the old sound and the brass nozzle clinking its bracket.
-  - Pump knock: the hose slapping and the iron foot thudding, over the old sound and the plunger rod clattering.
+  - Hydraulic pump: a rotary vane pump's whine, over a hand wobble pump.
+  - Arm cutting: a hydraulic ram grinding, over a diamond saw's shriek.
+  - Deposit freed: the claw clamping shut with its hydraulics sighing, over the rock cracking free into the hopper.
+  - Cabinet door: a glass panel sliding in its runner, over a steel door on a magnetic catch.
+  - Welder knock: a heavy box on a rubber mat, over the electrode holder rattling on its hook.
+  - Extinguisher knock: a full cylinder bumping with a slosh, over the brass nozzle clinking its bracket.
+  - Pump knock: the hose slapping and the iron foot thudding, over the plunger rod clattering.
   - Fire catches: the old sound, over a whump of flame with crackle and wiring arcing before it catches.
   - Leak opens: the old sound, over a seam popping with a thin jet and a plate giving with water gushing in.
   - Welding: the old sound, over a gas torch's roar and a sputtering stick welder.
-  - Leak sealed: the arc snapping off and the seam ticking as it cools, over the old sound (a two-note chime) and hammer taps on the weld.
+  - Leak sealed: the arc snapping off and the seam ticking as it cools, over hammer taps on the weld.
   - Spraying: the old sound, over an icy CO2 blast and a pumped water jet.
-  - Fire out: a last puff with the embers hissing out, over the old sound (the same chime) and the lever let go with the cylinder set down.
-  - Pump stroke: a plunger's squelch, a slosh and a valve's clack, over the old sound and a piston knock with a gulp.
-  - Breaker trips: a fuse blowing with a pop and a fizz, over the old sound and a contactor's clunk with the hum sagging.
+  - Fire out: a last puff with the embers hissing out, over the lever let go with the cylinder set down.
+  - Pump stroke: a plunger's squelch, a slosh and a valve's clack, over a piston knock with a gulp.
+  - Breaker trips: a fuse blowing with a pop and a fizz, over a contactor's clunk with the hum sagging.
   - Wire seated: the old sound, over a plug's firm thock and a spring clip snapping shut.
   - Wire refused: the old sound, over a spark with a sizzle and a dull double bonk.
   - Breaker closes: the old sound, over a knife switch slammed home and a rotary switch with relays.
@@ -503,11 +455,3 @@ Each entry: the idea, the date, why it was cut, and what was chosen instead. Gro
 - **Date:** 2026-12-05
 - **Why cut:** harder to keep fair; some runs would be too easy or too hard.
 - **Instead:** one hand-built map, Kestrel trench.
-
-## Project
-
-### Moving `docs/` to a `specs/` folder
-
-- **Date:** 2026-12-06
-- **Why cut:** the user prefers to keep files where they are.
-- **Instead:** `docs/` holds the design (`specs.md`) and both logs.

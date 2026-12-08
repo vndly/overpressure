@@ -127,13 +127,27 @@ describe('EngineRoom', () => {
     expect(mission.reactor.pressure).toBe(mission.balance.pressureStart)
   })
 
-  it('should not burn methane ice while the hold has none', () => {
+  it('should not burn methane ice while the hold has none, and say why', () => {
     const mission = reactiveMission()
     placePlayer(mission, 'engine')
     const wrapper = mountRoom(mission)
 
     expect(wrapper.getComponent(HoldButton).props('disabled')).toBe(true)
+    expect(wrapper.get('.engine-burn').text()).toContain('No methane ice in the hold')
     expect(wrapper.text()).not.toMatch(/\d+ methane ice in the hold/)
+  })
+
+  it('should drop the reason once methane ice can be burned', async () => {
+    const mission = reactiveMission()
+    placePlayer(mission, 'engine')
+    mission.reactor.fuel = 50
+    const wrapper = mountRoom(mission)
+
+    mission.cargo.units.methane = 1
+    await wrapper.vm.$nextTick()
+
+    expect(wrapper.getComponent(HoldButton).props('disabled')).toBe(false)
+    expect(wrapper.find('.engine-burn .room-note').exists()).toBe(false)
   })
 
   it('should feed methane ice into the reactor while held, then let go once the hold is empty', async () => {
