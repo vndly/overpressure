@@ -1,7 +1,3 @@
-Cleanup lessons.md and rejection.md
-
----
-
 - create an artifact to apply same effect used in the panels and in the background but to all the other thigns in the game: gauges, top bar, sonar, helm levers, valves, buttons, damage board submarine shape, etc. are we missing some?
 
 - find reasons to enter in red night light (Emergency lighting) mode in the submarine. dim amber bulkhead lamps that come on below the battery warning mark, while the gauges still work, or with a manual switch that trades readability for power
