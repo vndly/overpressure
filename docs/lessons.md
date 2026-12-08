@@ -16,9 +16,9 @@ Each entry: the rule, then one line on what broke and one on what now guards it,
 
 #### Test a value that changes with crew size at every crew size, and choose rounding near a threshold on purpose
 
-- **Bug:** a crew of two got the solo-only room-strip lamps and both tools, because 1.67 rounded up to 2 and 0.67 passed a 0.5 threshold.
-- **Guard:** `tests/game/mission.test.ts`, "should light the room strip for a solo crew only" and "should let every player carry one tool at a time, whatever the crew size" (every crew carries one tool since 2026-12-06).
-- **Seen:** 2026-12-05
+- **Bug:** a crew of two got the solo-only room-strip lamps and both tools, because 1.67 rounded up to 2 and 0.67 passed a 0.5 threshold. Again when the breaker overload test ran for a full crew only: a solo player could never trip a breaker by drawing too much, since the most one player draws stayed under the solo limit and a ping's burst ended before the grace ran out; caught by review. A rule the spec promises must be reachable by one player too.
+- **Guard:** `tests/game/mission.test.ts`, "should light the room strip for a solo crew only", "should let every player carry one tool at a time, whatever the crew size" (every crew carries one tool since 2026-12-06) and "should trip a breaker for a ping at full thrust while the ballast tanks blow, at every crew size".
+- **Seen:** 2026-12-05, 2026-12-07
 
 #### End a held job when its work runs out, so a control that vanishes under the finger never stays held
 
@@ -32,7 +32,25 @@ Each entry: the rule, then one line on what broke and one on what now guards it,
 - **Guard:** the heading dial and its tests went with the dive lever on 2026-12-07. The dial clamps every reading to its scale (`src/components/controls/analog_dial.vue`); `tests/components/rooms/pilot_station.test.ts`, "should read how much heavier or lighter the boat is than the water it displaces", checks the buoyancy dial stops at its end. A light boat is capped at 7.5 m/s ahead and 2.5 m/s up or down: `tests/game/submarine_body.test.ts`, "should go at most a quarter quicker ahead, …" and "should rise no faster than the top vertical speed, however light"; `tests/game/mission.test.ts`, "should never hit rock faster than the speed dial reads, however light the boat, at any crew size".
 - **Seen:** 2026-12-05, 2026-12-07
 
+#### Keep what the game must remember in the mission, never in a room's view: a room's view is made afresh on every visit
+
+- **Bug:** the chart's plotted track lived in the chart's view, so it started over each time the player walked into the control room and showed only the way since the last visit; caught by review.
+- **Guard:** the mission keeps the track (`track` in `src/game/mission.ts`); `tests/game/mission.test.ts`, "should mark the boat on the plotted track every two seconds while the chart table has power, wherever the player is"; `tests/components/displays/chart_table.test.ts`, "should dot the way between the marks of the track the mission plotted, those made before the chart was shown included".
+- **Seen:** 2026-12-07
+
+#### Put every number that sets how hard the game is in `src/game/balance.ts`, gauge red lines and shoves included
+
+- **Slip:** the hull gauge's red line (30) was written into the control room and a mine's shove (1.5 m/s) into the mission, against the rule that every balancing value lives in one file; caught by review.
+- **Guard:** `hullWarning` and `mineShoveSpeed` in `src/game/balance.ts`; `tests/components/rooms/control_room.test.ts`, "should mark the hull gauge red below the hull warning"; `tests/game/mission.test.ts`, "should set off a mine the boat runs into, …" checks the shove.
+- **Seen:** 2026-12-07
+
 ### Interface
+
+#### Key each row of a list by something only that row has, never by text two rows can share
+
+- **Bug:** the status panel keyed its emergencies by their message, so two leaks in one room (a mine opens two from a crew of three) shared a key, and when the list changed at both ends at once it showed a third leak row; caught by review.
+- **Guard:** `tests/components/rooms/control_room.test.ts`, "should list each of two leaks in one room on a line of its own, whatever comes and goes around them".
+- **Seen:** 2026-12-07
 
 #### Disable a control whenever its action would do nothing, and show why next to it
 
@@ -215,9 +233,9 @@ Each entry: the rule, then one line on what broke and one on what now guards it,
 
 #### Check every fact a doc or log line states against the code before writing it
 
-- **Slip:** the rejection log's entry for the cut panel notes said the methane ice count still shows in the mining room's cargo hold; the manifest shows weight, not a count. Caught by review.
+- **Slip:** the rejection log's entry for the cut panel notes said the methane ice count still shows in the mining room's cargo hold; the manifest shows weight, not a count. Caught by review. Again in `docs/specs.md`: an audit against the code found eight claims it didn't bear out, among them a red flat-battery alarm no one can see (the flat battery cuts the alarm panel's power too) and a largest breach that "needs" two players, which one player handles alone in a test. Then the rewrite itself promised gaps in the chart's track where the chart had no power, while the track joins those stretches with a straight line; caught by review.
 - **Guard:** this rule; no automated test.
-- **Seen:** 2026-12-06
+- **Seen:** 2026-12-06, 2026-12-07
 
 #### No `!` assertions, tests included: handle the miss instead
 

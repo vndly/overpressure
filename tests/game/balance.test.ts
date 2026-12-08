@@ -7,7 +7,7 @@ describe('balance', () => {
       const balance = resolveBalance(1)
 
       expect(balance.oxygenDrainPerSecond).toBe(0.15)
-      expect(balance.breakerLoadLimit).toBe(14)
+      expect(balance.breakerLoadLimit).toBe(12.5)
     })
 
     it('should give the full-crew values to a full crew', () => {

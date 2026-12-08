@@ -1,6 +1,6 @@
 # Rejected ideas
 
-Design ideas the user turned down or passed over, so they aren't proposed again. An idea here comes back only when something new defeats the reason it was cut; whoever brings it back names the entry and the new fact. Ideas that are only postponed live in the "Future" section of `docs/specs.md`, not here.
+Design ideas the user turned down or passed over, so they aren't proposed again. An idea here comes back only when something new defeats the reason it was cut; whoever brings it back names the entry and the new fact. Ideas that are only postponed live in `docs/future.md`, not here.
 
 Each entry: the idea, the date, why it was cut, and what was chosen instead. Grouped by area, newest last.
 

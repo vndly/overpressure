@@ -54,6 +54,7 @@ const BALANCE_TABLE = {
   ballastFillPerSecond: scaled(0.1, 0.05), // share of the tanks filled or emptied each second at full hydraulic pressure
 
   // ==== Hull ====
+  hullWarning: 30, // hull strength below which its gauge reads red
   depthLimit: 450, // metres: below it the hull takes damage
   depthWarningShare: 0.1, // the last share of the depth limit in which the hull creaks
   depthDamagePerSecond: scaled(0.25, 0.6), // hull lost each second below the depth limit
@@ -68,6 +69,7 @@ const BALANCE_TABLE = {
   collisionBreakersPerSpeed: scaled(0.25, 0.6), // breakers tripped in the hit room for each m/s of impact (rounded)
   mineRadius: 18, // metres from a mine's centre at which it goes off
   mineHullDamage: scaled(12, 30), // hull lost to one mine
+  mineShoveSpeed: 1.5, // m/s a mine's blast shoves the boat away from it
   mineLeaks: scaled(1, 2), // leaks one mine opens in the hit room (rounded), each the largest breach
   mineBreakers: scaled(1, 3), // breakers one mine trips in the hit room (rounded)
 
@@ -77,8 +79,8 @@ const BALANCE_TABLE = {
   blackoutRecovery: 3, // energy the battery needs before systems restart after running flat
   batteryWarning: 15, // energy below which the battery alarm lights
   reactorMaxOutput: 3, // energy per second at full power
-  breakerLoadLimit: scaled(14, 11), // energy per second all systems may draw at once before a breaker trips
-  overloadGraceSeconds: scaled(0.6, 0.2), // how long the load may stay above the limit before a breaker trips
+  breakerLoadLimit: scaled(12.5, 11), // energy per second all systems may draw at once before a breaker trips; a ping at full thrust while the tanks blow goes over it for every crew
+  overloadGraceSeconds: scaled(0.4, 0.2), // how long the load may stay above the limit before a breaker trips; shorter than a ping
   chartDraw: 0.04, // energy per second, always
   controlPanelDraw: 0.05, // energy per second, always
   alarmPanelDraw: 0.03, // energy per second, always

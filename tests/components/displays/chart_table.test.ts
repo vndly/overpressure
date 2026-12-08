@@ -335,26 +335,25 @@ describe('ChartTable', () => {
     })
   })
 
-  it('should add a mark to the plotted track every two seconds of mission time, dotting the way between marks', () => {
+  it('should dot the way between the marks of the track the mission plotted, those made before the chart was shown included', async () => {
     const calls = enableDrawing()
     const mission = reactiveMission()
-    mountChart(mission)
     const scale = 320 / mission.map.width
     const startX = mission.body.x
+    const y = mission.body.y
+    mission.track.push({
+      x: startX,
+      y: y,
+    }, {
+      x: startX + 100,
+      y: y,
+    })
+    const wrapper = mountChart(mission)
     /**
      * Where the track's dots were drawn in the last frame, across the chart in CSS pixels.
      */
     const dots = (): number[] => callsOf(calls, 'arc').filter((args) => args[2] === 1.1).map((args) => Number(args[0]))
 
-    drawFrame(calls)
-    expect(dots()).toEqual([])
-
-    mission.body.x = startX + 100
-    mission.time = 1
-    drawFrame(calls)
-    expect(dots()).toEqual([])
-
-    mission.time = 2.5
     drawFrame(calls)
     const firstStretch = dots()
     expect(firstStretch.length).toBeGreaterThan(0)
@@ -363,8 +362,11 @@ describe('ChartTable', () => {
       expect(x).toBeLessThanOrEqual((startX + 100) * scale)
     }
 
-    mission.body.x = startX + 200
-    mission.time = 4.5
+    mission.track.push({
+      x: startX + 200,
+      y: y,
+    })
+    await wrapper.vm.$nextTick()
     drawFrame(calls)
     expect(dots().length).toBeGreaterThan(firstStretch.length)
     expect(Math.max(...dots())).toBeGreaterThan((startX + 100) * scale)

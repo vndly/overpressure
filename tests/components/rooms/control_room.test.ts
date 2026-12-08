@@ -1,4 +1,4 @@
-import {describe, it, expect, afterEach} from 'vitest'
+import {describe, it, expect, vi, afterEach} from 'vitest'
 import {reactive} from 'vue'
 import {enableAutoUnmount, mount} from '@vue/test-utils'
 import AnalogDial from '@/components/controls/analog_dial.vue'
@@ -221,6 +221,17 @@ describe('ControlRoom', () => {
     expect(dialReading(wrapper, 'Oxygen')).toBe(100)
   })
 
+  it('should mark the hull gauge red below the hull warning', () => {
+    const mission = reactiveMission()
+    const wrapper = mountRoom(mission)
+
+    const hull = wrapper.findAllComponents(AnalogDial).find((dial) => dial.props('label') === 'Hull')
+    if (hull === undefined) {
+      throw new Error('No hull gauge')
+    }
+    expect(hull.props('dangerBelow')).toBe(mission.balance.hullWarning)
+  })
+
   it('should mark the last tenth of the cargo gauge red, as the cargo hold\'s gauge does', () => {
     const mission = reactiveMission()
     const wrapper = mountRoom(mission)
@@ -282,6 +293,34 @@ describe('ControlRoom', () => {
 
     expect(soundingAlarms(wrapper)).toEqual(['Breaker, alarm'])
     expect(messages(wrapper)).toEqual(['Welder breaker tripped'])
+  })
+
+  it('should list each of two leaks in one room on a line of its own, whatever comes and goes around them', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined)
+    const mission = reactiveMission()
+    const wrapper = mountRoom(mission)
+
+    const fire = mission.fireWatch.ignite('engine')
+    mission.hull.openLeak('engine')
+    mission.hull.openLeak('engine')
+    await wrapper.vm.$nextTick()
+    expect(messages(wrapper)).toEqual([
+      'Fire in the engine room',
+      'Leak in the engine room',
+      'Leak in the engine room',
+    ])
+
+    // The list changes at both ends at once, so its rows are matched up by their keys
+    mission.fireWatch.extinguish(fire.id, Infinity)
+    mission.oxygen.level = mission.balance.oxygenWarning - 1
+    await wrapper.vm.$nextTick()
+    expect(messages(wrapper)).toEqual([
+      'Leak in the engine room',
+      'Leak in the engine room',
+      'Oxygen low',
+    ])
+    expect(warn.mock.calls.flat().join(' ')).not.toContain('Duplicate keys')
+    warn.mockRestore()
   })
 
   it('should zero the gauges and empty the list while the status panel has no power, leaving the alarm lamps lit', async () => {

@@ -18,7 +18,7 @@ import {FireWatch} from '@/game/fire_watch'
 import {Helm} from '@/game/helm'
 import {Hull} from '@/game/hull'
 import {Hydraulics} from '@/game/hydraulics'
-import {MissionMap, type DepositLayout, type MapLayout, type MineLayout} from '@/game/mission_map'
+import {MissionMap, type DepositLayout, type MapLayout, type MineLayout, type Point} from '@/game/mission_map'
 import {OxygenSupply} from '@/game/oxygen_supply'
 import {PowerGrid} from '@/game/power_grid'
 import {Random} from '@/game/random'
@@ -152,6 +152,7 @@ export interface MissionOptions {
 export class Mission {
   static readonly STEP_SECONDS = 1 / 30 // the simulation's fixed step
   static readonly PUMP_STROKE_SECONDS = 1 // the pump sounds once per stroke, this often while it is held
+  static readonly TRACK_MARK_SECONDS = 2 // the chart table's plotter marks the boat this often while it has power
   readonly balance: Balance // the values for this crew size
   readonly crewSize: number // how many players the balance is set for
   readonly map: MissionMap // the seabed
@@ -174,6 +175,8 @@ export class Mission {
   extractSeconds = 0 // work done on the deposit the arm is on
   extractDepositId: number | null = null // the deposit the arm is on
   pumpSeconds = 0 // how long the pump has run since it was last pressed
+  track: Point[] = [] // where the chart table's plotter has marked the boat, oldest first
+  private lastTrackMarkAt = -Infinity // mission time of the last track mark
   private footfalls = 0 // feet landed on the walk under way, so they alternate
   private lastStride = -1 // the figure's change of step the last foot landed on, so no stride lands twice
   outcome: MissionOutcome | null = null // set once the mission is over
@@ -689,6 +692,14 @@ export class Mission {
       this.collide(collision)
     }
     this.checkMines()
+    // The chart table's plotter marks the boat while it has power, whoever is watching it
+    if (this.isPowered('chart') && this.time - this.lastTrackMarkAt >= Mission.TRACK_MARK_SECONDS) {
+      this.track.push({
+        x: this.body.x,
+        y: this.body.y,
+      })
+      this.lastTrackMarkAt = this.time
+    }
 
     const seam = this.hull.step(seconds, this.body.depth, this.random.next())
     if (seam !== null) {
@@ -961,8 +972,8 @@ export class Mission {
       this.mineBlast(Mission.roomAt(Math.max(-SubmarineBody.HALF_LENGTH, Math.min(SubmarineBody.HALF_LENGTH, dx))))
       // The blast shoves the boat away from the mine
       const distance = Math.hypot(dx, dy) || 1
-      this.body.velocityX -= (dx / distance) * 1.5
-      this.body.velocityY -= (dy / distance) * 1.5
+      this.body.velocityX -= (dx / distance) * this.balance.mineShoveSpeed
+      this.body.velocityY -= (dy / distance) * this.balance.mineShoveSpeed
     }
   }
 

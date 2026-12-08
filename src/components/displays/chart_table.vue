@@ -30,8 +30,6 @@ interface Velocity {
 }
 
 const canvas = ref<HTMLCanvasElement | null>(null)
-const track: Point[] = [] // where the plotter has marked the boat, oldest first
-let lastMarkAt = -Infinity // mission time of the last track mark
 
 const DESKTOP_LETTERING = 16 // pixel size of the lettering on desktop screens
 const SMALLEST_LETTERING = 9 // the smallest it shrinks to on narrow screens
@@ -292,9 +290,10 @@ function drawMarkings(screen: Screen, map: MissionMap, depthLimit: number, font:
 /**
  * Points every so many pixels along the plotted track, from its first mark to its last.
  * @param screen The screen.
+ * @param track Where the plotter has marked the boat, oldest first, in metres.
  * @param spacing CSS pixels between two points.
  */
-function trackDots(screen: Screen, spacing: number): Point[] {
+function trackDots(screen: Screen, track: readonly Point[], spacing: number): Point[] {
   const dots: Point[] = []
   let carried = 0 // how far into the next stretch the next dot falls
   for (let i = 1; i < track.length; i++) {
@@ -327,14 +326,15 @@ function trackDots(screen: Screen, spacing: number): Point[] {
  * a small submarine facing the way it moves, with a tick ahead of it that grows with its speed. The cursor holds
  * steady and bright, never blinking.
  * @param screen The screen.
+ * @param track Where the plotter has marked the boat, oldest first, in metres.
  * @param boat Where the boat is, in metres.
  * @param velocity How the boat is moving.
  */
-function drawPlotter(screen: Screen, boat: Point, velocity: Velocity): void {
+function drawPlotter(screen: Screen, track: readonly Point[], boat: Point, velocity: Velocity): void {
   const {
     ctx, scale, phosphor, glow,
   } = screen
-  const dots = trackDots(screen, screen.phone ? 3 : 5)
+  const dots = trackDots(screen, track, screen.phone ? 3 : 5)
   dots.forEach((dot, index) => {
     ctx.fillStyle = colorWithAlpha(phosphor, 0.12 + 0.63 * ((index + 1) / dots.length))
     ctx.beginPath()
@@ -450,16 +450,9 @@ function draw(): void {
   drawRock(screen, map)
   drawMarkings(screen, map, mission.balance.depthLimit, font, !phoneScreen)
 
-  // The plotter: track and cursor, only while the chart table has power
+  // The plotter: the track the mission has kept and the cursor, only while the chart table has power
   if (mission.isPowered('chart')) {
-    if (mission.time - lastMarkAt >= 2) {
-      track.push({
-        x: mission.body.x,
-        y: mission.body.y,
-      })
-      lastMarkAt = mission.time
-    }
-    drawPlotter(screen, mission.body, mission.body)
+    drawPlotter(screen, mission.track, mission.body, mission.body)
   }
   drawTubeCorners(screen)
 }

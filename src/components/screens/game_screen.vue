@@ -53,7 +53,7 @@ function newMission(): Mission {
 }
 
 const mission = shallowRef(newMission())
-const missionNumber = ref(1) // counts restarts, so a new mission remounts the room and clears its plotted track
+const missionNumber = ref(1) // counts restarts, so a new mission remounts the room and starts its views afresh
 const paused = ref(false)
 const askingToLeave = ref(false) // whether the Leave the mission? dialog is open
 const muted = ref(false)

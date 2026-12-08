@@ -385,6 +385,34 @@ describe('Mission', () => {
       ]).toContain(systems[0])
     })
 
+    it('should trip a breaker for a ping at full thrust while the ballast tanks blow, at every crew size', () => {
+      for (let crewSize = 1; crewSize <= MAX_CREW; crewSize++) {
+        const mission = testMission(crewSize)
+        expect(mission.here).toBe('control')
+        mission.helm.setThrust(1)
+        mission.helm.setBallast(0)
+        run(mission, 4.5)
+        mission.grid.battery = 100
+
+        expect(mission.ping()).toBe(true)
+        run(mission, mission.balance.sonarPingSeconds)
+
+        expect(mission.breakers.tripped.length).toBe(1)
+      }
+    })
+
+    it('should let a solo player ping at full thrust with the ballast tanks still, without tripping a breaker', () => {
+      const mission = testMission()
+      mission.helm.setThrust(1)
+      run(mission, 4.5)
+      mission.grid.battery = 100
+
+      expect(mission.ping()).toBe(true)
+      run(mission, mission.balance.sonarPingSeconds)
+
+      expect(mission.breakers.tripped).toEqual([])
+    })
+
     it('should let the player reset a breaker only in its room', () => {
       const mission = testMission()
       walk(mission, 'engine')
@@ -433,6 +461,35 @@ describe('Mission', () => {
       run(mission, 3)
 
       expect(mission.body.velocityX).toBe(0)
+    })
+  })
+
+  describe('track', () => {
+    it('should mark the boat on the plotted track every two seconds while the chart table has power, wherever the player is', () => {
+      const mission = testMission()
+      mission.walkTo('damage')
+
+      run(mission, 1.9)
+      expect(mission.track.length).toBe(1)
+      expect(first(mission.track).x).toBeCloseTo(mission.map.start.x)
+      run(mission, 0.2)
+      expect(mission.track.length).toBe(2)
+      run(mission, 2.9)
+
+      expect(mission.here).toBe('damage')
+      expect(mission.track.length).toBe(3)
+    })
+
+    it('should mark nothing while the chart table has no power', () => {
+      const mission = testMission()
+      mission.breakers.tripped.push({
+        system: 'chart',
+        puzzleSeed: 1,
+      })
+
+      run(mission, 5)
+
+      expect(mission.track).toEqual([])
     })
   })
 
@@ -971,6 +1028,7 @@ describe('Mission', () => {
       expect(mission.hull.strength).toBe(100 - mission.balance.mineHullDamage)
       expect(mission.hull.leaks[0]?.room).toBe('control')
       expect(mission.fireWatch.fires[0]?.room).toBe('control')
+      expect(mission.body.velocityX).toBeCloseTo(-mission.balance.mineShoveSpeed)
       expect(mission.takeEvents().some((event) => event.kind === 'mine')).toBe(true)
     })
 
@@ -1076,6 +1134,53 @@ describe('Mission', () => {
         expect(mission.hull.flood).toBe(0)
         expect(mission.outcome).toBeNull()
       }
+    })
+
+    it('should let a solo player who sets off at once from the far end put out a mine\'s fire, seal its breach and pump the room dry before the boat is lost', () => {
+      const mission = new Mission({
+        layout: DEEP_SEA,
+        crewSize: 1,
+        seed: 1,
+      })
+      // No one else aboard: the player deals with the fire as well, one tool at a time
+      expect(mission.here).toBe('control')
+      mission.mineBlast('control')
+      expect(mission.fireWatch.fires.map((fire) => fire.room)).toEqual(['control'])
+      expect(mission.hull.leaks.map((leak) => leak.size)).toEqual([1])
+
+      hurryTo(mission, 'damage')
+      expect(mission.takeTool('welder')).toBe(true)
+      hurryTo(mission, 'control')
+      for (const leak of [...mission.hull.leaks]) {
+        holdUntilDone(mission, {
+          kind: 'weld',
+          leakId: leak.id,
+        })
+      }
+
+      hurryTo(mission, 'damage')
+      mission.returnTool('welder')
+      expect(mission.takeTool('extinguisher')).toBe(true)
+      hurryTo(mission, 'control')
+      for (const fire of [...mission.fireWatch.fires]) {
+        holdUntilDone(mission, {
+          kind: 'extinguish',
+          fireId: fire.id,
+        })
+      }
+
+      hurryTo(mission, 'damage')
+      mission.returnTool('extinguisher')
+      expect(mission.takeTool('pump')).toBe(true)
+      hurryTo(mission, 'control')
+      holdUntilDone(mission, {
+        kind: 'pump',
+      })
+
+      expect(mission.hull.leaks).toEqual([])
+      expect(mission.fireWatch.fires).toEqual([])
+      expect(mission.hull.flood).toBe(0)
+      expect(mission.outcome).toBeNull()
     })
   })
 
