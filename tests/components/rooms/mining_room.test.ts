@@ -339,10 +339,12 @@ describe('MiningRoom', () => {
   it('should drop the reason once methane can be burned', async () => {
     const mission = reactiveMission()
     placePlayer(mission, 'mining')
-    mission.reactor.fuel = 50
-    const wrapper = mountRoom(mission)
-
     mission.cargo.units.methane = 1
+    mission.reactor.fuel = mission.balance.fuelCapacity
+    const wrapper = mountRoom(mission)
+    expect(wrapper.find('.mining-burn .room-note').exists()).toBe(true)
+
+    mission.reactor.fuel = 50
     await wrapper.vm.$nextTick()
 
     expect(holdButton(wrapper, 'Burn methane').props('disabled')).toBe(false)

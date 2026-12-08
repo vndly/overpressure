@@ -219,7 +219,7 @@ const handLabel = computed(() => toolInHand.value === null ? 'Nothing in hand' :
   gap: 0.25rem;
 }
 
-/* A compartment, its bulkhead hatch the button, raised off the strip by its bevel */
+/* A compartment, its bulkhead hatch the button: a black rim round a bevelled plate, so it stands off the strip */
 .room-strip-room {
   position: relative;
   display: flex;
@@ -227,7 +227,7 @@ const handLabel = computed(() => toolInHand.value === null ? 'Nothing in hand' :
   gap: 0.5rem;
   width: 100%;
   padding: 0.5rem 0.625rem;
-  border: 0.125rem solid transparent;
+  border: 0.125rem solid var(--color-plate);
   border-radius: 0.375rem;
   background: var(--color-panel-shadow);
   box-shadow: inset 0 1px 0 var(--color-panel-highlight), inset 0 -2px 0 var(--color-plate);

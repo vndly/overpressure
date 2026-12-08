@@ -104,6 +104,11 @@ const HYDRAULICS: HeldAction = {
   gap: 1.5rem;
 }
 
+/* The button level with the dial's face: a bottom margin as tall as the name plate under the face, and the gap above it */
+.maintenance-button {
+  margin-bottom: calc(0.375rem + 0.8125rem * 1.25 + 0.1875rem + 0.125rem);
+}
+
 /* Narrow screens: the generator over the pump */
 @media (max-width: 64rem) {
   .maintenance-room {

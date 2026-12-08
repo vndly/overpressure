@@ -22,6 +22,7 @@ When the oxygen gauge falls below its red mark (30%), the crew starts to suffer 
 - The room strip, its room lamps, the tool in hand and the dialogs (Paused, Leave the mission?, the end-of-mission report). They are never blurred or darkened.
 - A comment above `TOOL_WALK_FACTORS` in `src/game/balance.ts` speaks of "a steam burst left unvented" in the repairs tests, but no such test was found. This was noticed and left alone.
 - The user's uncommitted edits in `src/components/rooms/mining_room.vue` and its test are not touched.
+- The emergency lighting (amber wash, blackout dark, the dip near overload). It is built first, by `plan-emergency-lighting.md`; this plan only fits around it (see Interactions).
 
 ## Decisions
 
@@ -40,6 +41,8 @@ When the oxygen gauge falls below its red mark (30%), the crew starts to suffer 
 13. **Every crew member feels the effects**, because the whole crew shares one oxygen supply. Reason: the oxygen level is one value for the boat.
 14. **The welder and the generator still draw power per real second**, so a slower weld uses more battery. Reason: the user saw this default and kept it.
 15. **The heartbeat tells the screen when it beats, even while muted, and the screen pulses then.** This copies how the hull's creak already shakes the room (`creak()` in `src/audio/sound_board.ts` and `tick()` in `src/components/screens/game_screen.vue`). The blur and muffling follow the oxygen level at all times. Only the heartbeat and its pulse stop when the mission is paused or over. Reason: the existing creak pattern in the code.
+16. **The blur, the dark edges and the pulse live on their own layer, never on `main.game-room` or the lighting layer.** The layer is a real element laid after the lighting layer inside `main.game-room`, positioned over the room view, with no z-index and `pointer-events: none`. It blurs what lies under it with `backdrop-filter`, draws the dark edges as its background, and runs the pulse as its only animation. Reason: `main.game-room` already runs the shake animation and the lighting layer the dip, and a second animation set on the same element would replace the first; the lessons forbid a z-index for layering inside a room.
+17. **The low-oxygen edges and the emergency light together are capped so text stays readable.** Reason: `plan-emergency-lighting.md` (built first) leaves this cap to whichever plan is built second.
 
 ## Facts checked in the code
 
@@ -53,7 +56,8 @@ Checked 2026-12-08.
 - `src/game/fire_watch.ts`: `step(seconds, random)` grows each fire by `fireGrowthPerSecond * seconds`, and uses the same seconds for the spread chance.
 - `src/game/hull.ts`: `weld()` shrinks a leak by `seconds / (weldSeconds × (1 + water / weldHalfSpeedWater))`, and `pump()` takes `pumpPerSecond * seconds` of water out.
 - `src/audio/sound_board.ts`: `unlock()` builds `master` (a gain at 0.5 into the speakers) and `steelRoom` (an echo send into `master`). The private `output()` returns where sounds go (master or steelRoom, or null while muted). `creak(state)` returns true when the hull groaned, heard or muted, so the screen can shudder.
-- `src/components/screens/game_screen.vue`: `tick()` steps the mission, plays events, and shakes the room when the hull creaks below the depth limit. The room is `<main class="game-room">` (bulkhead plus room view), with the room strip before it and the dialogs and `MissionReport` after it, outside `main`.
+- `src/components/screens/game_screen.vue`: `tick()` steps the mission, plays events, and shakes the room when the hull creaks below the depth limit. The room is `<main class="game-room">` (bulkhead plus room view), with the room strip before it and the dialogs and `MissionReport` after it, outside `main`. `main.game-room` carries the class `is-shaking` and the inline style `--shake-strength`, and `.game-room.is-shaking` runs the `game-shake` animation.
+- These game-screen facts describe the code before `plan-emergency-lighting.md`, which is built first. After it, `main.game-room` also holds its light layer after `.game-room-view`, `tick()` also watches for the dip, and `styles.css` has a "Room lighting" token group. Re-check `game_screen.vue`, its test file and `styles.css` before Phase 4.
 - `src/components/dev/dev_panel.vue` (dev server only) can set the oxygen level directly.
 - `tests/audio/sound_board.test.ts` stands in for the browser's audio with a `FakeAudioContext` that records what the sound board asks of it.
 - `tests/game/mission.test.ts` has the repair scenarios: a mine in the bow room for every crew size, and a solo player handling a mine's fire as well. Both start at full oxygen. Unverified: whether oxygen falls below 30% during the solo scenario, where a fire burns too. If it does, the slowdown now applies there.
@@ -126,7 +130,9 @@ The room under the strip blurs and darkens at its edges by the strength, and swe
 - [ ] **Load the design skill.** Load the `frontend-design` skill before changing the UI.
 - [ ] **Write the failing screen tests.** In `tests/components/screens/game_screen.test.ts`:
   - `'should leave the room sharp above the red mark and blur it below, the room strip untouched'`: the room's strength style variable is 0 at 40% and above 0 at 10%, and the strip carries no such style.
-  - `'should pulse the room on each heartbeat while the mission runs, and not while paused'`.
+  - `'should pulse the room on each heartbeat while the mission runs, and not while paused'`: the pulse class appears on the low-oxygen layer, never on `main.game-room`.
+  - `'should keep the room shaking when a heartbeat pulses during a hit'`: `main.game-room` keeps `is-shaking` while the layer pulses.
+  - `'should lay the low-oxygen layer after the light layer inside the room'`.
   Unmount in `afterEach` as the file already does, and drive frames and timers by hand per the test lessons. Run them and see them fail.
 - [ ] **Add the colour token.** In `src/assets/styles.css`, add one `rgba()` token on `:root` for the darkened edges (for example `--color-breathless-shade`).
 - [ ] **Wire the screen.** In `src/components/screens/game_screen.vue`, in `tick()`, pass the mission's strength to the sound board's muffling every frame. While the mission runs, call the heartbeat, and on a beat toggle a pulse class on `main.game-room` the same way `shake()` does. Bind the strength as a CSS variable on `main.game-room`.
