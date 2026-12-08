@@ -151,7 +151,7 @@ export const RESOURCES: readonly ResourceKind[] = [
 
 /** What each resource is called on screen */
 export const RESOURCE_NAMES: Record<ResourceKind, string> = {
-  methane: 'Methane ice',
+  methane: 'Methane',
   manganese: 'Manganese',
   cobalt: 'Cobalt',
   gold: 'Gold',

@@ -30,7 +30,7 @@ const HYDRAULICS: HeldAction = {
     >
       <div class="maintenance-pair">
         <AnalogDial
-          :value="mission.oxygen.level"
+          :value="mission.isPowered('oxygenGenerator') ? mission.oxygen.level : 0"
           :min="0"
           :max="100"
           label="Oxygen"
@@ -58,7 +58,7 @@ const HYDRAULICS: HeldAction = {
     >
       <div class="maintenance-pair">
         <AnalogDial
-          :value="mission.hydraulics.pressure"
+          :value="mission.isPowered('hydraulicPump') ? mission.hydraulics.pressure : 0"
           :min="0"
           :max="100"
           label="Hydraulic pressure"

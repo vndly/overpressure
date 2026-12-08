@@ -407,10 +407,15 @@ function draw(): void {
     narrow: narrow,
     clock: prefersReducedMotion() ? 0 : (performance.now() - startedAt) / 1000,
   }
-  const marks = settleOnSeabed(frame.view, depositMarks(frame.view, props.mission))
-  const target = marks.find((mark) => mark.extracting)
   frame.ctx.fillStyle = frame.black
   frame.ctx.fillRect(0, 0, surface.width, surface.height)
+  // Without the arm's power the monitor is dead: a blank screen
+  if (!props.mission.isPowered('miningArm')) {
+    drawScreenCorners(frame)
+    return
+  }
+  const marks = settleOnSeabed(frame.view, depositMarks(frame.view, props.mission))
+  const target = marks.find((mark) => mark.extracting)
   drawRock(frame)
   drawDeposits(frame, marks)
   drawReticle(frame)

@@ -70,7 +70,7 @@ describe('MissionReport', () => {
     expect(wrapper.get('h2').text()).toBe('Docked')
     expect(wrapper.get('.mission-report-money').text()).toBe(`$${money}`)
     expect(wrapper.findAll('.mission-report-manifest li').map((line) => line.text())).toEqual([
-      `1 × Methane ice: $${RESOURCE_BALANCE.methane.value}`,
+      `1 × Methane: $${RESOURCE_BALANCE.methane.value}`,
       `2 × Gold: $${2 * RESOURCE_BALANCE.gold.value}`,
     ])
   })

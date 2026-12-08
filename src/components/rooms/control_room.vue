@@ -216,6 +216,7 @@ function ping(): void {
       system="chart"
       title="Chart table"
       class="control-chart"
+      :dark="!mission.isPowered('chart')"
     >
       <ChartTable :mission="mission" />
     </SystemPanel>

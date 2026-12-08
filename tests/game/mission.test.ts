@@ -519,10 +519,10 @@ describe('Mission', () => {
       expect(mission.blocker({
         kind: 'weld',
         leakId: leak.id,
-      })).toBe('Fetch the welder from damage control')
+      })).toBe('No welder in hand')
       expect(mission.blocker({
         kind: 'burn',
-      })).toBe('No methane ice in the hold')
+      })).toBe('No methane in the hold')
     })
 
     it('should seal a leak with the welder fetched from damage control', () => {
@@ -597,7 +597,7 @@ describe('Mission', () => {
       expect(mission.blocker({
         kind: 'extract',
         depositId: deposit.id,
-      })).toBe('Too fast: slow down to mine')
+      })).toBe('Too fast to mine')
 
       mission.body.velocityX = 0
       mission.hold({
@@ -624,7 +624,7 @@ describe('Mission', () => {
       expect(mission.holding).toBeNull()
     })
 
-    it('should burn methane ice from the hold into fuel', () => {
+    it('should burn methane from the hold into fuel', () => {
       const mission = testMission()
       mission.cargo.add('methane')
       mission.reactor.fuel = 50
@@ -641,7 +641,7 @@ describe('Mission', () => {
   })
 
   describe('jobs done by hand', () => {
-    it('should burn methane ice during a blackout with empty tanks, so the reactor can restart', () => {
+    it('should burn methane during a blackout with empty tanks, so the reactor can restart', () => {
       const mission = testMission()
       mission.cargo.add('methane')
       walk(mission, 'engine')
@@ -726,7 +726,7 @@ describe('Mission', () => {
       mission.hull.water.maintenance = 30
       walk(mission, 'maintenance')
 
-      expect(mission.blocker(PUMP)).toBe('Fetch the pump from damage control')
+      expect(mission.blocker(PUMP)).toBe('No pump in hand')
       walk(mission, 'damage')
       expect(mission.takeTool('pump')).toBe(true)
       expect(mission.blocker(PUMP)).toBe('The room is dry')
@@ -1227,7 +1227,7 @@ describe('Mission', () => {
       })
     })
 
-    it('should be lost when fuel and battery are both gone and no methane ice is left to burn', () => {
+    it('should be lost when fuel and battery are both gone and no methane is left to burn', () => {
       const stranded = testMission()
       stranded.reactor.fuel = 0
       stranded.grid.battery = 0

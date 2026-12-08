@@ -146,7 +146,34 @@ describe('MiningCamera', () => {
     drawFrame(calls)
     expect(texts(calls).filter((text) => text.endsWith(', in reach'))).toHaveLength(mission.depositsInReach.length)
     expect(texts(calls).filter((text) => text.endsWith(', in reach'))).toHaveLength(2)
-    expect(texts(calls)).toEqual(expect.arrayContaining(['Methane ice, in reach']))
+    expect(texts(calls)).toEqual(expect.arrayContaining(['Methane, in reach']))
+  })
+
+  it('should show a blank screen while the arm has no power, and the seabed again once it has power', () => {
+    const calls = enableDrawing()
+    const mission = reactiveMission()
+    hoverOverMethane(mission)
+    mountCamera(mission)
+
+    drawFrame(calls)
+    expect(texts(calls)).toEqual(expect.arrayContaining(['Methane, in reach']))
+
+    mission.breakers.tripped.push({
+      system: 'miningArm',
+      puzzleSeed: 1,
+    })
+    drawFrame(calls)
+    expect(texts(calls)).toEqual([])
+    expect(calls.some((call) => call.method === 'stroke')).toBe(false)
+
+    mission.breakers.tripped = []
+    mission.grid.blackout = true
+    drawFrame(calls)
+    expect(texts(calls)).toEqual([])
+
+    mission.grid.blackout = false
+    drawFrame(calls)
+    expect(texts(calls)).toEqual(expect.arrayContaining(['Methane, in reach']))
   })
 
   it('should show the arm working on the deposit being extracted, with its progress', () => {
@@ -165,7 +192,7 @@ describe('MiningCamera', () => {
     })
     drawFrame(calls)
     expect(texts(calls)).toEqual(expect.arrayContaining([
-      'Extracting methane ice',
+      'Extracting methane',
       '0%',
     ]))
 

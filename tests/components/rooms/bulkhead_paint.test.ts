@@ -57,7 +57,10 @@ async function freshPaint() {
 }
 
 /**
- * Runs frames by hand: each frame the test lets go by calls the callbacks asked for since the last.
+ * Runs frames by hand: each frame the test lets go by calls the callbacks asked for since the last. The clock moves
+ * on a millisecond each time it is read, so how many frames a painting takes follows from its work alone: on the
+ * real clock a busy machine stretched the painting past the frames a test let go by, and the test then waited for a
+ * frame that never came.
  * @returns Lets the given number of frames go by, a few promise turns apart so paintings move on between them.
  */
 function frameByFrame(): (count: number) => Promise<void> {
@@ -66,13 +69,18 @@ function frameByFrame(): (count: number) => Promise<void> {
     frames.push(callback)
     return frames.length
   })
+  let clock = 0
+  vi.spyOn(performance, 'now').mockImplementation(() => {
+    clock += 1
+    return clock
+  })
   return async (count) => {
     for (let i = 0; i < count; i++) {
       for (let tick = 0; tick < 20; tick++) {
         await Promise.resolve()
       }
       for (const frame of frames.splice(0)) {
-        frame(performance.now())
+        frame(clock)
       }
     }
   }

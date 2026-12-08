@@ -103,6 +103,7 @@ onBeforeUnmount(() => {
     <div class="station-panel-head">
       <h2 class="label-plate station-panel-title">{{ title }}</h2>
       <slot name="plate" />
+      <p v-if="dark" class="station-panel-dark">No power</p>
     </div>
     <div class="station-panel-stage">
       <div class="station-panel-body" :inert="$slots.cover !== undefined">
@@ -115,7 +116,6 @@ onBeforeUnmount(() => {
     <div v-if="$slots.foot" class="station-panel-foot">
       <slot name="foot" />
     </div>
-    <p v-if="dark" class="station-panel-dark">No power</p>
   </section>
 </template>
 
@@ -147,6 +147,7 @@ onBeforeUnmount(() => {
 /* The name plate, with anything that belongs to it close beside */
 .station-panel-head {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 0.5rem;
   min-width: 0;
@@ -212,10 +213,9 @@ onBeforeUnmount(() => {
   }
 }
 
+/* At the right of the name plate's row, or on a row of its own under it where a narrow panel has no room beside it */
 .station-panel-dark {
-  position: absolute;
-  top: 0.75rem;
-  right: 1rem;
+  margin-left: auto;
   color: var(--color-alarm);
   font-family: var(--font-label);
   font-size: 0.875rem;

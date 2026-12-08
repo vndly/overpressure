@@ -64,6 +64,15 @@ function holdButton(wrapper: ReturnType<typeof mountRoom>, label: string) {
   return found
 }
 
+/**
+ * The reading a dial's needle shows.
+ * @param wrapper The mounted room.
+ * @param label The dial's name.
+ */
+function dialReading(wrapper: ReturnType<typeof mountRoom>, label: string): number {
+  return Number(wrapper.get(`[role="meter"][aria-label="${label}"]`).attributes('aria-valuenow'))
+}
+
 describe('MaintenanceRoom', () => {
   it('should make oxygen while its button is held, lit, and stop on release', async () => {
     const mission = reactiveMission()
@@ -149,6 +158,47 @@ describe('MaintenanceRoom', () => {
     expect(holdButton(wrapper, 'Make oxygen').props('disabled')).toBe(true)
     expect(wrapper.get('section[aria-label="Oxygen generator"]').text()).toContain('No power')
     expect(wrapper.get('section[aria-label="Hydraulic pump"]').text()).not.toContain('No power')
+  })
+
+  it.each([
+    [
+      'oxygenGenerator',
+      'Oxygen',
+      'Hydraulic pressure',
+    ],
+    [
+      'hydraulicPump',
+      'Hydraulic pressure',
+      'Oxygen',
+    ],
+  ] as const)('should read zero on the dial of the %s only while its breaker is tripped', async (system, deadDial, liveDial) => {
+    const mission = reactiveMission()
+    mission.oxygen.level = 70
+    mission.hydraulics.pressure = 60
+    const wrapper = mountRoom(mission)
+    const before = dialReading(wrapper, liveDial)
+
+    mission.breakers.tripped.push({
+      system: system,
+      puzzleSeed: 1,
+    })
+    await wrapper.vm.$nextTick()
+
+    expect(dialReading(wrapper, deadDial)).toBe(0)
+    expect(dialReading(wrapper, liveDial)).toBe(before)
+  })
+
+  it('should read zero on both dials in a blackout', async () => {
+    const mission = reactiveMission()
+    mission.oxygen.level = 70
+    mission.hydraulics.pressure = 60
+    const wrapper = mountRoom(mission)
+
+    mission.grid.blackout = true
+    await wrapper.vm.$nextTick()
+
+    expect(dialReading(wrapper, 'Oxygen')).toBe(0)
+    expect(dialReading(wrapper, 'Hydraulic pressure')).toBe(0)
   })
 
   it('should show no note under the oxygen generator, however empty the supply', async () => {

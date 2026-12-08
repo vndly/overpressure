@@ -1,5 +1,5 @@
 /**
- * Deposits drawn as the things they are: methane ice as pointed crystals, manganese as round nodules,
+ * Deposits drawn as the things they are: methane as pointed ice crystals, manganese as round nodules,
  * cobalt as flat crust plates, gold as flecks in a lump of rock. Sizes are in metres of deposit.
  */
 import type {ResourceKind} from '@/game/catalog'

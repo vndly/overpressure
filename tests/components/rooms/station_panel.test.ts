@@ -112,6 +112,22 @@ describe('StationPanel', () => {
     expect(wrapper.find('.station-panel-dark').exists()).toBe(false)
   })
 
+  it('should say it has no power in the name plate\'s row, after anything beside the plate, so a narrow panel wraps it rather than laying it over a lamp', () => {
+    const wrapper = mount(StationPanel, {
+      props: {
+        title: 'Reactor',
+        dark: true,
+      },
+      slots: {
+        plate: '<span class="breaker-lamp">lamp</span>',
+      },
+    })
+
+    const head = wrapper.get('.station-panel-head')
+    expect(head.find('.station-panel-dark').exists()).toBe(true)
+    expect(head.element.lastElementChild?.classList.contains('station-panel-dark')).toBe(true)
+  })
+
   describe('worn paint', () => {
     it('should lay its wrinkle paint and its own wear under its rivets once they are painted', async () => {
       enableDrawing()

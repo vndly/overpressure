@@ -1,4 +1,6 @@
 import {describe, it, expect} from 'vitest'
+import {resolveBalance} from '@/game/balance'
+import {RESOURCES, type ResourceKind} from '@/game/catalog'
 import {KESTREL_TRENCH} from '@/game/kestrel_trench_layout'
 import {MissionMap, type MapLayout} from '@/game/mission_map'
 
@@ -147,13 +149,40 @@ describe('MissionMap', () => {
       expect(map.mines.length).toBeGreaterThan(5)
     })
 
-    it('should put the gold below the depth limit and the manganese just above it', () => {
+    it('should lay every dearer resource deeper than all of a cheaper one, the gold below the depth limit and the cobalt above it', () => {
       const map = new MissionMap(KESTREL_TRENCH)
-      const gold = map.deposits.filter((deposit) => deposit.resource === 'gold')
-      const manganese = map.deposits.filter((deposit) => deposit.resource === 'manganese')
+      const depths = RESOURCES.map((resource) => map.deposits.filter((deposit) => deposit.resource === resource).map((deposit) => deposit.y))
 
-      expect(gold.every((deposit) => deposit.y > 450)).toBe(true)
-      expect(manganese.every((deposit) => deposit.y > 400 && deposit.y < 450)).toBe(true)
+      for (let i = 1; i < depths.length; i++) {
+        expect(Math.min(...(depths[i] ?? []))).toBeGreaterThan(Math.max(...(depths[i - 1] ?? [])))
+      }
+      const depthLimit = resolveBalance(1).depthLimit
+      expect(map.deposits.filter((deposit) => deposit.resource === 'gold').every((deposit) => deposit.y > depthLimit)).toBe(true)
+      expect(map.deposits.filter((deposit) => deposit.resource === 'cobalt').every((deposit) => deposit.y < depthLimit)).toBe(true)
+    })
+
+    it('should rest every deposit on rock, with open water above it, inside a zone of its own resource', () => {
+      const map = new MissionMap(KESTREL_TRENCH)
+
+      for (const deposit of map.deposits) {
+        const column = Math.floor(deposit.x / map.cellSize)
+        const row = Math.floor(deposit.y / map.cellSize)
+        expect(map.cellKind(column, row + 1)).not.toBe('water')
+        expect(map.cellKind(column, row - 1)).toBe('water')
+        expect(map.zones.some((zone) => zone.resource === deposit.resource && MissionMap.contains(deposit, zone))).toBe(true)
+      }
+    })
+
+    it('should keep five deposits each of methane, manganese and cobalt, and four of gold', () => {
+      const map = new MissionMap(KESTREL_TRENCH)
+      const count = (resource: ResourceKind) => map.deposits.filter((deposit) => deposit.resource === resource).length
+
+      expect(RESOURCES.map(count)).toEqual([
+        5,
+        5,
+        5,
+        4,
+      ])
     })
   })
 })

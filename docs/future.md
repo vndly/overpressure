@@ -3,7 +3,7 @@
   - Currents that move the submarine away from its path
 - If lost, the submarine can surface and get a GPS position to know where you are
 - receive instructions by radio. they come and need to be decypher. the submarine receives a special signal and it has to surface in order to get the radio message
-- A tiring pump-handle dynamo in the engine room trickles enough power to limp the last stretch to the dock when fuel, battery and methane ice are all gone. A pump handle, not a crank: the crank wheel stays on the power valve
+- A tiring pump-handle dynamo in the engine room trickles enough power to limp the last stretch to the dock when fuel, battery and methane are all gone. A pump handle, not a crank: the crank wheel stays on the power valve
 - Magnetic pockets (shown in the map) that mess with the gauges so it's difficult to navigate, handle emegencies, etc. But these pockets are usually in the way of very rich resource deposits
 - should we go to the surface to get air or not?
 - allow for the submarine to move sideways. implement a PPI (Plan Position Indicator) to show with a sonar the top view of the submarine

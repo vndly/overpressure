@@ -56,7 +56,7 @@ const armBlocker = computed(() => {
     >
       <MiningCamera :mission="mission" />
       <div class="mining-status">
-        <IndicatorLamp :state="mission.steady ? 'on' : 'off'" color="green" label="Steady" />
+        <IndicatorLamp :state="mission.isPowered('miningArm') && mission.steady ? 'on' : 'off'" color="green" label="Steady" />
         <p v-if="armBlocker !== null" class="room-note">{{ armBlocker }}</p>
       </div>
       <ul v-if="targets.length > 0" class="mining-targets">

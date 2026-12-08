@@ -104,8 +104,8 @@ describe('MiningRoom', () => {
     const buttons = wrapper.findAllComponents(HoldButton)
     expect(mission.depositsInReach).toHaveLength(2)
     expect(buttons.map((button) => button.props('label'))).toEqual([
-      'Extract methane ice',
-      'Extract methane ice',
+      'Extract methane',
+      'Extract methane',
     ])
     expect(buttons.every((button) => !button.props('disabled'))).toBe(true)
     expect(armNotes(wrapper)).toEqual([])
@@ -128,7 +128,7 @@ describe('MiningRoom', () => {
 
     expect(mission.cargo.units.methane).toBe(1)
     expect(wrapper.findAllComponents(HoldButton)).toHaveLength(1)
-    expect(manifestRow(wrapper, 'Methane ice')).toEqual([String(RESOURCE_BALANCE.methane.mass)])
+    expect(manifestRow(wrapper, 'Methane')).toEqual([String(RESOURCE_BALANCE.methane.mass)])
   })
 
   it('should block the arm and say why while the boat is moving too fast', async () => {
@@ -143,8 +143,8 @@ describe('MiningRoom', () => {
     expect(wrapper.find('[aria-label="Steady, off"]').exists()).toBe(true)
     expect(wrapper.findAllComponents(HoldButton).every((button) => button.props('disabled'))).toBe(true)
     expect(armNotes(wrapper)).toEqual([
-      'Too fast: slow down to mine',
-      'Too fast: slow down to mine',
+      'Too fast to mine',
+      'Too fast to mine',
     ])
   })
 
@@ -190,6 +190,25 @@ describe('MiningRoom', () => {
     expect(armNotes(wrapper)[0]).toBe('No power: the battery is flat')
   })
 
+  it('should put the Steady lamp out while the arm has no power, however still the boat', async () => {
+    const mission = reactiveMission()
+    hoverOverMethane(mission)
+    const wrapper = mountRoom(mission)
+    expect(wrapper.find('[aria-label="Steady, on"]').exists()).toBe(true)
+
+    mission.breakers.tripped.push({
+      system: 'miningArm',
+      puzzleSeed: 1,
+    })
+    await wrapper.vm.$nextTick()
+    expect(wrapper.find('[aria-label="Steady, off"]').exists()).toBe(true)
+
+    mission.breakers.tripped = []
+    mission.grid.blackout = true
+    await wrapper.vm.$nextTick()
+    expect(wrapper.find('[aria-label="Steady, off"]').exists()).toBe(true)
+  })
+
   it('should list every resource in the hold with its weight in tonnes, and no money or total', () => {
     const mission = reactiveMission()
     mission.cargo.units.gold = 2
@@ -200,7 +219,7 @@ describe('MiningRoom', () => {
       'Resource',
       'Weight',
     ])
-    expect(manifestRow(wrapper, 'Methane ice')).toEqual(['0'])
+    expect(manifestRow(wrapper, 'Methane')).toEqual(['0'])
     expect(manifestRow(wrapper, 'Gold')).toEqual([String(2 * RESOURCE_BALANCE.gold.mass)])
     expect(manifestRow(wrapper, 'Cobalt')).toEqual([String(RESOURCE_BALANCE.cobalt.mass)])
     expect(wrapper.find('.mining-manifest tfoot').exists()).toBe(false)

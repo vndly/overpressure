@@ -127,17 +127,17 @@ describe('EngineRoom', () => {
     expect(mission.reactor.pressure).toBe(mission.balance.pressureStart)
   })
 
-  it('should not burn methane ice while the hold has none, and say why', () => {
+  it('should not burn methane while the hold has none, and say why', () => {
     const mission = reactiveMission()
     placePlayer(mission, 'engine')
     const wrapper = mountRoom(mission)
 
     expect(wrapper.getComponent(HoldButton).props('disabled')).toBe(true)
-    expect(wrapper.get('.engine-burn').text()).toContain('No methane ice in the hold')
-    expect(wrapper.text()).not.toMatch(/\d+ methane ice in the hold/)
+    expect(wrapper.get('.engine-burn').text()).toContain('No methane in the hold')
+    expect(wrapper.text()).not.toMatch(/\d+ methane in the hold/)
   })
 
-  it('should drop the reason once methane ice can be burned', async () => {
+  it('should drop the reason once methane can be burned', async () => {
     const mission = reactiveMission()
     placePlayer(mission, 'engine')
     mission.reactor.fuel = 50
@@ -150,18 +150,18 @@ describe('EngineRoom', () => {
     expect(wrapper.find('.engine-burn .room-note').exists()).toBe(false)
   })
 
-  it('should feed methane ice into the reactor while held, then let go once the hold is empty', async () => {
+  it('should feed methane into the reactor while held, then let go once the hold is empty', async () => {
     const mission = reactiveMission()
     placePlayer(mission, 'engine')
     mission.cargo.units.methane = 1
     mission.reactor.fuel = 50
     const wrapper = mountRoom(mission)
-    const button = wrapper.get('button[aria-label="Burn methane ice"]')
+    const button = wrapper.get('button[aria-label="Burn methane"]')
 
     await button.trigger('pointerdown', {
       pointerId: 1,
     })
-    expect(wrapper.text()).not.toMatch(/\d+ methane ice in the hold/)
+    expect(wrapper.text()).not.toMatch(/\d+ methane in the hold/)
     expect(wrapper.text()).not.toContain('feeding')
     expect(wrapper.getComponent(HoldButton).props('lit')).toBe(true)
 
@@ -298,5 +298,84 @@ describe('EngineRoom', () => {
       expect(section.get('.station-panel-body').attributes('inert')).toBeUndefined()
       expect(section.find('.station-panel-foot').findComponent(WirePuzzle).exists()).toBe(true)
     }
+  })
+
+  it.each([
+    [
+      'reactorGauges',
+      'Reactor',
+    ],
+    [
+      'steamGauges',
+      'Steam',
+    ],
+    [
+      'fuelGauges',
+      'Fuel',
+    ],
+    [
+      'batteryGauges',
+      'Battery',
+    ],
+  ] as const)('should dim only the %s panel and say it has no power while its breaker is tripped', async (system, panel) => {
+    const mission = reactiveMission()
+    const wrapper = mountRoom(mission)
+
+    mission.breakers.tripped.push({
+      system: system,
+      puzzleSeed: 1,
+    })
+    await wrapper.vm.$nextTick()
+
+    for (const other of [
+      'Reactor',
+      'Steam',
+      'Fuel',
+      'Battery',
+    ]) {
+      const section = wrapper.get(`section[aria-label="${other}"]`)
+      expect(section.classes('is-dark')).toBe(other === panel)
+      expect(section.text().includes('No power')).toBe(other === panel)
+    }
+  })
+
+  it('should dim every panel in a blackout, leaving the valves and the burn button working by hand', async () => {
+    const mission = reactiveMission()
+    placePlayer(mission, 'engine')
+    mission.reactor.fuel = 50
+    mission.cargo.units.methane = 1
+    const wrapper = mountRoom(mission)
+
+    mission.grid.blackout = true
+    await wrapper.vm.$nextTick()
+
+    for (const panel of [
+      'Reactor',
+      'Steam',
+      'Fuel',
+      'Battery',
+    ]) {
+      const section = wrapper.get(`section[aria-label="${panel}"]`)
+      expect(section.classes('is-dark')).toBe(true)
+      expect(section.text()).toContain('No power')
+    }
+    expect(wrapper.getComponent(HoldButton).props('disabled')).toBe(false)
+    powerValve(wrapper).vm.$emit('turn', Math.PI * 2)
+    expect(mission.reactor.power).toBeCloseTo(mission.balance.startPower + mission.balance.powerPerValveTurn)
+  })
+
+  it('should put the reactor lamp out while the reactor gauges have no power', async () => {
+    const mission = reactiveMission()
+    const wrapper = mountRoom(mission)
+    expect(wrapper.find('[aria-label="Running, on"]').exists()).toBe(true)
+
+    mission.breakers.tripped.push({
+      system: 'reactorGauges',
+      puzzleSeed: 1,
+    })
+    mission.reactor.shutdownSeconds = 3
+    await wrapper.vm.$nextTick()
+
+    expect(wrapper.get('.engine-lamp').attributes('aria-label')).toMatch(/, off$/)
   })
 })

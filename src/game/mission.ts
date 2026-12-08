@@ -388,7 +388,7 @@ export class Mission {
       }
       case 'burn':
         if (this.cargo.units.methane <= 0) {
-          return 'No methane ice in the hold'
+          return 'No methane in the hold'
         }
         return this.roomBlocker('engine') ?? (this.reactor.fuel >= this.balance.fuelCapacity ? 'The tanks are full' : null)
       case 'weld': {
@@ -412,7 +412,7 @@ export class Mission {
         }
         return this.roomBlocker('mining') ?? this.powerBlocker('miningArm')
           ?? (this.distanceTo(deposit) > this.balance.armReach ? 'Out of reach' : null)
-          ?? (this.steady ? null : 'Too fast: slow down to mine')
+          ?? (this.steady ? null : 'Too fast to mine')
           ?? (this.cargo.fits(deposit.resource, this.balance.cargoCapacity) ? null : 'The hold is full')
       }
     }
@@ -1120,7 +1120,7 @@ export class Mission {
    * @param tool The tool the job needs.
    */
   private toolBlocker(tool: ToolId): string | null {
-    return this.crew.tools.includes(tool) ? null : `Fetch the ${tool} from damage control`
+    return this.crew.tools.includes(tool) ? null : `No ${tool} in hand`
   }
 
   /**

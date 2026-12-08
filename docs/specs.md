@@ -1,18 +1,17 @@
 # Overpressure
 
 - A crew takes a submarine from its start to the dock, mining the seabed on the way, and sells the cargo there. This spec calls the submarine the boat, as the game does.
-- Its rooms are 1960s analog consoles: painted steel panels, cream dials, brass wheels, bakelite knobs and phosphor screens, one room per screen.
+- Its rooms are 1960s analog consoles: painted steel panels, cream dials, brass wheels, bakelite knobs and phosphor screens.
 - The prototype is played by one player, who carries every task alone.
 
 # Mission
 
 - The goal is to reach the dock with a hold worth as much as possible. Reaching the dock sells the cargo: the mission's result is the money it brings, with no minimum (no upgrades yet).
-- There is one mission for now, on one hand-drawn map, Kestrel trench, seen from the side: the boat moves ahead and astern, up and down. Open water near the surface is the safe way across, guarded by a few mines. The richer the resource, the deeper and more crowded its zone; the gold lies below the depth limit, and some rock is missing from the chart.
-- Four resources lie on the seabed: methane ice, manganese, cobalt and gold. The dearer the resource, the heavier it is and the longer the arm takes to extract it. Each deposit is one unit, gone once taken.
+- There is one mission for now, on one hand-drawn map, Kestrel trench, seen from the side: the boat moves ahead and astern, up and down. Open water near the surface is the safe way across, guarded by a few mines. The dock lies at the far end of the map, 200 to 300 m down, so every route ends with a dive off that safe way. The richer the resource, the deeper and more crowded its zone; the gold lies below the depth limit, and some rock is missing from the chart.
+- Four resources lie on the seabed: methane, manganese, cobalt and gold. The dearer the resource, the heavier it is and the longer the arm takes to extract it. Each deposit is one unit, gone once taken.
 - The hold is limited by weight: a deposit that doesn't fit can't be extracted.
-- The fuel is limited for the whole mission. Only methane ice, the cheapest resource, can be turned into fuel. Carrying it is insurance that costs weight to trim and hold space that could carry something worth more.
-- The mission ends with a report: the money and what each resource sold for (or that the hold was empty), or how the boat was lost; the mission time; Play again and Back to the start screen.
-- The boat is lost when the oxygen reaches 0, the hull reaches 0, the boat floods (the water in all rooms together reaches full), or the fuel and the battery are both empty with no methane ice left to burn.
+- The fuel is limited for the whole mission. Only methane, the cheapest resource, can be turned into fuel. Carrying it is insurance that costs weight to trim and hold space that could carry something worth more.
+- The boat is lost when the oxygen reaches 0, the hull reaches 0, the boat floods (the water in all rooms together reaches full), or the fuel and the battery are both empty with no methane left to burn.
 
 # Rules
 
@@ -24,32 +23,37 @@
 
 ## Power and breakers
 
-- The reactor makes energy at a rate set by its power valve and burns fuel in proportion. With no fuel it stops. Methane ice from the hold is turned into fuel by feeding it into the reactor by hand, a few seconds' hold per unit.
-- High power builds steam pressure faster than it bleeds off on its own (heat and steam are one gauge). Pressure is released by hand with the vent valve, which uses no energy. If nobody vents it, a pipe bursts: the reactor shuts down for a while, and the engine room catches fire and opens a half-size breach.
-- The battery stores the energy up to its capacity; overfilling it wastes the extra. When it runs flat, every system that uses energy stops, every panel and the alarms included, until it recharges a little. The klaxon still sounds, and a solo player's room strip lights the engine room. Jobs done by hand go on.
-- Some systems use energy all the time: the chart table, the panel, the alarms, the indicators, the damage board and the engine room's gauges. Others use it only while used: the thrust (more the harder it drives), blowing the ballast tanks, a ping (a short burst), the arm, the welder, the oxygen generator and the hydraulic pump. Flooding the tanks, venting, burning methane ice, the extinguisher, the pump and the tool rack use none.
-- Every system that uses energy has a breaker. A breaker trips when too much is drawn at the same moment: at every crew size, a ping while the thrust runs full and the ballast tanks are blown; for a crew of 3 or 4, a ping at full thrust alone. The breaker that trips belongs to one of the systems drawing at that moment. Collisions and mines trip breakers in the room that got hit.
+- The reactor makes energy at a rate set by its power valve and burns fuel in proportion. With no fuel it stops. Methane from the hold is turned into fuel by feeding it into the reactor by hand, a few seconds' hold per unit. It can't be fed while the fuel tanks are full, as they are when a mission starts, and fuel beyond full is lost.
+- High power builds steam pressure faster than it bleeds off on its own (heat and steam are one gauge). Pressure is released by hand with the vent valve. If nobody vents it, a pipe bursts: the reactor shuts down for a while, and a fire starts and a leak opens in the engine room.
+- The battery stores the energy up to its capacity; overfilling it wastes the extra. When it runs flat, every system that uses energy stops, every panel and the alarms included, until it recharges a little. The klaxon still sounds. Jobs done by hand go on.
+- Some systems use energy all the time: the chart table, the panel, the alarms, the indicators, the damage board and the engine room's gauges. Others use it only while used: the thrust (more the harder it drives), blowing the ballast tanks, a ping (a short burst), the arm, the welder, the oxygen generator and the hydraulic pump. Flooding the tanks, venting, burning methane, the extinguisher, the pump and the tool rack use none.
+- Every system that uses energy has a breaker. A breaker trips when too much is drawn at the same moment, which only a ping can bring about: a ping on top of other heavy draws (thrust, blowing the ballast tanks, welding a leak in the control room) trips one, and the bigger the crew, the less it takes. At every crew size, a ping while strong thrust runs and the tanks are being blown trips one; for a crew of 3 or 4, so does a ping at strong thrust alone, or while welding. The breaker that trips belongs to one of the systems drawing at that moment. Collisions and mines trip breakers in the room that got hit.
 - A tripped breaker is reset by matching its wires on its system's panel, in that room. The puzzle has four wires more than the crew size.
+
+## Oxygen and hydraulics
+
+- The oxygen runs out as the crew breathes, faster while fires burn. Holding the oxygen generator's button refills it, using more energy the emptier the supply.
+- Hydraulic pressure lets the helm's levers move the thrust and the ballast tanks. Moving them uses pressure, and the system also leaks on its own, a full crew's five times as fast as one player's. In the gauge's red zone the thrust and the tanks move slowly; at 0 they stop. Holding the hydraulic pump's button refills it.
 
 ## Hull damage
 
 - The hull is damaged by collisions, mines and going below the depth limit. Lost hull strength never comes back.
-- Collisions: a soft bump does no harm and the boat bounces off. A harder hit costs hull in proportion to its speed, may open a leak (more likely the harder it is), starts a fire from a set speed up and trips breakers (more the harder it is), all in the room along the hull that struck.
-- Mines: a mine goes off once, when the boat comes close. It costs hull, opens the largest breach (two for a crew of 3 or 4), starts a fire and trips breakers in the nearest room, and shoves the boat away.
-- Depth: below the depth limit the hull loses strength every second, faster the deeper the boat goes. Each second below it also has a chance to open a seam in a random room, a larger breach the farther below the limit. Near the limit the hull creaks, and below it creaks more often.
+- Collisions: a soft bump does no harm and the boat bounces off. A harder hit costs hull in proportion to its speed, trips breakers (more the harder it is) and may open a leak (more likely the harder it is) and start a fire, all in the room along the hull that struck.
+- Mines: a mine goes off once, when the boat comes close. It costs hull, opens a leak (two for a crew of 3 or 4), starts a fire and trips breakers in the nearest room, and shoves the boat away.
+- Depth: below the depth limit the hull loses strength every second, faster the deeper the boat goes. Each second below it also has a chance to open a leak in a random room. Near the limit the hull creaks, and below it creaks more often.
 
 ## Emergencies
 
 - Fires, leaks and tripped breakers are dealt with where they happen: a fire in the engine room is put out in the engine room. Each room shows its fire, leak and water plates.
-- Fires: hard collisions, mines and burst pipes start them. A fire grows over time, and a room holds one fire: another cause makes it bigger. It burns extra oxygen, more the bigger it is. Fully grown, it can spread to a neighbouring room: never for one player, more often the bigger the crew. It is put out by holding the extinguisher in its room.
-- Leaks: every leak is a breach of some size. The harder the hit, the larger the breach, the largest from a set impact speed up; a mine always opens the largest, a burst steam pipe a half-size one, and a seam opened by depth is larger the farther below the limit. The smallest is a fifth of the largest. A larger breach lets water in faster and takes longer to weld. The leak's plate shows its size on a red gauge that shrinks as it is welded, and it lets less water in as it shrinks.
+- Fires: collisions from a set speed up, mines and burst pipes start them. A fire grows over time, and a room holds one fire: another cause makes it bigger. It burns extra oxygen, more the bigger it is. Fully grown, it can spread to a neighbouring room: never for one player, more often the bigger the crew. It is put out by holding the extinguisher in its room. Its plate shows its size on a red gauge that shrinks as it is put out.
+- Leaks: every leak is a breach of some size, and leaks never merge: each breach is its own leak, with its own plate, welded one at a time. The harder the hit, the larger the breach, the largest from a set impact speed up; a mine always opens the largest, a burst steam pipe a half-size one, and a seam opened by depth is larger the farther below the limit. The smallest is a fifth of the largest. A larger breach lets water in faster and takes longer to weld. The leak's plate shows its size on a red gauge that shrinks as it is welded, and it lets less water in as it shrinks.
 - Welding: a leak is sealed by holding the welder in its room. Welding uses energy, so a tripped welder breaker or a flat battery stops it, but water never does: it is only slower the deeper the room's water (less so with one player).
-- Flooding: each leak lets water into its own room. The water stays in that room (it doesn't spread to the rooms beside it) and stays after the leak is welded, until it is pumped out there with the pump, held, using no energy. Flood water counts as weight, so a leak makes the boat sink and slows it until the ballast makes up for it or the water is pumped out. The flooding alarm follows the water in all rooms together, and the boat floods when that total reaches full. Each room's water plate reads on that same scale, so one room alone can flood the boat.
+- Flooding: each leak lets water into its own room. The water stays in that room (it doesn't spread to the rooms beside it) and stays after the leak is welded, until it is pumped out there by holding the pump. Flood water counts as weight, so a leak makes the boat sink and slows it until the ballast makes up for it or the water is pumped out. The flooding alarm follows the water in all rooms together. Each room's water plate shows its water on a depth gauge read on that same scale, so one room alone can flood the boat.
 
 # Crew
 
-- From bow to stern: control room, pilot station, engine room, maintenance room, mining room, damage control. A mission starts in the control room.
-- Walking takes time for each room crossed. Nothing can be done on the way, a walk can be turned round, and walking lets go of the job being held.
+- From bow to stern: control room, pilot station, engine room, maintenance, mining room, damage control. A mission starts in the control room.
+- Walking takes time for each room crossed. Nothing can be done on the way, a walk can be turned round, and walking lets go of the job being held. A held job also stops once it's done (a leak sealed, a fire out, a deposit in the hold, a gauge full, a room pumped dry with no leak left in it), when the game pauses and when "Leave the mission?" opens.
 - Most jobs are done by holding a button where the job is.
 - Every player carries one tool at a time, whatever the size of the crew. Tools are taken and put back only at the tool rack in damage control, so changing tools means a walk back.
 
@@ -67,48 +71,50 @@ Each panel of a powered system has its breaker lamp beside its name. A tripped b
 ## Pilot station
 
 - Helm: two levers. Thrust drives the boat ahead or astern. Ballast sets how full the ballast tanks are: flooding them makes the boat heavier so it sinks, blowing them makes it lighter so it rises, straight up or down without going ahead. The levers stay where they are set, so the boat keeps its course and its ballast while the pilot is elsewhere; a pointer shows where the thrust and the tanks have got to. Without power the tanks can be flooded but not blown, and the thrust lever moves but drives nothing.
-- Indicators: speed, buoyancy (how much heavier or lighter the boat is than the water it displaces, in tonnes) and depth. The depth dial turns red at the limit, and the lamp beside it is steady near the limit and flashes below it.
+- Indicators: speed, buoyancy (how much heavier or lighter the boat is than the water it displaces, in tonnes) and depth. The depth dial is red past the depth limit, and the lamp beside it is steady near the limit and flashes below it.
 
 ## Engine room
 
 - Reactor: the power valve is a crank wheel, turned by dragging in circles, clockwise for more power. A dial shows the power and a lamp the reactor's state.
 - Steam: the pressure gauge and the vent valve, a handwheel.
-- Fuel: the fuel gauge and the button that feeds methane ice into the reactor.
+- Fuel: the fuel gauge and the button that feeds methane into the reactor.
 - Battery: the charge, and the load with its red zone where breakers trip.
 - The gauges of each of the four panels have their own breaker.
 
-## Maintenance room
+## Maintenance
 
-- Oxygen generator: the oxygen runs out as the crew breathes, faster while fires burn. Holding the button refills it. It uses energy only while held, more the emptier the supply.
-- Hydraulic pump: hydraulic pressure lets the levers move the thrust and the ballast tanks. Moving them uses pressure, and the system also leaks on its own, a full crew's about five times as fast as one player's. In the gauge's red zone the thrust and the tanks move slowly; at 0 they stop. Holding the pump refills it, using energy only while held.
+- Oxygen generator: the oxygen gauge and the button that makes oxygen.
+- Hydraulic pump: the hydraulic pressure gauge and the button that pumps it up.
 
 ## Mining room
 
-- Robotic arm: it works only while the boat is steady, which its Steady lamp shows (sinking or rising counts as moving). The arm camera shows the seabed around the boat, rock missing from the chart included, and every deposit left, marking and naming those within the arm's reach. Holding a deposit's button extracts it. It uses energy only while used.
-- Cargo hold: the load, red near full, and each resource's weight in tonnes.
+- Robotic arm: it works only while the boat is steady, which its Steady lamp shows (sinking or rising counts as moving). The arm camera shows the stretch of seabed around the boat, rock missing from the chart included; it names every deposit in view and marks those within the arm's reach. Holding a deposit's button extracts it.
+- Cargo hold: the load dial, red over the last tenth of its scale, and each resource's weight in tonnes.
 
 ## Damage control
 
 - Damage board: the fires, leaks, tripped breakers and water level in every room; every lit lamp on it flashes red.
-- Tool rack: the welder, the extinguisher and the pump, each behind its own glass door in a cabinet, every door hinged on the same side. A taken tool leaves its door open, and the other doors stay shut while the player's hands are full. The rack works without power and carries the welder's breaker.
+- Tool rack: the welder, the extinguisher and the pump, each behind its own glass door in a cabinet, every door hinged on the same side. A taken tool leaves its door open, and the other doors stay shut while the player's hands are full. The rack carries the welder's breaker.
 
 # Screens
 
+- The game is made for desktop and for phones held upright, down to 360 px wide. On screens up to 1024 px wide a room's panels stack and the room scrolls.
 - Before anything else the game asks the player's name (at most 20 characters) and won't go on without one. The browser keeps it, and the home screen's settings change it.
 - Home screen: the title, the mission's name, Start mission and Settings.
-- Game screen: one room fills the screen under the room strip, which shows the rooms bow to stern with a crew figure walking along it, the tool in hand at its right, before its buttons (the tool's cabinet drawing in a small dark window, or an empty brass hook), then Mute (or M) and, for a solo player, Pause. Clicking a room, or pressing its number from 1 to 6, walks there; on the way the room reads "Walking to…".
+- Game screen: one room at a time under the room strip, filling the screen on desktop. The strip shows the rooms bow to stern with a crew figure walking along it, the tool in hand at its right, before its buttons (the tool's cabinet drawing in a small dark window, or an empty brass hook), then Mute (or M) and, for a solo player, Pause. Clicking a room, or pressing its number from 1 to 6, walks there; on the way the room reads "Walking to…".
 - Only a solo player can pause (the Pause button, P or Escape, and sending the tab into the background in the built game): a crew can't stop the boat for one of them.
-- Leaving a mission under way always asks first ("Leave the mission?"), from the Paused dialog's button, the browser's back button or any other way out of the app; closing or reloading the tab gets the browser's own question, in the built game only. A solo mission waits while it asks, a crew's runs on. A finished mission leaves at once.
-- There is no teaching: controls carry only their names and readouts.
-- Every sound is synthesised. The klaxon sounds for every new emergency but depth, which the hull's creaking warns of instead. A hit shakes the screen.
+- Leaving a mission under way from inside the game (the Paused dialog's Leave mission button, or the browser's back button) asks first ("Leave the mission?"): a solo mission waits while it asks, a crew's runs on. Leaving the site any other way (typing an address, closing or reloading the tab) gets only the browser's own question, and only in the built game. A finished mission leaves at once.
+- The mission ends with a report: the money and what each resource sold for (or that the hold was empty), or how the boat was lost; the mission time; Play again and Back to the start screen.
+- There is no teaching: controls carry only their names and readouts. Where a control that can't be used has a note beside it, the note says why, never what to do ("No welder in hand", "Too fast to mine").
+- Every sound is synthesised. The klaxon sounds for every new emergency or warning but depth, which the hull's creaking warns of instead. It sounds at most once every 1.5 s, and not again for a new leak or fire in a room that already has one. A hit shakes the screen.
 
-# Crew sizes
+# Balance by crew size
 
 - The game is balanced for the number of players: with one player it is easy and forgiving, and the more players, the more difficult it gets.
 - Every balancing value lives in one file, `src/game/balance.ts`. A value either stays the same for every crew or slides from its one-player value to its full-crew (4 players) value.
 - Adding `?crew=2` to `?crew=4` to the address tries the harder balance of a bigger crew; the home screen then names the crew size.
-- With one player, the room strip lights a lamp on every room that has an emergency or a warning. Bigger crews don't get the lamps.
-- With a full crew the largest breach is meant for two players: one person pumping only just gains on its water (faster on a smaller breach), so one player welds while another pumps; one player can still weld it and then pump it in time. With one player, water comes in more slowly and the pump gains on it easily; since every player carries one tool, a solo player welds first, then walks back to change the welder for the pump.
+- With one player, the room strip lights a lamp on every room with an emergency or a warning to deal with there: depth lights the pilot station; oxygen and hydraulics light maintenance; steam, the reactor, fuel and the battery light the engine room; the flooding total lights damage control; a fire, a leak or water lights its own room; a tripped breaker lights its system's room. Every lamp flashes amber. Bigger crews don't get the lamps.
+- With a full crew the largest breach is meant for two players: one person pumping only just gains on its water (faster on a smaller breach), so one player welds while another pumps; one player can still weld it and then pump it in time. A full crew's mine opens two largest breaches in one room, and one person pumping loses ground on two, so the breaches are welded first. With one player, water comes in more slowly and the pump gains on it easily; a solo player welds first, then walks back to change the welder for the pump.
 - No emergency is beyond repair: emergencies can make things hard, but a player who sets off at once with the right tool can always seal any leak, put out any fire and pump any room dry before the boat is lost. Tests hold every crew size to it: the extinguisher always puts a fire out faster than it grows, the pump always gains on the largest breach, and the largest breaches a mine opens are sealed and pumped dry over the longest trip (damage in the bow room while the player stands there, the farthest from the tool rack) before the boat floods. A solo player also puts out that mine's fire in time; for bigger crews the fire is left to the rest of the crew.
 
 # Future

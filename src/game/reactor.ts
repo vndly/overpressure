@@ -12,7 +12,7 @@ export class Reactor {
   fuel: number // fuel left in the tanks
   pressure: number // steam pressure, from 0 to 100
   shutdownSeconds = 0 // seconds left before the reactor restarts after a burst
-  burnSeconds = 0 // seconds spent feeding the current unit of methane ice
+  burnSeconds = 0 // seconds spent feeding the current unit of methane
   private readonly balance: Balance // the mission's balance values
 
   /**
@@ -79,7 +79,7 @@ export class Reactor {
   }
 
   /**
-   * Feeds methane ice into the reactor for one step. Returns true when a whole unit has burnt,
+   * Feeds methane into the reactor for one step. Returns true when a whole unit has burnt,
    * which the caller takes out of the hold.
    * @param seconds The length of the step.
    */

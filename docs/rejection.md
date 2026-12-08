@@ -20,6 +20,12 @@ Each entry: the idea, the date, why it was cut, and what was chosen instead. Gro
 - **Why cut:** the user wants no learning or teaching in the prototype "for the moment".
 - **Instead:** controls carry only their names and status readouts, the mission starts straight away, and the home screen has no how-to-play page.
 
+### Blocked-control notes that say what to do: "Fetch the welder from damage control", "Too fast: slow down to mine"
+
+- **Date:** 2026-12-08
+- **Why cut:** passed over; a note that tells the player what to do is teaching.
+- **Instead:** a blocked control's note gives the reason only: "No welder in hand" (or extinguisher, or pump), "Too fast to mine".
+
 ## Screens and look
 
 ### A side cutaway of the whole boat with a walking crew figure
@@ -226,6 +232,24 @@ Each entry: the idea, the date, why it was cut, and what was chosen instead. Gro
 - **Why cut:** passed over in the bulkhead wear review (https://claude.ai/artifact/FaouFhq5isxcPC3abVDGQ4).
 - **Instead:** "panel wear": the panels' damp wrinkle carried onto the bulkhead, each plate worn its own way: crinkle paint, a slightly different shade per plate, rust weeping from rivets and seams, water streaks, chips along the seams, scuffs low and grime gathered at the foot of the wall.
 
+### Panels with hand controls left lit without power, and the oxygen and hydraulic dials reading on
+
+- **Date:** 2026-12-08
+- **Why cut:** passed over; the user wants one rule for every powered panel.
+- **Instead:** every powered panel dims and shows "No power" while its system has none, the Reactor, Steam, Fuel and Chart table panels included; their hand controls still work, their gauges read 0, the reactor lamp goes out, and the chart still shows its map.
+
+### Readouts left working in a blackout: the arm camera and its Steady lamp, or the breaker lamps alone
+
+- **Date:** 2026-12-08
+- **Why cut:** passed over; the user wants nothing that uses energy to work without power.
+- **Instead:** without power the arm camera's screen goes blank and the Steady lamp goes out, and in a blackout every breaker lamp goes dark, a tripped panel still showing its wires.
+
+### Reason notes under "Make oxygen" and "Pump" while their supply is full, and a "Hands full" note under the tool cabinet
+
+- **Date:** 2026-12-08
+- **Why cut:** passed over; the user chose to leave these controls without a note.
+- **Instead:** the two buttons and the cabinet's doors are simply disabled; a taken tool still leaves its door open.
+
 ## Controls
 
 ### A helm that moves the boat only while held
@@ -406,6 +430,18 @@ Each entry: the idea, the date, why it was cut, and what was chosen instead. Gro
 - **Why cut:** passed over; going far below the depth limit would cost no more per leak than going just below it.
 - **Instead:** a mine always opens the largest breach, and a seam opened by depth is larger the farther below the limit the boat is.
 
+### Every resource burnable into fuel, with fuel sets in place of the metals: Methane, Tar, Thorium, Uranium; Methane, Coal, Oil, Uranium; Methane, Bitumen, Monazite, Pitchblende; Methane, Tar, Uranium, Gold
+
+- **Date:** 2026-12-08
+- **Why cut:** the user changed plans: methane alone is mined to be turned into fuel, so it stays a choice worth making. Uranium also can't be burnt, and one reactor can't run on both gas and uranium. Passed over in the resources review (https://claude.ai/artifact/2wVMswCFH87kjcxJtw9iTt).
+- **Instead:** methane stays the cheapest resource and the only fuel; the dearer ones are to be precious minerals or elements found in the ocean.
+
+### Other seabed resources: silver, palladium, tellurium, rare earths, diamonds, precious coral, pearls, germanium, indium, ambergris, amber, zircon, garnet, electrum, copper, nickel, zinc, wreck treasure, bullion
+
+- **Date:** 2026-12-08
+- **Why cut:** passed over when picking the resources to replace manganese and cobalt.
+- **Instead:** Methane, Lithium, Gold, Platinum and Uranium; only methane burns into fuel.
+
 ## Sound
 
 ### Other takes of the game's sounds and of the new footsteps
@@ -455,3 +491,15 @@ Each entry: the idea, the date, why it was cut, and what was chosen instead. Gro
 - **Date:** 2026-12-05
 - **Why cut:** harder to keep fair; some runs would be too easy or too hard.
 - **Instead:** one hand-built map, Kestrel trench.
+
+### Rewording the spec's "the richer the resource, the deeper its zone" to "the richer, the riskier"
+
+- **Date:** 2026-12-08
+- **Why cut:** passed over; the user wants the map to bear the spec out as written, where cobalt sat above manganese.
+- **Instead:** Kestrel trench was redrawn so cobalt lies deeper than manganese (see the next entry).
+
+### Other Kestrel trench layouts: today's (cobalt on the ridge above the manganese basin), both resources in the basin with the ridge bare
+
+- **Date:** 2026-12-08
+- **Why cut:** passed over in the map layout review (https://claude.ai/artifact/Q97jegTQLNQX72RMi2mPTb); today's layout broke "the richer, the deeper", and the bare ridge left one place fewer to mine and one manganese deposit fewer.
+- **Instead:** "swap, with ledges on the ridge": cobalt on the basin floor (413 m), manganese on five ledges down the ridge's lower sides (313–363 m), made by widening the ridge's foot a step a row; the mine at its west foot moved up to the ridge's side, five deposits each as before. One more cell of rock fills the corner at the top of the west steps, so the chart's coastline stays within half a cell of the rock.

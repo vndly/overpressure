@@ -19,9 +19,19 @@ const BURN: HeldAction = {
   kind: 'burn',
 }
 
-/** The reactor's state lamp: green running, red flashing after a burst, off without fuel */
+/**
+ * The reactor's state lamp: green running, red flashing after a burst, off without fuel; without its gauges' power it
+ * is out and its plate names the reactor alone, telling nothing of its state
+ */
 const reactorLamp = computed(() => {
   const reactor = props.mission.reactor
+  if (!props.mission.isPowered('reactorGauges')) {
+    return {
+      state: 'off',
+      color: 'green',
+      label: 'Reactor',
+    } as const
+  }
   if (reactor.shutdownSeconds > 0) {
     return {
       state: 'blink',
@@ -72,6 +82,7 @@ function reading(system: SystemId, value: number): number {
       system="reactorGauges"
       title="Reactor"
       class="engine-reactor"
+      :dark="!mission.isPowered('reactorGauges')"
       hand-controls
     >
       <div class="engine-pair">
@@ -93,6 +104,7 @@ function reading(system: SystemId, value: number): number {
       system="steamGauges"
       title="Steam"
       class="engine-steam"
+      :dark="!mission.isPowered('steamGauges')"
       hand-controls
     >
       <div class="engine-pair">
@@ -113,6 +125,7 @@ function reading(system: SystemId, value: number): number {
       system="fuelGauges"
       title="Fuel"
       class="engine-fuel"
+      :dark="!mission.isPowered('fuelGauges')"
       hand-controls
     >
       <div class="engine-pair">
@@ -125,7 +138,7 @@ function reading(system: SystemId, value: number): number {
         />
         <div class="engine-burn">
           <HoldButton
-            label="Burn methane ice"
+            label="Burn methane"
             :disabled="mission.blocker(BURN) !== null"
             :lit="mission.isHolding(BURN)"
             @hold-start="mission.hold(BURN)"

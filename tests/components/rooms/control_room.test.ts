@@ -210,6 +210,33 @@ describe('ControlRoom', () => {
     expect(sonar.findComponent(WirePuzzle).exists()).toBe(true)
   })
 
+  it('should dim the chart table and say it has no power while its breaker is tripped, still showing the map', async () => {
+    const mission = reactiveMission()
+    const wrapper = mountRoom(mission)
+    expect(wrapper.get('section[aria-label="Chart table"]').classes('is-dark')).toBe(false)
+
+    trip(mission, 'chart')
+    await wrapper.vm.$nextTick()
+
+    const chart = wrapper.get('section[aria-label="Chart table"]')
+    expect(chart.classes('is-dark')).toBe(true)
+    expect(chart.text()).toContain('No power')
+    expect(chart.findComponent(ChartTable).exists()).toBe(true)
+    expect(chart.findComponent(WirePuzzle).exists()).toBe(true)
+  })
+
+  it('should dim the chart table in a blackout', async () => {
+    const mission = reactiveMission()
+    const wrapper = mountRoom(mission)
+
+    mission.grid.blackout = true
+    await wrapper.vm.$nextTick()
+
+    const chart = wrapper.get('section[aria-label="Chart table"]')
+    expect(chart.classes('is-dark')).toBe(true)
+    expect(chart.text()).toContain('No power')
+  })
+
   it('should read the status gauges from the mission', () => {
     const mission = reactiveMission()
     mission.grid.battery = 64

@@ -425,7 +425,7 @@ describe('SoundBoard', () => {
       }
     })
 
-    it('should leave burning methane ice and pumping water to their own sounds', () => {
+    it('should leave burning methane and pumping water to their own sounds', () => {
       vi.stubGlobal('AudioContext', FakeAudioContext)
       const sound = new SoundBoard()
       sound.unlock()

@@ -111,8 +111,8 @@ const BALANCE_TABLE = {
   pressureWarning: 80, // pressure at which the pressure alarm lights
   scramSeconds: scaled(6, 12), // how long the reactor stays shut down after a pipe bursts
   pressureAfterBurst: 40, // pressure left after a pipe bursts
-  burnSecondsPerUnit: scaled(2, 3.5), // seconds of feeding one unit of methane ice into the reactor
-  fuelPerMethane: 12, // fuel one unit of methane ice gives
+  burnSecondsPerUnit: scaled(2, 3.5), // seconds of feeding one unit of methane into the reactor
+  fuelPerMethane: 12, // fuel one unit of methane gives
 
   // ==== Oxygen ====
   oxygenDrainPerSecond: scaled(0.15, 0.45), // oxygen the crew breathes each second

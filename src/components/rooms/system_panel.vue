@@ -1,4 +1,4 @@
-<!-- A console panel for one powered system: its breaker lamp beside the name plate and, while the breaker is tripped, the wires to match to reset it -->
+<!-- A console panel for one powered system: its breaker lamp beside the name plate (dark in a blackout) and, while the breaker is tripped, the wires to match to reset it -->
 <script setup lang="ts">
 import {computed} from 'vue'
 import IndicatorLamp from '@/components/controls/indicator_lamp.vue'
@@ -36,10 +36,10 @@ function onSolved(): void {
   <StationPanel :title="title" :dark="dark">
     <template #plate>
       <IndicatorLamp
-        :state="tripped === undefined ? 'on' : 'blink'"
+        :state="!mission.grid.live ? 'off' : tripped === undefined ? 'on' : 'blink'"
         :color="tripped === undefined ? 'green' : 'red'"
         :label="`${SYSTEM_NAMES[system]} breaker`"
-        :reading="tripped === undefined ? 'on' : 'tripped'"
+        :reading="!mission.grid.live ? '' : tripped === undefined ? 'on' : 'tripped'"
         bare
       />
     </template>

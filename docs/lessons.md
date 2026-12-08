@@ -10,7 +10,7 @@ Each entry: the rule, then one line on what broke and one on what now guards it,
 
 #### Gate on power only what actually draws power
 
-- **Bug:** holding "Burn methane ice" during a blackout with empty tanks did nothing, so a boat with methane aboard could never recover. Again when a tripped helm breaker laid its wires over the helm levers, which the mission lets the player set without power: a panel's breaker wires go over its controls only when every control on it needs that power.
+- **Bug:** holding "Burn methane" during a blackout with empty tanks did nothing, so a boat with methane aboard could never recover. Again when a tripped helm breaker laid its wires over the helm levers, which the mission lets the player set without power: a panel's breaker wires go over its controls only when every control on it needs that power.
 - **Guard:** `tests/game/mission.test.ts`, "jobs done by hand"; `tests/components/rooms/pilot_station.test.ts`, "should keep the levers usable, with the wires under them, while the helm breaker is tripped".
 - **Seen:** 2026-12-05, 2026-12-06
 
@@ -54,9 +54,9 @@ Each entry: the rule, then one line on what broke and one on what now guards it,
 
 #### Disable a control whenever its action would do nothing, and show why next to it
 
-- **Bug:** Ping stayed clickable with less charge than one ping, and clicking it did nothing. Again when the engine room's "N methane ice in the hold" note was cut: it was the only thing saying why Burn methane ice was disabled with an empty hold; caught by review. Before cutting a note, check whether it is a disabled control's only reason. The lesson was logged that day, but the reason went back under the button only on 2026-12-08, found on a read-through of this file: logging a bug doesn't fix it, so fix the code in the same change.
-- **Guard:** `tests/components/rooms/control_room.test.ts`, "should not offer a ping the battery cannot pay for, and say why"; `tests/components/rooms/engine_room.test.ts`, "should not burn methane ice while the hold has none, and say why".
-- **Exception:** the name form's button, disabled right under its empty field, has no note: the user had "Type a name first" taken off (2026-12-06).
+- **Bug:** Ping stayed clickable with less charge than one ping, and clicking it did nothing. Again when the engine room's "N methane ice in the hold" note was cut: it was the only thing saying why Burn methane was disabled with an empty hold; caught by review. Before cutting a note, check whether it is a disabled control's only reason. The lesson was logged that day, but the reason went back under the button only on 2026-12-08, found on a read-through of this file: logging a bug doesn't fix it, so fix the code in the same change.
+- **Guard:** `tests/components/rooms/control_room.test.ts`, "should not offer a ping the battery cannot pay for, and say why"; `tests/components/rooms/engine_room.test.ts`, "should not burn methane while the hold has none, and say why".
+- **Exception:** the name form's button, disabled right under its empty field, has no note: the user had "Type a name first" taken off (2026-12-06). "Make oxygen" and "Pump" while their supply is full, and the tool cabinet's doors while the player's hands are full, have no note either: the user chose to leave them so (2026-12-08).
 - **Seen:** 2026-12-05, 2026-12-06, 2026-12-08
 
 #### While a dialog is open, make everything behind it unreachable and move focus into it; show one dialog at a time; close it on Escape wherever focus is
@@ -83,11 +83,11 @@ Each entry: the rule, then one line on what broke and one on what now guards it,
 - **Guard:** `pointer-events: none` on `.room-strip-crew` in `src/components/hud/room_strip.vue`; no automated test (checked in the browser: the point under the figure's head belongs to the button).
 - **Seen:** 2026-12-06
 
-#### Put a readout on an unpowered panel out explicitly: dimming the panel doesn't put a lamp out
+#### Give every powered panel its dark state, and put each readout on it out explicitly: dimming the panel doesn't put a lamp out
 
-- **Bug:** the ping button's ring kept relighting through the sonar's wait after the sonar lost its power or the battery could no longer pay for a ping, promising a ping that couldn't come.
-- **Guard:** `tests/components/rooms/control_room.test.ts`, "should keep the ping button's lamps dark through the wait once the sonar loses its power" and "… while the battery can't pay for the next ping".
-- **Seen:** 2026-12-06
+- **Bug:** the ping button's ring kept relighting through the sonar's wait after the sonar lost its power or the battery could no longer pay for a ping, promising a ping that couldn't come. Again, found by an audit of the spec: the Reactor, Steam, Fuel and Chart table panels never dimmed or said "No power", the reactor lamp stayed lit, and the oxygen and hydraulic dials read on under their dimmed panels. A panel with hand controls goes dark too; only its hand controls keep working. Again the same day: the arm camera kept drawing the seabed, the Steady lamp kept lighting, and every breaker lamp stayed lit green through a blackout.
+- **Guard:** `tests/components/rooms/control_room.test.ts`, "should keep the ping button's lamps dark through the wait once the sonar loses its power", "… while the battery can't pay for the next ping" and "should dim the chart table and say it has no power while its breaker is tripped, still showing the map"; `tests/components/rooms/engine_room.test.ts`, "should dim every panel in a blackout, leaving the valves and the burn button working by hand" and "should put the reactor lamp out while the reactor gauges have no power"; `tests/components/rooms/maintenance_room.test.ts`, "should read zero on both dials in a blackout"; `tests/components/displays/mining_camera.test.ts`, "should show a blank screen while the arm has no power, …"; `tests/components/rooms/mining_room.test.ts`, "should put the Steady lamp out while the arm has no power, …"; `tests/components/rooms/system_panel.test.ts`, "should put its breaker lamp out in a blackout, …".
+- **Seen:** 2026-12-06, 2026-12-08
 
 #### A navigation held for the player's answer ends the moment a newer navigation starts, even one that stays on the same screen
 
@@ -123,8 +123,8 @@ Each entry: the rule, then one line on what broke and one on what now guards it,
 
 #### When a control or its name plate gets less width, or a note goes under one, check it at the narrowest width of each layout: a 360 px phone and a 1025 px desktop
 
-- **Bug:** a tripped breaker's wires, moved from a full-width breaker box into half-width panels, shrank to 18×13 px touch spots on phones in damage control and the engine room. Again when the alarm lamps took the right of the status panel's row: its eight gauges shrank on desktops narrower than about 1340 px and cut "Steam pressure" and "Hydraulics" to an ellipsis. Again when the burn button got its reason under it: in the button's 4.5rem phone column it wrapped to four lines and pushed the engine room 13 px past a 360×778 screen; caught in the browser before it shipped.
-- **Guard:** `tests/components/rooms/engine_room.test.ts`, the tests that mark a row holding a tripped breaker so narrow screens stack it; checked by eye at 360 px (39×29 px spots). Damage control's tool rack has spanned the room's width since its pump panel went (2026-12-06), so its wires do too. The status panel sets its gauges in two rows of four while it is too narrow for eight (a container query in `src/components/rooms/control_room.vue`); checked at 1025 and 1280 px with no plate cut short. On phones the burn button's reason runs under its gauge and button both (`src/components/rooms/engine_room.vue`); checked at 360×778: two lines, and the room ends at 753 px.
+- **Bug:** a tripped breaker's wires, moved from a full-width breaker box into half-width panels, shrank to 18×13 px touch spots on phones in damage control and the engine room. Again when the alarm lamps took the right of the status panel's row: its eight gauges shrank on desktops narrower than about 1340 px and cut "Steam pressure" and "Hydraulics" to an ellipsis. Again when the burn button got its reason under it: in the button's 4.5rem phone column it wrapped to four lines and pushed the engine room 13 px past a 360×778 screen; caught in the browser before it shipped. Again when the engine room's Reactor and Steam panels learned to go dark: their "No power" plate, pinned to the panel's top right, lay over the breaker lamp in a 161 px phone panel, as the Battery panel's already did; caught by review and measured in the browser.
+- **Guard:** `tests/components/rooms/engine_room.test.ts`, the tests that mark a row holding a tripped breaker so narrow screens stack it; checked by eye at 360 px (39×29 px spots). Damage control's tool rack has spanned the room's width since its pump panel went (2026-12-06), so its wires do too. The status panel sets its gauges in two rows of four while it is too narrow for eight (a container query in `src/components/rooms/control_room.vue`); checked at 1025 and 1280 px with no plate cut short. On phones the burn button's reason runs under its gauge and button both (`src/components/rooms/engine_room.vue`); checked at 360×778: two lines, and the room ends at 753 px. "No power" sits in the name plate's row and drops to a row of its own where there is no room beside the lamp (`src/components/rooms/station_panel.vue`); `tests/components/rooms/station_panel.test.ts`, "should say it has no power in the name plate's row, …"; checked at 360×778 in a blackout: no plate over a lamp, and the engine room ends at 740 px.
 - **Seen:** 2026-12-06, 2026-12-08
 
 ### Displays
@@ -223,6 +223,12 @@ Each entry: the rule, then one line on what broke and one on what now guards it,
 - **Guard:** `enableAutoUnmount(afterEach)` in `tests/app.test.ts`; the game screen tests unmount theirs in `afterEach`.
 - **Seen:** 2026-12-06
 
+#### A test that runs frames by hand drives the clock too: work that yields a frame by elapsed time needs more frames on a busy machine
+
+- **Bug:** a bulkhead painting test ran a fixed number of frames on the real clock, then awaited the painting. The painting waits a frame whenever 8 ms have passed, so on a busy machine it needed more frames than the test ran, and the test hung until its 5 s limit in about one full run in four, which can block a deploy.
+- **Guard:** the test's frame helper moves `performance.now` 1 ms per read (`frameByFrame` in `tests/components/rooms/bulkhead_paint.test.ts`), as the tests that check the painting is spread over frames already did; reproduced with a 3 ms stall per painting step: it timed out before, passed in 252 ms after.
+- **Seen:** 2026-12-08
+
 #### A test that waits for a held job to end must check the mission didn't end it: the end of a mission lets go of every job
 
 - **Bug:** the repair test's helper waited for the pump to let go and took the full crew's mission ending (oxygen gone while the mine's fire burned) for a room pumped dry, so it failed later on water still standing there, far from the cause. Caught by the test's first run.
@@ -233,15 +239,15 @@ Each entry: the rule, then one line on what broke and one on what now guards it,
 
 #### "No hints" means no how-to text anywhere, short notes under controls and button labels included
 
-- **Slip:** added lines such as "Clockwise for more power, more fuel and more steam" after the user chose no learning or teaching; removed the same night. Again on the new bilge pump button ("Each press pumps for a second"), caught before it shipped: a new control gets no how-to line either; only its blocker shows. Again on the maintenance buttons' plates, "Hold to make oxygen" and "Hold to pump", caught by the user: the plates came off, and a button's name says what it does, never how to work it.
-- **Guard:** `docs/rejection.md`, "Teaching the player"; `tests/components/rooms/maintenance_room.test.ts`, "should show no name plate on either button, only name them for assistive technology".
-- **Seen:** 2026-12-05, 2026-12-06
+- **Slip:** added lines such as "Clockwise for more power, more fuel and more steam" after the user chose no learning or teaching; removed the same night. Again on the new bilge pump button ("Each press pumps for a second"), caught before it shipped: a new control gets no how-to line either; only its blocker shows. Again on the maintenance buttons' plates, "Hold to make oxygen" and "Hold to pump", caught by the user: the plates came off, and a button's name says what it does, never how to work it. Again in two blocked-control notes, "Fetch the welder from damage control" and "Too fast: slow down to mine", found by an audit of the spec: a blocker says what is wrong, never what to do.
+- **Guard:** `docs/rejection.md`, "Teaching the player"; `tests/components/rooms/maintenance_room.test.ts`, "should show no name plate on either button, only name them for assistive technology"; `tests/game/mission.test.ts`, "should explain why a held action is blocked".
+- **Seen:** 2026-12-05, 2026-12-06, 2026-12-08
 
 #### Check every fact a doc or log line states against the code before writing it
 
-- **Slip:** the rejection log's entry for the cut panel notes said the methane ice count still shows in the mining room's cargo hold; the manifest shows weight, not a count. Caught by review. Again in `docs/specs.md`: an audit against the code found eight claims it didn't bear out, among them a red flat-battery alarm no one can see (the flat battery cuts the alarm panel's power too) and a largest breach that "needs" two players, which one player handles alone in a test. Then the rewrite itself promised gaps in the chart's track where the chart had no power, while the track joins those stretches with a straight line; caught by review.
-- **Guard:** this rule; no automated test.
-- **Seen:** 2026-12-06, 2026-12-07
+- **Slip:** the rejection log's entry for the cut panel notes said the methane ice count still shows in the mining room's cargo hold; the manifest shows weight, not a count. Caught by review. Again in `docs/specs.md`: an audit against the code found eight claims it didn't bear out, among them a red flat-battery alarm no one can see (the flat battery cuts the alarm panel's power too) and a largest breach that "needs" two players, which one player handles alone in a test. Then the rewrite itself promised gaps in the chart's track where the chart had no power, while the track joins those stretches with a straight line; caught by review. Again, found by a second audit: "the richer the resource, the deeper its zone" while the map put cobalt above manganese, a depth dial that "turns red" at the limit (its red arc is fixed), and an arm camera that names only deposits within reach (it names every one in view).
+- **Guard:** this rule; `tests/game/mission_map.test.ts`, "should lay every dearer resource deeper than all of a cheaper one, …", holds the map to the spec's rule.
+- **Seen:** 2026-12-06, 2026-12-07, 2026-12-08
 
 #### When a new pick replaces an earlier one, search the logs and the spec for the old pick and fix every line that still names it
 

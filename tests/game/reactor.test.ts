@@ -99,7 +99,7 @@ describe('Reactor', () => {
   })
 
   describe('feed', () => {
-    it('should turn one unit of methane ice into fuel after the burn time', () => {
+    it('should turn one unit of methane into fuel after the burn time', () => {
       const reactor = new Reactor(balance)
       reactor.fuel = 50
 

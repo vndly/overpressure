@@ -94,14 +94,14 @@ describe('RoomHazards', () => {
     expect(meter.value).toBeCloseTo(mission.balance.fireStartIntensity)
   })
 
-  it('should block the job and say which tool to fetch while it is not in hand', () => {
+  it('should block the job and say which tool is not in hand', () => {
     const mission = reactiveMission()
     mission.fireWatch.ignite('pilot')
 
     const wrapper = mountHazards(mission)
 
     expect(wrapper.getComponent(HoldButton).props('disabled')).toBe(true)
-    expect(wrapper.get('.room-note').text()).toBe('Fetch the extinguisher from damage control')
+    expect(wrapper.get('.room-note').text()).toBe('No extinguisher in hand')
   })
 
   it('should block the job while the player stands in another room', () => {
@@ -204,7 +204,7 @@ describe('RoomHazards', () => {
     expect(meter.value).toBeCloseTo(0.25)
   })
 
-  it('should block pumping and say to fetch the pump while it is not in hand', () => {
+  it('should block pumping and say the pump is not in hand', () => {
     const mission = reactiveMission()
     mission.crew.tools.push('welder')
     mission.hull.water.pilot = 25
@@ -212,7 +212,7 @@ describe('RoomHazards', () => {
     const wrapper = mountHazards(mission)
 
     expect(wrapper.getComponent(HoldButton).props('disabled')).toBe(true)
-    expect(wrapper.get('.room-note').text()).toBe('Fetch the pump from damage control')
+    expect(wrapper.get('.room-note').text()).toBe('No pump in hand')
   })
 
   it('should pump while the button is held, and take the water off the list once the room is dry', async () => {

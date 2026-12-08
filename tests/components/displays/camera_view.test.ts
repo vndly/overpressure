@@ -118,7 +118,7 @@ describe('camera_view', () => {
       const marks = depositMarks(cameraView(440, 220, mission), mission)
 
       expect(marks.filter((mark) => mark.inReach).map((mark) => mark.deposit.id)).toEqual(mission.depositsInReach.map((deposit) => deposit.id))
-      expect(marks.every((mark) => mark.name === 'Methane ice')).toBe(true)
+      expect(marks.every((mark) => mark.name === 'Methane')).toBe(true)
       expect(marks.some((mark) => mark.extracting)).toBe(false)
     })
 

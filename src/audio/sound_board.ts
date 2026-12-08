@@ -24,7 +24,7 @@ interface Envelope {
   decay: number // seconds to fade from full to silence
 }
 
-/** The held jobs with a sound of their own; burning methane ice and pumping water sound once per unit and per stroke */
+/** The held jobs with a sound of their own; burning methane and pumping water sound once per unit and per stroke */
 const WORK_SOUNDS: readonly WorkSound[] = [
   'weld',
   'extinguish',

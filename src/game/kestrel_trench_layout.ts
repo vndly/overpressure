@@ -2,9 +2,10 @@
  * The first mission's seabed, drawn by hand. 80 × 23 cells of 25 m: 2 km across and 575 m deep.
  *
  * Open water near the surface is the safe way across, guarded by a few mines. The richer the deposit,
- * the deeper and more crowded its zone: methane ice on the shallow shelf and plateau, manganese in a
- * basin that sits just above the depth limit, cobalt on a ridge with rocks the chart doesn't show, and
- * gold at the bottom of a trench below the depth limit, around a vent chimney that only sonar sees.
+ * the deeper its zone: methane on the shallow shelf and plateau, manganese on ledges down the lower
+ * sides of a ridge whose top hides rock the chart doesn't show, cobalt on the floor of a basin that sits
+ * just above the depth limit, and gold at the bottom of a trench below the depth limit, around a vent
+ * chimney that only sonar sees.
  */
 import type {MapLayout} from '@/game/mission_map'
 
@@ -19,16 +20,16 @@ export const KESTREL_TRENCH: MapLayout = {
     '................................................................................',
     '...............*....................*...........................................',
     '............................................*..................*................',
-    '.....................................%%c........................................',
-    '........%.........................########c................................BBBB.',
-    '....m.m.%.m.....................c##########.........................*......BBBB.',
-    '############....................###########c..........................%....BBBB.',
-    '#############..................c############.....................m.%m.%....BBBB.',
-    '##############........*........#############.....................###############',
-    '###############................#############..............*.....################',
-    '################............*..##############...................################',
-    '#################.........%...###############........%.........#################',
-    '##################.n.n.%n.%n.n###############....*...%.........#################',
+    '.....................................%%.........................................',
+    '........%.........................########.................................BBBB.',
+    '....m.m.%.m......................##########.........................*......BBBB.',
+    '############....................###########...........................%....BBBB.',
+    '#############...............*..#############.....................m.%m.%....BBBB.',
+    '##############........*.......n#############n....................###############',
+    '###############..............n###############.............*.....################',
+    '################............n################n..................################',
+    '#################.........%.##################.......%.........#################',
+    '##################c.c.c%.c%c##################...*...%.........#################',
     '##############################################.......%........##################',
     '##############################################.......%..*.....##################',
     '###############################################......%.......###################',
@@ -46,20 +47,20 @@ export const KESTREL_TRENCH: MapLayout = {
       rows: 3,
     },
     {
-      label: 'Manganese field',
-      resource: 'manganese',
+      label: 'Cobalt basin',
+      resource: 'cobalt',
       column: 18,
       row: 14,
-      columns: 12,
+      columns: 10,
       rows: 3,
     },
     {
-      label: 'Cobalt ridge',
-      resource: 'cobalt',
-      column: 30,
-      row: 6,
-      columns: 15,
-      rows: 6,
+      label: 'Manganese ridge',
+      resource: 'manganese',
+      column: 28,
+      row: 11,
+      columns: 18,
+      rows: 4,
     },
     {
       label: 'Gold vents',

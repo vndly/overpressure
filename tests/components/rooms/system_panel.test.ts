@@ -148,6 +148,26 @@ describe('SystemPanel', () => {
     expect(wrapper.findComponent(WirePuzzle).exists()).toBe(true)
   })
 
+  it('should put its breaker lamp out in a blackout, tripped or not, and light it again once power returns', async () => {
+    const mission = reactiveMission()
+    trip(mission, 'helm')
+    const sonar = mountPanel(mission, 'sonar')
+    const helm = mountPanel(mission, 'helm')
+
+    mission.grid.blackout = true
+    await sonar.vm.$nextTick()
+
+    expect(sonar.find('[aria-label="Sonar breaker, off"]').exists()).toBe(true)
+    expect(helm.find('[aria-label="Helm breaker, off"]').exists()).toBe(true)
+    expect(helm.findComponent(WirePuzzle).exists()).toBe(true)
+
+    mission.grid.blackout = false
+    await sonar.vm.$nextTick()
+
+    expect(sonar.find('[aria-label="Sonar breaker, on"]').exists()).toBe(true)
+    expect(helm.find('[aria-label="Helm breaker, tripped"]').exists()).toBe(true)
+  })
+
   it('should offer fresh wires when the breaker trips again', async () => {
     const mission = reactiveMission()
     placePlayer(mission, 'control')
