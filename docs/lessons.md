@@ -223,10 +223,16 @@ Each entry: the rule, then one line on what broke and one on what now guards it,
 - **Guard:** `enableAutoUnmount(afterEach)` in `tests/app.test.ts`; the game screen tests unmount theirs in `afterEach`.
 - **Seen:** 2026-12-06
 
-#### A test that runs frames by hand drives the clock too: work that yields a frame by elapsed time needs more frames on a busy machine
+#### A test of what happens midway through some work waits until the work has started, and is shown to fail without the behaviour it is named for
 
-- **Bug:** a bulkhead painting test ran a fixed number of frames on the real clock, then awaited the painting. The painting waits a frame whenever 8 ms have passed, so on a busy machine it needed more frames than the test ran, and the test hung until its 5 s limit in about one full run in four, which can block a deploy.
-- **Guard:** the test's frame helper moves `performance.now` 1 ms per read (`frameByFrame` in `tests/components/rooms/bulkhead_paint.test.ts`), as the tests that check the painting is spread over frames already did; reproduced with a 3 ms stall per painting step: it timed out before, passed in 252 ms after.
+- **Bug:** two wall-painting tests acted after a fixed number of frames, while the shared wrinkle tile was still painting and before the wall had a single piece: "should give up a wall nothing wants any more, …" checked that nothing more was painted when nothing had been, and "should let a room's panels paint between the pieces of a wall" passed even with the wall painted in one turn. Caught by review.
+- **Guard:** both tests let frames go until the wall's first piece exists, assert that some but not all of its pieces were painted when they act, and were each run against src broken on purpose (the wall in one turn, the `wanted` checks skipped, pieces not freed), failing every time (`tests/components/rooms/bulkhead_paint.test.ts`).
+- **Seen:** 2026-12-08
+
+#### A test that runs frames or timers by hand drives the clock too: work timed by the real clock behaves differently on a busy machine
+
+- **Bug:** a bulkhead painting test ran a fixed number of frames on the real clock, then awaited the painting. Again in the window-drag tests, which spaced sizes 20 ms apart on real timers against a 200 ms settle time, so a stalled worker could see a drag end midway; caught by review. The painting waits a frame whenever 8 ms have passed, so on a busy machine it needed more frames than the test ran, and the test hung until its 5 s limit in about one full run in four, which can block a deploy.
+- **Guard:** the test's frame helper moves `performance.now` 1 ms per read (`frameByFrame` in `tests/components/rooms/bulkhead_paint.test.ts`), as the tests that check the painting is spread over frames already did; reproduced with a 3 ms stall per painting step: it timed out before, passed in 252 ms after. The same holds for timers: the window-drag tests now fake `setTimeout` and `clearTimeout` and move time themselves (`tests/components/rooms/bulkhead.test.ts`, `tests/components/rooms/station_panel.test.ts`); with real timers a 250 ms stall let the 200 ms settle time run out mid-drag.
 - **Seen:** 2026-12-08
 
 #### A test that waits for a held job to end must check the mission didn't end it: the end of a mission lets go of every job

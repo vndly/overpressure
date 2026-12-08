@@ -77,6 +77,7 @@ describe('Bulkhead', () => {
   })
 
   afterEach(() => {
+    vi.useRealTimers()
     vi.restoreAllMocks()
   })
 
@@ -228,6 +229,13 @@ describe('Bulkhead', () => {
   })
 
   it('should repaint a resized bulkhead once its size settles, not for every size a window drag passes through', async () => {
+    // The wait for the size to settle on a clock the test moves, so a stalled machine can't stretch the drag past it
+    vi.useFakeTimers({
+      toFake: [
+        'setTimeout',
+        'clearTimeout',
+      ],
+    })
     const resized: ResizeObserverCallback[] = []
     vi.stubGlobal('ResizeObserver', class {
       /**
@@ -261,10 +269,9 @@ describe('Bulkhead', () => {
       for (const callback of resized) {
         callback([], {} as ResizeObserver)
       }
-      await new Promise((resolve) => {
-        setTimeout(resolve, 20)
-      })
+      await vi.advanceTimersByTimeAsync(20)
     }
+    await vi.advanceTimersByTimeAsync(200)
     await vi.waitFor(() => {
       expect(vi.mocked(holdWall)).toHaveBeenCalled()
     })

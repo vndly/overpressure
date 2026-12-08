@@ -99,7 +99,7 @@ Each panel of a powered system has its breaker lamp beside its name. A tripped b
 # Screens
 
 - The game is made for desktop and for phones held upright, down to 360 px wide. On screens up to 1024 px wide a room's panels stack and the room scrolls.
-- Before anything else the game asks the player's name (at most 20 characters) and won't go on without one. The browser keeps it, and the home screen's settings change it.
+- Before anything else the game asks the player's name (at most 20 characters) and won't go on without one. The browser keeps it, and the home screen's settings change it. Nothing uses the name yet.
 - Home screen: the title, the mission's name, Start mission and Settings.
 - Game screen: one room at a time under the room strip, filling the screen on desktop. The strip shows the rooms bow to stern with a crew figure walking along it, the tool in hand at its right, before its buttons (the tool's cabinet drawing in a small dark window, or an empty brass hook), then Mute (or M) and, for a solo player, Pause. Clicking a room, or pressing its number from 1 to 6, walks there; on the way the room reads "Walking to…".
 - Only a solo player can pause (the Pause button, P or Escape, and sending the tab into the background in the built game): a crew can't stop the boat for one of them.

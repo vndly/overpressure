@@ -76,6 +76,7 @@ async function freshModules() {
 
 describe('StationPanel', () => {
   afterEach(() => {
+    vi.useRealTimers()
     vi.restoreAllMocks()
   })
 
@@ -149,6 +150,13 @@ describe('StationPanel', () => {
     })
 
     it('should repaint a resized panel once its size settles, not on every frame of a drag', async () => {
+      // The wait for the size to settle on a clock the test moves, so a stalled machine can't stretch the drag past it
+      vi.useFakeTimers({
+        toFake: [
+          'setTimeout',
+          'clearTimeout',
+        ],
+      })
       let made = 0
       vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(drawingContext())
       vi.spyOn(HTMLCanvasElement.prototype, 'toBlob').mockImplementation((callback: BlobCallback) => {
@@ -195,8 +203,9 @@ describe('StationPanel', () => {
         for (const callback of resized) {
           callback([], {} as ResizeObserver)
         }
-        await new Promise((resolve) => setTimeout(resolve, 20))
+        await vi.advanceTimersByTimeAsync(20)
       }
+      await vi.advanceTimersByTimeAsync(200)
       await vi.waitFor(() => {
         expect(wrapper.get('section').attributes('style') ?? '').toContain('160px 80px')
       })

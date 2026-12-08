@@ -503,3 +503,21 @@ Each entry: the idea, the date, why it was cut, and what was chosen instead. Gro
 - **Date:** 2026-12-08
 - **Why cut:** passed over in the map layout review (https://claude.ai/artifact/Q97jegTQLNQX72RMi2mPTb); today's layout broke "the richer, the deeper", and the bare ridge left one place fewer to mine and one manganese deposit fewer.
 - **Instead:** "swap, with ledges on the ridge": cobalt on the basin floor (413 m), manganese on five ledges down the ridge's lower sides (313–363 m), made by widening the ridge's foot a step a row; the mine at its west foot moved up to the ridge's side, five deposits each as before. One more cell of rock fills the corner at the top of the west steps, so the chart's coastline stays within half a cell of the rock.
+
+### Dropping "and more crowded" from the spec, or adding hazards so each richer zone is more crowded
+
+- **Date:** 2026-12-08
+- **Why cut:** passed over; the user chose to leave the spec's "the richer the resource, the deeper and more crowded its zone" as it is, though the manganese ridge holds fewer mines and hidden rocks than the methane seeps.
+- **Instead:** the spec and the map stay as they are; only "the richer, the deeper" is held by a test.
+
+### Moving the cobalt in the basin's east slot one cell west
+
+- **Date:** 2026-12-08
+- **Why cut:** passed over; the user is happy for that deposit to be a hard pick, reachable only from straight above, about 42 m away against the arm's 45 m reach.
+- **Instead:** the deposit stays in its one-cell slot between hidden rock and the ridge's foot.
+
+### Reshaping the Manganese ridge zone so its chart label sits over open water
+
+- **Date:** 2026-12-08
+- **Why cut:** passed over; the label runs over the ridge's lines and its corner mark meets the Cobalt basin's, but it reads well.
+- **Instead:** the zone's box stays as drawn, its label above its top-left corner.

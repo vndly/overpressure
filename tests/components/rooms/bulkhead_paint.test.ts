@@ -1,5 +1,7 @@
 import {describe, it, expect, vi, afterEach} from 'vitest'
 
+const MOST_FRAMES = 200 // the most frames a test lets go by waiting for a painting to get somewhere
+
 /**
  * A stand-in 2D context that takes every drawing call, handing back pixels where a picture is made from them.
  */
@@ -83,6 +85,17 @@ function frameByFrame(): (count: number) => Promise<void> {
         frame(clock)
       }
     }
+  }
+}
+
+/**
+ * Lets frames go one at a time until something has happened, or until MOST_FRAMES have gone by.
+ * @param letFramesGo Lets frames go by, as frameByFrame gives it.
+ * @param happened Whether it has happened.
+ */
+async function letFramesGoUntil(letFramesGo: (count: number) => Promise<void>, happened: () => boolean): Promise<void> {
+  for (let frame = 0; frame < MOST_FRAMES && !happened(); frame++) {
+    await letFramesGo(1)
   }
 }
 
@@ -190,7 +203,9 @@ describe('bulkhead_paint', () => {
     })
 
     it('should let a room\'s panels paint between the pieces of a wall, rather than wait for the whole wall', async () => {
-      enableDrawing()
+      const {
+        made,
+      } = enableDrawing()
       const letFramesGo = frameByFrame()
       vi.resetModules()
       const {
@@ -205,9 +220,12 @@ describe('bulkhead_paint', () => {
         order.push('wall')
         return hold
       })
-      await letFramesGo(3)
+      // Asked for once the wall's first piece is painted, past the wrinkle tile and the plates' wear, which go first
+      await letFramesGoUntil(letFramesGo, () => made.length > 0)
+      let madeWhenPanelDone: string[] = []
       const panel = holdWear(40, 30, [], 'Reactor').then((hold) => {
         order.push('panel')
+        madeWhenPanelDone = [...made]
         return hold
       })
       await letFramesGo(200)
@@ -218,12 +236,17 @@ describe('bulkhead_paint', () => {
         wall,
         panel,
       ])
+      const wallPieces = addressesOf(wallHold.layers)
+      const wallPiecesWhenPanelDone = madeWhenPanelDone.filter((address) => wallPieces.includes(address))
 
       expect(order).toEqual([
         'panel',
         'wall',
       ])
-      expect(addressesOf(wallHold.layers)).toHaveLength(6 * 4)
+      expect(wallPieces).toHaveLength(6 * 4)
+      // The panel went between the wall's pieces: some were painted before it, some after
+      expect(wallPiecesWhenPanelDone.length).toBeGreaterThan(0)
+      expect(wallPiecesWhenPanelDone.length).toBeLessThan(6 * 4)
       wallHold.release()
       panelHold.release()
     })
@@ -240,14 +263,18 @@ describe('bulkhead_paint', () => {
 
       let wanted = true
       const givenUp = holdWall(1000, 600, 'mining', () => wanted)
-      await letFramesGo(4)
+      // Let go of once its first piece is painted, so it is given up part way through its pieces
+      await letFramesGoUntil(letFramesGo, () => made.length > 0)
       wanted = false
-      await letFramesGo(10)
-      const hold = await givenUp
       const madeWhenGivenUp = made.length
+      // Frames enough for the rest of the wall, were it still painted
+      await letFramesGo(MOST_FRAMES)
+      const hold = await givenUp
 
       expect(hold.layers).toBeNull()
+      expect(madeWhenGivenUp).toBeGreaterThan(0)
       expect(madeWhenGivenUp).toBeLessThan(6 * 4)
+      expect(made).toHaveLength(madeWhenGivenUp)
       expect([...freed].sort()).toEqual([...made].sort())
 
       const again = holdWall(1000, 600, 'mining')
