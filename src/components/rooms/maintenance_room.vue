@@ -115,10 +115,10 @@ const HYDRAULICS: HeldAction = {
   }
 }
 
-/* Phones: dial and button share the width */
+/* Phones: a smaller button beside the dial */
 @media (max-width: 30rem) {
   .maintenance-pair {
-    grid-template-columns: minmax(0, 9rem) 8.5rem;
+    grid-template-columns: minmax(0, 9rem) 5.5rem;
     gap: 0.75rem;
   }
 }

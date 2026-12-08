@@ -60,6 +60,9 @@ function dumpNote(stowage: Stowage): string | null {
   return props.mission.cargo.units[stowage.resource] > 0 ? props.mission.blocker(stowage.action) : null
 }
 
+/** Why the burn button is dead, to say under it, or null. An empty hold goes unsaid: the methane gauge already reads 0 */
+const burnNote = computed(() => props.mission.cargo.units.methane > 0 ? props.mission.blocker(BURN) : null)
+
 /** Why the arm can't work at all right now, before any deposit is picked */
 const armBlocker = computed(() => {
   const mission = props.mission
@@ -125,7 +128,7 @@ const armBlocker = computed(() => {
             @hold-start="mission.hold(BURN)"
             @hold-end="mission.release()"
           />
-          <p v-if="mission.blocker(BURN) !== null" class="room-note">{{ mission.blocker(BURN) }}</p>
+          <p v-if="burnNote !== null" class="room-note">{{ burnNote }}</p>
         </div>
       </div>
     </SystemPanel>

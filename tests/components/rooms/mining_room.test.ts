@@ -313,14 +313,27 @@ describe('MiningRoom', () => {
     expect(stowageNote(wrapper, 'Gold')).toBe('Only from the mining room')
   })
 
-  it('should not burn methane while the hold has none, and say why', () => {
+  it('should not burn methane while the hold has none, leaving its gauge at 0 to say why', () => {
     const mission = reactiveMission()
     placePlayer(mission, 'mining')
+    mission.reactor.fuel = 50
     const wrapper = mountRoom(mission)
 
     expect(holdButton(wrapper, 'Burn methane').props('disabled')).toBe(true)
-    expect(wrapper.get('.mining-burn').text()).toContain('No methane in the hold')
+    expect(dialReading(wrapper, 'Methane')).toBe(0)
+    expect(wrapper.find('.mining-burn .room-note').exists()).toBe(false)
     expect(wrapper.text()).not.toMatch(/\d+ methane in the hold/)
+  })
+
+  it('should not burn methane while the tanks are full, and say why', () => {
+    const mission = reactiveMission()
+    placePlayer(mission, 'mining')
+    mission.cargo.units.methane = 1
+    mission.reactor.fuel = mission.balance.fuelCapacity
+    const wrapper = mountRoom(mission)
+
+    expect(holdButton(wrapper, 'Burn methane').props('disabled')).toBe(true)
+    expect(wrapper.get('.mining-burn .room-note').text()).toBe('The tanks are full')
   })
 
   it('should drop the reason once methane can be burned', async () => {

@@ -1,4 +1,4 @@
-<!-- The boat in profile along the top of the screen: one compartment per room, the player's place in it, and the way there -->
+<!-- The rooms along the top of the screen, bow to stern: one box per room, the player's place among them, and the way there -->
 <script setup lang="ts">
 import {computed} from 'vue'
 import IndicatorLamp from '@/components/controls/indicator_lamp.vue'
@@ -84,7 +84,7 @@ const handLabel = computed(() => toolInHand.value === null ? 'Nothing in hand' :
 
 <template>
   <header class="room-strip">
-    <nav class="room-strip-hull" aria-label="Rooms">
+    <nav class="room-strip-nav" aria-label="Rooms">
       <ol class="room-strip-rooms">
         <li v-for="entry in rooms" :key="entry.room">
           <button
@@ -206,14 +206,11 @@ const handLabel = computed(() => toolInHand.value === null ? 'Nothing in hand' :
   box-shadow: 0 0.125rem 0 var(--color-plate);
 }
 
-/* The pressure hull in profile: rounded bow on the left, blunt stern on the right */
-.room-strip-hull {
+/* The rooms, with room under them for the crew figure's feet */
+.room-strip-nav {
   position: relative;
   flex: 1;
-  padding: 0.375rem 1rem 0.375rem 2.5rem;
-  border-radius: 4rem 1.5rem 1.5rem 4rem;
-  background: var(--color-panel);
-  box-shadow: inset 0 1px 0 var(--color-panel-highlight), inset 0 -2px 0 var(--color-plate);
+  padding-bottom: 0.375rem;
 }
 
 .room-strip-rooms {
@@ -222,7 +219,7 @@ const handLabel = computed(() => toolInHand.value === null ? 'Nothing in hand' :
   gap: 0.25rem;
 }
 
-/* A compartment, its bulkhead hatch the button */
+/* A compartment, its bulkhead hatch the button, raised off the strip by its bevel */
 .room-strip-room {
   position: relative;
   display: flex;
@@ -233,6 +230,7 @@ const handLabel = computed(() => toolInHand.value === null ? 'Nothing in hand' :
   border: 0.125rem solid transparent;
   border-radius: 0.375rem;
   background: var(--color-panel-shadow);
+  box-shadow: inset 0 1px 0 var(--color-panel-highlight), inset 0 -2px 0 var(--color-plate);
   color: var(--color-engraving);
   font-family: var(--font-label);
   font-size: 0.9375rem;
@@ -267,7 +265,7 @@ const handLabel = computed(() => toolInHand.value === null ? 'Nothing in hand' :
   white-space: nowrap;
 }
 
-/* The crew member: a cream signage figure walking along the keel, mirrored to face the bow */
+/* The crew member: a cream signage figure walking under the rooms, mirrored to face the bow */
 .room-strip-crew {
   position: absolute;
   bottom: -0.25rem;
@@ -391,7 +389,7 @@ const handLabel = computed(() => toolInHand.value === null ? 'Nothing in hand' :
   display: none;
 }
 
-/* Narrow screens: the buttons on their own row above the boat */
+/* Narrow screens: the buttons on their own row above the rooms */
 @media (max-width: 64rem) {
   .room-strip {
     flex-wrap: wrap;
@@ -405,7 +403,7 @@ const handLabel = computed(() => toolInHand.value === null ? 'Nothing in hand' :
     width: 100%;
   }
 
-  .room-strip-hull {
+  .room-strip-nav {
     order: 2;
     flex-basis: 100%;
   }
@@ -428,10 +426,6 @@ const handLabel = computed(() => toolInHand.value === null ? 'Nothing in hand' :
 
 /* Phones: names stacked over their lamps, no key numbers */
 @media (max-width: 40rem) {
-  .room-strip-hull {
-    padding: 0.25rem 0.375rem 0.375rem 1.25rem;
-  }
-
   .room-strip-rooms {
     gap: 0.125rem;
   }

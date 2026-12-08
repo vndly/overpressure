@@ -1,8 +1,5 @@
-- create an artifact to apply same effect used in the panels and in the background but to all the other thigns in the game: gauges, top bar, sonar, helm levers, valves, buttons, damage board submarine shape, etc. are we missing some?
-
----
-
 plan-low-oxygen.md
+plan-emergency-lighting.md
 
 ---
 

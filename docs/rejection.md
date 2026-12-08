@@ -256,6 +256,12 @@ Each entry: the idea, the date, why it was cut, and what was chosen instead. Gro
 - **Why cut:** the user found the gauge above each dump button already says so, reading 0.
 - **Instead:** a dump button with nothing to dump is simply disabled under its empty gauge; a note shows under it only for another reason, such as "Only from the mining room".
 
+### "No methane in the hold" under the burn button
+
+- **Date:** 2026-12-08
+- **Why cut:** the user found the cargo hold's methane gauge already says so, reading 0.
+- **Instead:** Burn methane with an empty hold is simply disabled; a note shows under it only for another reason, such as "The tanks are full".
+
 ### The resource's name on each dump button's plate ("Dump lithium")
 
 - **Date:** 2026-12-08
@@ -291,6 +297,12 @@ Each entry: the idea, the date, why it was cut, and what was chosen instead. Gro
 - **Date:** 2026-12-08
 - **Why cut:** passed over; breathing is slower to read and sounds close to the oxygen generator's hiss.
 - **Instead:** the blur and dark edges swell on each beat of a heartbeat that grows louder and faster as oxygen falls (steady under reduced motion).
+
+### The room strip's hull outline: the rooms set in a steel boat with a rounded bow and a blunt stern
+
+- **Date:** 2026-12-08
+- **Why cut:** the user found it took space, above all on phones, where its bow pushed the rooms in.
+- **Instead:** the room boxes alone across the strip, each raised off it by a bevel, with the crew figure walking under them.
 
 ## Controls
 
