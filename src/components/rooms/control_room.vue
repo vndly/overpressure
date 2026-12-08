@@ -69,24 +69,18 @@ const ALARMS: {kind: EmergencyKind,
   },
 ]
 
-/** A line of the status panel's list of emergencies */
-interface EmergencyLine {
-  key: string // the line's own key: two leaks in one room share a message, so it counts which one this is
-  message: string // what the line says
-}
+/** The kinds of emergency the status panel leaves off its list: the damage board shows them room by room */
+const UNLISTED_KINDS: readonly EmergencyKind[] = [
+  'fire',
+  'leak',
+  'water',
+  'breaker',
+]
 
-/** Every current emergency, one line each, while the panel has power */
-const emergencyLines = computed<EmergencyLine[]>(() => {
-  const seen = new Map<string, number>()
-  return (panelLive.value ? props.mission.emergencies : []).map((emergency) => {
-    const count = (seen.get(emergency.message) ?? 0) + 1
-    seen.set(emergency.message, count)
-    return {
-      key: `${emergency.message} ${count}`,
-      message: emergency.message,
-    }
-  })
-})
+/** Every current emergency the status panel lists, one message each (no two alike), while it has power */
+const emergencyMessages = computed<string[]>(() => (panelLive.value ? props.mission.emergencies : [])
+  .filter((emergency) => !UNLISTED_KINDS.includes(emergency.kind))
+  .map((emergency) => emergency.message))
 
 /** The worst severity now sounding for each kind of emergency, while the alarm panel has power */
 const worstByKind = computed(() => {
@@ -263,7 +257,7 @@ function ping(): void {
         />
       </div>
       <ul class="control-emergencies" aria-live="polite">
-        <li v-for="line in emergencyLines" :key="line.key">{{ line.message }}</li>
+        <li v-for="message in emergencyMessages" :key="message">{{ message }}</li>
       </ul>
     </SystemPanel>
     <SystemPanel

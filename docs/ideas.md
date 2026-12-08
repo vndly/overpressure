@@ -7,7 +7,6 @@
 
 ---
 
-- the circuit breaker should always show on top of the content (show 2 screenshots)
 - add difficulty level when starting a match (for playtesting)
 - what each element in the sonar represents? what is a mine?
 

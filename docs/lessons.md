@@ -49,7 +49,7 @@ Each entry: the rule, then one line on what broke and one on what now guards it,
 #### Key each row of a list by something only that row has, never by text two rows can share
 
 - **Bug:** the status panel keyed its emergencies by their message, so two leaks in one room (a mine opens two from a crew of three) shared a key, and when the list changed at both ends at once it showed a third leak row; caught by review.
-- **Guard:** `tests/components/rooms/control_room.test.ts`, "should list each of two leaks in one room on a line of its own, whatever comes and goes around them".
+- **Guard:** the status panel no longer lists the kinds that can repeat a message (fires, leaks, water, tripped breakers), and every kind it lists gives one message at most; `tests/components/rooms/control_room.test.ts`, "should leave fires, leaks, water and tripped breakers off the list, for the damage board shows them room by room", fails on a duplicate key.
 - **Seen:** 2026-12-07
 
 #### Disable a control whenever its action would do nothing, and show why next to it

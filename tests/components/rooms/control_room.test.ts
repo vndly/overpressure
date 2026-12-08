@@ -305,10 +305,7 @@ describe('ControlRoom', () => {
     ])
     expect(wrapper.get('.control-alarms [aria-label="Fire, alarm"]').classes()).toContain('is-blink')
     expect(wrapper.get('.control-alarms [aria-label="Oxygen, warning"]').classes()).toContain('is-on')
-    expect(messages(wrapper)).toEqual([
-      'Fire in the engine room',
-      'Oxygen low',
-    ])
+    expect(messages(wrapper)).toEqual(['Oxygen low'])
   })
 
   it('should flash the breaker alarm for a breaker tripped in any room', async () => {
@@ -319,33 +316,29 @@ describe('ControlRoom', () => {
     await wrapper.vm.$nextTick()
 
     expect(soundingAlarms(wrapper)).toEqual(['Breaker, alarm'])
-    expect(messages(wrapper)).toEqual(['Welder breaker tripped'])
+    expect(messages(wrapper)).toEqual([])
   })
 
-  it('should list each of two leaks in one room on a line of its own, whatever comes and goes around them', async () => {
+  it('should leave fires, leaks, water and tripped breakers off the list, for the damage board shows them room by room', async () => {
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined)
     const mission = reactiveMission()
     const wrapper = mountRoom(mission)
 
-    const fire = mission.fireWatch.ignite('engine')
+    mission.fireWatch.ignite('engine')
     mission.hull.openLeak('engine')
     mission.hull.openLeak('engine')
-    await wrapper.vm.$nextTick()
-    expect(messages(wrapper)).toEqual([
-      'Fire in the engine room',
-      'Leak in the engine room',
-      'Leak in the engine room',
-    ])
-
-    // The list changes at both ends at once, so its rows are matched up by their keys
-    mission.fireWatch.extinguish(fire.id, Infinity)
+    mission.hull.water.control = mission.balance.floodWarning / 10
+    trip(mission, 'welder')
     mission.oxygen.level = mission.balance.oxygenWarning - 1
     await wrapper.vm.$nextTick()
-    expect(messages(wrapper)).toEqual([
-      'Leak in the engine room',
-      'Leak in the engine room',
-      'Oxygen low',
+
+    expect(soundingAlarms(wrapper)).toEqual([
+      'Fire, alarm',
+      'Leak, alarm',
+      'Oxygen, warning',
+      'Breaker, alarm',
     ])
+    expect(messages(wrapper)).toEqual(['Oxygen low'])
     expect(warn.mock.calls.flat().join(' ')).not.toContain('Duplicate keys')
     warn.mockRestore()
   })
@@ -353,6 +346,7 @@ describe('ControlRoom', () => {
   it('should zero the gauges and empty the list while the status panel has no power, leaving the alarm lamps lit', async () => {
     const mission = reactiveMission()
     mission.fireWatch.ignite('engine')
+    mission.oxygen.level = mission.balance.oxygenWarning - 1
     const wrapper = mountRoom(mission)
 
     trip(mission, 'controlPanel')
@@ -363,6 +357,7 @@ describe('ControlRoom', () => {
     expect(wrapper.get('section[aria-label="Panel"]').text()).toContain('No power')
     expect(soundingAlarms(wrapper)).toEqual([
       'Fire, alarm',
+      'Oxygen, warning',
       'Breaker, alarm',
     ])
     expect(wrapper.get('section[aria-label="Alarms"]').text()).not.toContain('No power')
@@ -371,6 +366,7 @@ describe('ControlRoom', () => {
   it('should turn every alarm lamp off, offering the wires on the alarm panel, while its breaker is tripped', async () => {
     const mission = reactiveMission()
     mission.fireWatch.ignite('engine')
+    mission.oxygen.level = mission.balance.oxygenWarning - 1
     const wrapper = mountRoom(mission)
 
     trip(mission, 'alarmPanel')
@@ -382,10 +378,7 @@ describe('ControlRoom', () => {
     expect(alarmPanel.text()).toContain('No power')
     expect(alarmPanel.find('[aria-label="Alarms breaker, tripped"]').exists()).toBe(true)
     expect(alarmPanel.findComponent(WirePuzzle).exists()).toBe(true)
-    expect(messages(wrapper)).toEqual([
-      'Fire in the engine room',
-      'Alarms breaker tripped',
-    ])
+    expect(messages(wrapper)).toEqual(['Oxygen low'])
     expect(dialReading(wrapper, 'Battery')).toBeGreaterThan(0)
   })
 
