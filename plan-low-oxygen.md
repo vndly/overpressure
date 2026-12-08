@@ -135,8 +135,8 @@ The room under the strip blurs and darkens at its edges by the strength, and swe
   - `'should lay the low-oxygen layer after the light layer inside the room'`.
   Unmount in `afterEach` as the file already does, and drive frames and timers by hand per the test lessons. Run them and see them fail.
 - [ ] **Add the colour token.** In `src/assets/styles.css`, add one `rgba()` token on `:root` for the darkened edges (for example `--color-breathless-shade`).
-- [ ] **Wire the screen.** In `src/components/screens/game_screen.vue`, in `tick()`, pass the mission's strength to the sound board's muffling every frame. While the mission runs, call the heartbeat, and on a beat toggle a pulse class on `main.game-room` the same way `shake()` does. Bind the strength as a CSS variable on `main.game-room`.
-- [ ] **Style it.** In the scoped styles: a `filter: blur(...)` on the room scaled by the strength variable and capped so text stays readable (size it in `rem`), and a darkened-edge overlay (radial gradient from transparent to the new token) on a pseudo-element above the room view that ignores the pointer. Add a short keyframe pulse that briefly raises both. The global reduced-motion rule cuts the pulse. Add a `/* ... */` purpose comment above each rule.
+- [ ] **Wire the screen.** In `src/components/screens/game_screen.vue`, after the light layer inside `main.game-room`, add an `aria-hidden="true"` element (for example `<div class="game-room-breath">`). In `tick()`, pass the mission's strength to the sound board's muffling every frame. While the mission runs, call the heartbeat, and on a beat toggle a pulse class on that layer the same way `shake()` does. Bind the strength as a CSS variable on `main.game-room`, next to `--shake-strength` in the same style binding, not replacing it.
+- [ ] **Style it.** In the scoped styles, on the layer: `position: absolute; inset: 0; pointer-events: none;`, no z-index; a `backdrop-filter: blur(...)` scaled by the strength variable and capped so text stays readable (size it in `rem`); and a darkened-edge background (radial gradient from transparent to the new token). Add a short keyframe pulse on the layer that briefly raises both. The global reduced-motion rule cuts the pulse. Cap the edges' darkness so that, stacked on the blackout dark or the amber wash, panel text and the "No power" plates still read. Add a `/* ... */` purpose comment above each rule.
 - [ ] **Verify.** `npx vitest run tests/components/screens/game_screen.test.ts` passes.
 
 ## Phase 5 — Tune in the browser, update the docs, check everything
@@ -149,7 +149,9 @@ The effects are tuned by eye and ear, the spec describes them, and every check p
   - the muffling is audible but clear, and the heartbeat is heard;
   - walking feels slower;
   - holding "Make oxygen" clears the effects as the gauge climbs;
+  - a hit or a creak below the depth limit still shakes the room while the heartbeat pulses;
   - the console has no errors.
+  Then set oxygen to 2% with the battery at 14 (amber wash) and at 0 (blackout): panel text and the "No power" plates still read, and lamp colours still tell amber from red.
   Tune the blur cap, the edge darkness and the cutoff range. Close the tab and stop the server.
 - [ ] **Update the spec.** In `docs/specs.md`, in "Oxygen and hydraulics", add what happens below the oxygen gauge's red mark: slower walks and damage-control work (the pump least for big crews), slower fire growth, muffled hearing, a heartbeat, a blurred and darkened room view, and that the generator keeps full speed. Also adjust the line on walking under "Movement" or the crew if it states walking times as fixed.
 - [ ] **Record lessons.** If any bug was fixed along the way, add a rule to `docs/lessons.md` in its format.
@@ -163,18 +165,23 @@ The effects are tuned by eye and ear, the spec describes them, and every check p
 - Unit, `tests/game/mission.test.ts`, `describe('low oxygen', ...)`: strength curve, slower walking, slower welding, pumping and extinguishing at every crew size, generator at full speed, other held jobs at full speed. The existing repair scenarios must still pass unchanged.
 - Unit, `tests/game/fire_watch.test.ts`: growth scaled by the given share, spread unchanged.
 - Unit, `tests/audio/sound_board.test.ts`: muffling cutoff by strength, heartbeat outside the muffle, beat timing, beats reported while muted.
-- Component, `tests/components/screens/game_screen.test.ts`: the room's strength style variable below and above the red mark, the strip untouched, the pulse on beats only while running.
-- Manual, Chrome on the dev server: readability, pulse, sound, walking feel, recovery through the generator, console clean.
+- Component, `tests/components/screens/game_screen.test.ts`: the room's strength style variable below and above the red mark, the strip untouched, the pulse on beats only while running and on its own layer, the shake kept during a pulse, the layer after the light layer.
+- Manual, Chrome on the dev server: readability (also with the amber wash and in a blackout), pulse, shake during a pulse, sound, walking feel, recovery through the generator, console clean.
 - Commands: `npm run lint:fix`, `npm test`, `npm run build`, `npm run verify`.
 
 ## Risks
 
 - **A full crew's pump margin at 0% oxygen is thin**, about 1.5% (1.116 against 1.1 water per second). Any later change to the pump or flood rates can break it. The new balance test catches that at once.
 - **The solo repair scenario may dip below the red mark** (unverified), since a fire burns oxygen through it. If the slowdown then makes it fail, the plan stops at Phase 2's verification for a decision. The test and the values are not to be changed to make it pass.
-- **Blur over canvas displays may cost frame rate** (chart table, sonar scope, arm camera). Watch for stutter in Chrome at 2% oxygen. If it shows, reduce the blur cap before anything else.
+- **Blur over canvas displays may cost frame rate** (chart table, sonar scope, arm camera), and a backdrop blur can cost more than a plain one. Watch for stutter in Chrome at 2% oxygen. If it shows, reduce the blur cap before anything else.
+- **Low oxygen and a low battery stack.** Slower welds draw more battery, so a low-oxygen repair brings the amber wash or a blackout sooner, and the room then carries both darkenings. Decision 17's cap and the Phase 5 check guard readability.
 - **The blur cap is a judgement call.** "Readable" is checked by eye on the dev server at 2% oxygen, on a desktop screen only.
 - **The 60% floor, the 40% fire growth, the 60 to 120 heartbeat range and the cutoff range are starting values.** They are tuned by feel. Any change to the two speed limits must keep the balance tests passing.
 - **Longer welds cost more battery**, since the welder draws power per real second. This is accepted, but could make a blackout more likely during a low-oxygen repair.
+
+## Interactions with other planned features
+
+- `plan-emergency-lighting.md` is built first. It lays a light layer after `.game-room-view` inside `main.game-room` (amber wash below the battery's warning mark, a darker shade in a blackout, a dip animation near overload) and adds nothing to `main` itself. This plan's layer comes after it in page order, so its backdrop blur also softens the wash, which is harmless. Neither layer animates `main.game-room`, so the shake, the dip and the pulse never replace one another. This plan caps the combined darkness (Decision 17). Both plans add tests to `tests/components/screens/game_screen.test.ts` and tokens to `src/assets/styles.css`; this plan's sit beside the lighting ones.
 
 ## Done when
 
@@ -184,6 +191,6 @@ The effects are tuned by eye and ear, the spec describes them, and every check p
 - [ ] The oxygen generator, the hydraulic pump, the arm, burning methane and dumping cargo keep their full speed at every oxygen level.
 - [ ] The balance tests prove the pump, the extinguisher and the walk to the generator still win at 0% oxygen at every crew size.
 - [ ] Every game sound is muffled more the lower the oxygen goes. The heartbeat is not muffled, grows louder and faster, obeys the mute, and stops while paused or after the mission ends.
-- [ ] The room view, and only the room view, blurs and darkens at its edges by the strength, stays readable at 2%, and swells on each beat. With reduced motion it stays steady.
+- [ ] The room view, and only the room view, blurs and darkens at its edges by the strength, stays readable at 2% (also with the amber wash and in a blackout), and swells on each beat without stopping the shake. With reduced motion it stays steady.
 - [ ] `docs/specs.md` and `AGENTS.md` describe the new behaviour.
 - [ ] `npm run verify` passes, the `delta-review` skill has run, and the Chrome check is done with the console clean.

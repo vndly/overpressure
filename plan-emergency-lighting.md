@@ -34,7 +34,7 @@ The room's light shows how much power the boat has left, and warns when a burst 
 8. **The room strip stays untouched.** Reason: the same choice the user made for the low-oxygen effects, so the strip's room lamps always stay readable.
 9. **No preview page first; the wash's colour and strength are tuned in the browser.** The "No power" plates must stay readable under the blackout wash. Reason: cheap to change later.
 10. **The readings live on the battery (`PowerGrid`) as getters, and the view only reads them.** Reason: the project prefers getters for parameterless reads, and keeps what the game must remember in the simulation, never in a room's view. The dip's "was it already near overload last frame" is a view effect only, like the shake, so it stays in the game screen.
-11. **Low-oxygen effects are only left room for.** Whoever builds `plan-low-oxygen.md` caps how dark the two get together. Reason: the user chose not to guess at an effect that is not built yet.
+11. **This plan is built before `plan-low-oxygen.md`, and low-oxygen effects are only left room for.** The low-oxygen plan caps how dark the two get together. Reason: the user chose not to guess at an effect that is not built yet; this plan is smaller and carries no balance risk that could halt it.
 
 ## Facts checked in the code
 
@@ -142,7 +142,7 @@ The light is tuned by eye, the spec and logs describe it, and every check passes
 
 ## Interactions with other planned features
 
-- `plan-low-oxygen.md` (not built) puts a blur filter and a pulse class on `main.game-room` and a darkened-edge overlay on a pseudo-element above the room view. This plan's light layer is a separate element inside `main.game-room` and adds no class, style or animation to `main` itself, so the two don't overwrite each other. A blur on `main` would blur the wash too, which is harmless. Whoever builds the low-oxygen plan second must cap how dark the room gets with both the low-oxygen edges and the amber wash or blackout dark at once, and keep panel text readable. Both plans add tests to `tests/components/screens/game_screen.test.ts` and tokens to `src/assets/styles.css`; their additions sit side by side.
+- `plan-low-oxygen.md` is built after this plan. It adds its own layer after this plan's light layer inside `main.game-room`, carrying its blur (a backdrop blur), its dark edges and its heartbeat pulse, and it binds only a strength variable on `main`, next to `--shake-strength`. No animation is added to `main` or to this plan's light layer, so the shake, the dip and the pulse never replace one another. Its backdrop blur softens the wash too, which is harmless. The low-oxygen plan caps how dark the room gets with both its edges and the amber wash or blackout dark at once, and keeps panel text readable. Both plans add tests to `tests/components/screens/game_screen.test.ts` and tokens to `src/assets/styles.css`; their additions sit side by side.
 
 ## Done when
 
