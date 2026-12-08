@@ -17,14 +17,16 @@ const LENS_RIDGES = [
 ]
 
 const props = withDefaults(defineProps<{
-  label: string // the button's name, engraved on the plate under it and read out to assistive technology
+  label: string // the button's name, read out to assistive technology and engraved on its plate unless plate replaces it there
   disabled?: boolean // a dead button: it cannot be pressed, and lets go if pressed when it dies
   lit?: boolean // the lens glows amber while true
   bare?: boolean // true leaves out the plate, so the label is only read out
+  plate?: string // a shorter name to engrave on the plate, where what is round the button says the rest
 }>(), {
   disabled: false,
   lit: false,
   bare: false,
+  plate: undefined,
 })
 
 const emit = defineEmits<{
@@ -189,7 +191,7 @@ onBeforeUnmount(endHold)
         </g>
       </svg>
     </button>
-    <span v-if="!bare" class="label-plate" aria-hidden="true">{{ label }}</span>
+    <span v-if="!bare" class="label-plate" aria-hidden="true">{{ plate ?? label }}</span>
   </div>
 </template>
 

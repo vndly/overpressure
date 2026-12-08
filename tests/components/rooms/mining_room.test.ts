@@ -264,7 +264,15 @@ describe('MiningRoom', () => {
     expect(cargo.text()).not.toContain('$')
   })
 
-  it('should not dump a resource the hold has none of, and say why under its button', () => {
+  it('should engrave "Dump" under each gauge, each button still named for its resource', () => {
+    const wrapper = mountRoom(reactiveMission())
+
+    const stowages = wrapper.findAll('.mining-stowage')
+    expect(stowages.map((stowage) => stowage.get('.hold-button .label-plate').text())).toEqual(RESOURCES.map(() => 'Dump'))
+    expect(stowages.map((stowage) => stowage.get('.hold-button-press').attributes('aria-label'))).toEqual(RESOURCES.map((resource) => `Dump ${RESOURCE_NAMES[resource].toLowerCase()}`))
+  })
+
+  it('should not dump a resource the hold has none of, leaving its gauge at 0 to say why', () => {
     const mission = reactiveMission()
     placePlayer(mission, 'mining')
     mission.cargo.units.gold = 1
@@ -273,7 +281,8 @@ describe('MiningRoom', () => {
     expect(holdButton(wrapper, 'Dump gold').props('disabled')).toBe(false)
     expect(stowageNote(wrapper, 'Gold')).toBeNull()
     expect(holdButton(wrapper, 'Dump platinum').props('disabled')).toBe(true)
-    expect(stowageNote(wrapper, 'Platinum')).toBe('No platinum in the hold')
+    expect(dialReading(wrapper, 'Platinum')).toBe(0)
+    expect(stowageNote(wrapper, 'Platinum')).toBeNull()
   })
 
   it('should dump a resource while its button is held, lightening the load', async () => {

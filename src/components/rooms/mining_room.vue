@@ -52,6 +52,14 @@ const stowages: readonly Stowage[] = RESOURCES.map((resource): Stowage => ({
   },
 }))
 
+/**
+ * Why a dump button is dead, to say under it, or null. An empty hold goes unsaid: the gauge above already reads 0.
+ * @param stowage The resource and the job of dumping it.
+ */
+function dumpNote(stowage: Stowage): string | null {
+  return props.mission.cargo.units[stowage.resource] > 0 ? props.mission.blocker(stowage.action) : null
+}
+
 /** Why the arm can't work at all right now, before any deposit is picked */
 const armBlocker = computed(() => {
   const mission = props.mission
@@ -146,12 +154,13 @@ const armBlocker = computed(() => {
             />
             <HoldButton
               :label="`Dump ${stowage.name.toLowerCase()}`"
+              plate="Dump"
               :disabled="mission.blocker(stowage.action) !== null"
               :lit="mission.isHolding(stowage.action)"
               @hold-start="mission.hold(stowage.action)"
               @hold-end="mission.release()"
             />
-            <p v-if="mission.blocker(stowage.action) !== null" class="room-note">{{ mission.blocker(stowage.action) }}</p>
+            <p v-if="dumpNote(stowage) !== null" class="room-note">{{ dumpNote(stowage) }}</p>
           </li>
         </ul>
       </div>

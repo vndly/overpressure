@@ -279,6 +279,16 @@ describe('HoldButton', () => {
     expect(wrapper.get('.label-plate').text()).toBe('Blow ballast')
   })
 
+  it('should engrave a shorter plate when given one, still named in full for assistive technology', () => {
+    const wrapper = mountButton({
+      label: 'Dump gold',
+      plate: 'Dump',
+    })
+
+    expect(wrapper.get('button').attributes('aria-label')).toBe('Dump gold')
+    expect(wrapper.get('.label-plate').text()).toBe('Dump')
+  })
+
   it('should show no plate when bare, but still be named for assistive technology', () => {
     const wrapper = mountButton({
       bare: true,

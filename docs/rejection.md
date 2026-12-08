@@ -250,6 +250,18 @@ Each entry: the idea, the date, why it was cut, and what was chosen instead. Gro
 - **Why cut:** passed over; the user chose to leave these controls without a note.
 - **Instead:** the two buttons and the cabinet's doors are simply disabled; a taken tool still leaves its door open.
 
+### "No lithium in the hold" (and the like) under each empty resource's dump button
+
+- **Date:** 2026-12-08
+- **Why cut:** the user found the gauge above each dump button already says so, reading 0.
+- **Instead:** a dump button with nothing to dump is simply disabled under its empty gauge; a note shows under it only for another reason, such as "Only from the mining room".
+
+### The resource's name on each dump button's plate ("Dump lithium")
+
+- **Date:** 2026-12-08
+- **Why cut:** the user found the gauge above each button already names what it dumps.
+- **Instead:** every dump button's plate reads "Dump"; assistive technology still hears the resource ("Dump lithium").
+
 ### A typed manifest of each resource's weight in the cargo hold
 
 - **Date:** 2026-12-08
@@ -261,6 +273,12 @@ Each entry: the idea, the date, why it was cut, and what was chosen instead. Gro
 - **Date:** 2026-12-08
 - **Why cut:** passed over; the user wanted the fuel gauge in both rooms when the burn button moved to the mining room, each on a breaker of its own like every other panel.
 - **Instead:** the engine room keeps its Fuel panel, a gauge alone, and the mining room's Fuel panel has a second fuel gauge on its own breaker ("Hold fuel gauge", reset there) beside the burn button.
+
+### The screen shaking nonstop below the depth limit, harder the deeper
+
+- **Date:** 2026-12-08
+- **Why cut:** the player stays below the limit on purpose to mine platinum and uranium, and nonstop shaking would make fine controls (arm, wires, crank, welder) hard to use and blur the shake that marks a hit.
+- **Instead:** the room shudders once with each hull creak below the limit, faintly just past it and harder the deeper, up to a hit's strength at 100 m below.
 
 ## Controls
 
@@ -526,16 +544,16 @@ Each entry: the idea, the date, why it was cut, and what was chosen instead. Gro
 
 - **Date:** 2026-12-08
 - **Why cut:** passed over; the user chose to leave the spec's "the richer the resource, the deeper and more crowded its zone" as it is, though the manganese ridge holds fewer mines and hidden rocks than the methane seeps.
-- **Instead:** the spec and the map stay as they are; only "the richer, the deeper" is held by a test.
+- **Instead:** the spec and the map stay as they are; only "the richer, the deeper" is held by a test. Since the resources changed (2026-12-08), the ridge holds lithium.
 
 ### Moving the cobalt in the basin's east slot one cell west
 
 - **Date:** 2026-12-08
 - **Why cut:** passed over; the user is happy for that deposit to be a hard pick, reachable only from straight above, about 42 m away against the arm's 45 m reach.
-- **Instead:** the deposit stays in its one-cell slot between hidden rock and the ridge's foot.
+- **Instead:** the deposit stays in its one-cell slot between hidden rock and the ridge's foot; since the resources changed (2026-12-08), it is gold.
 
 ### Reshaping the Manganese ridge zone so its chart label sits over open water
 
 - **Date:** 2026-12-08
 - **Why cut:** passed over; the label runs over the ridge's lines and its corner mark meets the Cobalt basin's, but it reads well.
-- **Instead:** the zone's box stays as drawn, its label above its top-left corner.
+- **Instead:** the zone's box stays as drawn, its label above its top-left corner; since the resources changed (2026-12-08), the chart calls these the Lithium ridge and the Gold basin.
