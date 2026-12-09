@@ -175,6 +175,12 @@ Each entry: the rule, then one line on what broke and one on what now guards it,
 - **Guard:** `.room > * { min-width: 0; }` in `src/assets/styles.css`; no automated test (checked by eye at 360 px).
 - **Seen:** 2026-12-06
 
+#### Never size a flex item's width from a height it gets by stretching: fix the width and let only the height stretch
+
+- **Bug:** the phone tool slot, stretched to the rooms' height with its width set by `aspect-ratio` (from `height: auto`, then from `height: 100%`), grew to 306×408 px and squeezed the six rooms to 8 px each; caught in the browser before it shipped.
+- **Guard:** the slot keeps a fixed width and stretches only in height (`src/components/hud/room_strip.vue`); no automated test, since happy-dom does no layout (checked at 360, 412 and 640 px: slot and rooms both 55.5 px tall).
+- **Seen:** 2026-12-09
+
 #### When a control or its name plate gets less width, or a note goes under one, check it at the narrowest width of each layout: a 360 px phone and a 1025 px desktop
 
 - **Bug:** a tripped breaker's wires, moved from a full-width breaker box into half-width panels, shrank to 18×13 px touch spots on phones in damage control and the engine room. Again when the alarm lamps took the right of the status panel's row: its eight gauges shrank on desktops narrower than about 1340 px and cut "Steam pressure" and "Hydraulics" to an ellipsis. Again when the burn button got its reason under it: in the button's 4.5rem phone column it wrapped to four lines and pushed the engine room 13 px past a 360×778 screen; caught in the browser before it shipped. Again when the engine room's Reactor and Steam panels learned to go dark: their "No power" plate, pinned to the panel's top right, lay over the breaker lamp in a 161 px phone panel, as the Battery panel's already did; caught by review and measured in the browser. Again when the damage station's plates went side by side on phones: "Extinguisher" ran past its plate's third of the screen; caught in the browser before it shipped.

@@ -295,23 +295,11 @@ const handLabel = computed(() => toolInHand.value === null ? 'Nothing in hand' :
   display: none;
 }
 
-/* Narrow screens: the tool slot on its own row above the rooms */
+/* Narrow screens: a tighter strip, the tool slot still right of the rooms */
 @media (max-width: 64rem) {
   .room-strip {
-    flex-wrap: wrap;
     gap: 0.5rem;
     padding: 0.5rem 0.75rem 0.75rem;
-  }
-
-  .room-strip-tools {
-    order: 1;
-    justify-content: flex-end;
-    width: 100%;
-  }
-
-  .room-strip-nav {
-    order: 2;
-    flex-basis: 100%;
   }
 
   /* Short names; the full name stays for screen readers */
@@ -350,10 +338,17 @@ const handLabel = computed(() => toolInHand.value === null ? 'Nothing in hand' :
     display: none;
   }
 
-  /* A smaller slot */
+  /* The slot as tall as the rooms, leaving clear the strip under them where the crew figure walks */
+  .room-strip-tools {
+    align-self: stretch;
+    align-items: stretch;
+    padding-bottom: 0.375rem;
+  }
+
+  /* As wide as the drawing needs to fill the taller window */
   .room-strip-hand {
-    width: 1.4375rem;
-    height: 1.9375rem;
+    width: 2.4375rem;
+    height: auto;
     padding: 0.0625rem;
     border-width: 0.125rem;
   }
