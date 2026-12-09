@@ -1,9 +1,3 @@
-- replace all the texts that can appear and disappear by either:
-  - a light
-  - a message in a etam screen
-
----
-
 ## Redesign control room
 
 - move the camera view to the navigation room. the mining room should be "blind"

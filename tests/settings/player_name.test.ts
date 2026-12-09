@@ -69,11 +69,11 @@ describe('player name', () => {
 
   describe('loadPlayerName', () => {
     it('should count a blank or too long stored name as none', () => {
-      window.localStorage.setItem('overpressure.playerName', '   ')
+      window.localStorage.setItem('underpressure.playerName', '   ')
       loadPlayerName()
       expect(playerName.value).toBeNull()
 
-      window.localStorage.setItem('overpressure.playerName', 'a'.repeat(21))
+      window.localStorage.setItem('underpressure.playerName', 'a'.repeat(21))
       loadPlayerName()
       expect(playerName.value).toBeNull()
     })
