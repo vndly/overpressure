@@ -8,7 +8,7 @@ import {panelWear, TEXTURE_TILE_SIZE, wornSpans, wrinkleTileSteps, type Chip, ty
 import {freePieces, PictureShelf, type Piece, type WearHold} from '@/components/rooms/picture_shelf'
 
 export const WEAR_PICTURES_KEPT = 48 // wear pictures kept once no panel shows them, the most recently used first
-const MOST_PIXELS_PER_CSS_PIXEL = 2 // sharper screens get the wear at this density, to keep it quick to paint
+const MOST_PIXELS_PER_CSS_PIXEL = 1 // sharper screens get the wear at this density: twice as fine took four times as long to paint
 const GRIME_STEP = 4 // CSS pixels between grime samples: grime is soft, so it is worked out coarse and smoothed
 const SURFACE_PIXELS_PER_CSS_PIXEL = 1 // the rubbed and worn paint is soft, so it is worked out at most this finely
 const PIECE_SIZE = 192 // CSS pixels a side, at most, of each piece a wear picture is cut into: making one big picture stalls a frame
@@ -321,7 +321,11 @@ export async function holdWear(width: number, height: number, controls: ControlS
       spot.height,
     ].map((part) => typeof part === 'number' ? Math.round(part) : part).join(',')),
   ].join('|')
-  return await wearPictures.hold(key, () => inTurn(() => drawWear(width, height, controls, name, corner, ratio)))
+  return await wearPictures.hold(key, async () => {
+    // Out of turn: the next painting goes on while the browser makes this one's pictures
+    const pieces = await inTurn(() => drawWear(width, height, controls, name, corner, ratio))
+    return pieces === null ? null : await piecesReady(pieces)
+  })
 }
 
 /**
@@ -345,7 +349,8 @@ function pieceAreas(width: number, height: number): PieceArea[] {
 }
 
 /**
- * Paints one piece of a picture on its own canvas and turns it into a picture; null where the browser can't paint.
+ * Paints one piece of a picture on its own canvas at once, then turns it into a picture, which the browser does away
+ * from the page, so the pieces asked for one after another are made side by side; null where the browser can't paint.
  * @param area The piece's area of the picture, in CSS pixels.
  * @param ratio Device pixels per CSS pixel.
  * @param paint Paints the picture, in CSS pixels, onto the piece's canvas moved so it shows its own part.
@@ -365,33 +370,81 @@ async function paintPiece(area: PieceArea, ratio: number, paint: (ctx: CanvasRen
 }
 
 /**
- * Paints a picture a piece at a time, each at most PIECE_SIZE CSS pixels a side, and turns each into a picture, a
- * frame apart when need be: painting a whole panel and turning it into one picture at once stalls the game.
+ * Paints a picture a piece at a time, each at most PIECE_SIZE CSS pixels a side, a frame apart when need be, starting
+ * each piece's picture as it goes: painting a whole panel and turning it into one picture at once stalls the game. Done
+ * once every piece is painted, its pictures still being made: piecesReady waits for them, out of the painting's turn.
  * @param width The picture's width, in CSS pixels.
  * @param height Its height.
  * @param ratio Device pixels per CSS pixel.
  * @param paint Paints the picture, in CSS pixels, onto a piece's canvas moved so it shows its own part, the area it
  * shows.
  */
-export async function piecesOf(width: number, height: number, ratio: number, paint: (ctx: CanvasRenderingContext2D, area: PieceArea) => void): Promise<Piece[] | null> {
-  const pieces: Piece[] = []
+export async function paintPieces(width: number, height: number, ratio: number, paint: (ctx: CanvasRenderingContext2D, area: PieceArea) => void): Promise<PiecesUnderWay> {
+  const pieces = noPiecesYet()
   for (const area of pieceAreas(width, height)) {
     await breathe()
-    const piece = await paintPiece(area, ratio, paint)
-    if (piece === null) {
-      freePieces(pieces)
-      return null
+    if (pieces.failed) {
+      break
     }
-    pieces.push(piece)
+    startPiece(pieces, area, ratio, paint)
   }
   return pieces
+}
+
+/** Pieces of a picture being turned into pictures, each while the next is painted */
+export interface PiecesUnderWay {
+  pending: Promise<Piece | null>[] // in the order they are laid
+  failed: boolean // whether one couldn't be made: the picture is lost, so no more of it is painted
+}
+
+/**
+ * No pieces under way yet.
+ */
+export function noPiecesYet(): PiecesUnderWay {
+  return {
+    pending: [],
+    failed: false,
+  }
+}
+
+/**
+ * Paints a piece and starts turning it into a picture, not waiting for it: the next piece is painted meanwhile.
+ * @param pieces The pieces under way, which it joins.
+ * @param area The piece's area of the picture, in CSS pixels.
+ * @param ratio Device pixels per CSS pixel.
+ * @param paint Paints the picture, as paintPiece takes it.
+ */
+function startPiece(pieces: PiecesUnderWay, area: PieceArea, ratio: number, paint: (ctx: CanvasRenderingContext2D, area: PieceArea) => void): void {
+  const piece = paintPiece(area, ratio, paint)
+  pieces.pending.push(piece)
+  void piece.then((made) => {
+    if (made === null) {
+      pieces.failed = true
+    }
+  }, () => {
+    pieces.failed = true
+  })
+}
+
+/**
+ * Waits for the pieces under way; null, freeing the others, where any of them couldn't be made.
+ * @param underWay The pieces under way.
+ */
+export async function piecesReady(underWay: PiecesUnderWay): Promise<Piece[] | null> {
+  const pieces = await Promise.all(underWay.pending)
+  const ready = pieces.filter((piece): piece is Piece => piece !== null)
+  if (ready.length < pieces.length) {
+    freePieces(ready)
+    return null
+  }
+  return ready
 }
 
 /** What a piece's turn leaves: the turn of the piece after it, or whether the picture is done (false: given up) */
 type PieceStep = boolean | {next: Promise<PieceStep>}
 
 /**
- * Paints a big picture a piece at a time, as piecesOf does, but each piece in a turn of its own: paintings asked for
+ * Paints a big picture a piece at a time, as paintPieces does, but each piece in a turn of its own: paintings asked for
  * meanwhile, such as a room's panels, go between its pieces instead of waiting for the whole picture. Gives up,
  * freeing what it has painted, once nothing wants the picture.
  * @param width The picture's width, in CSS pixels.
@@ -409,7 +462,7 @@ export async function piecesInTurns(
   wanted: () => boolean,
 ): Promise<Piece[] | null> {
   const areas = pieceAreas(width, height)
-  const pieces: Piece[] = []
+  const pieces = noPiecesYet()
   /**
    * Paints one piece in a turn of its own. The next piece's turn is queued before this one ends, behind any painting
    * asked for meanwhile, so the line never stands idle between pieces, which would start a fresh slice of the frame.
@@ -421,11 +474,11 @@ export async function piecesInTurns(
     if (area === undefined) {
       return true
     }
-    const piece = wanted() ? await paintPiece(area, ratio, paint) : null
-    if (piece === null) {
+    // Given up once nothing wants it, or once a piece of it couldn't be made
+    if (!wanted() || pieces.failed) {
       return false
     }
-    pieces.push(piece)
+    startPiece(pieces, area, ratio, paint)
     return {
       next: turnOf(index + 1),
     }
@@ -435,10 +488,10 @@ export async function piecesInTurns(
     step = await step.next
   }
   if (!step) {
-    freePieces(pieces)
+    freePieces(await piecesReady(pieces))
     return null
   }
-  return pieces
+  return await piecesReady(pieces)
 }
 
 /**
@@ -458,7 +511,7 @@ async function drawWear(
   name: string,
   corner: number,
   ratio: number,
-): Promise<Piece[] | null> {
+): Promise<PiecesUnderWay | null> {
   const wear = panelWear(width, height, controls, name, corner)
   const colors = palette()
   const grime = await grimeOf(wear, width, height, colors)
@@ -471,7 +524,7 @@ async function drawWear(
     washed: colors.light,
     stain: colors.grime,
   }
-  return await piecesOf(width, height, ratio, (ctx) => {
+  return await paintPieces(width, height, ratio, (ctx) => {
     // Both worked out coarser than the picture, so smoothed as they are laid on
     ctx.imageSmoothingEnabled = true
     ctx.imageSmoothingQuality = 'low'

@@ -1,4 +1,5 @@
 import {describe, it, expect, vi, afterEach} from 'vitest'
+import {ROOMS_BOW_TO_STERN} from '@/game/catalog'
 
 const MOST_FRAMES = 200 // the most frames a test lets go by waiting for a painting to get somewhere
 
@@ -180,18 +181,12 @@ describe('bulkhead_paint', () => {
         holdWall,
         WALLS_KEPT,
       } = await freshPaint()
-      const rooms = [
-        'control',
-        'pilot',
-        'engine',
-        'maintenance',
-        'mining',
-      ] as const
 
-      const oldest = await holdWall(150, 100, rooms[0])
+      const oldest = await holdWall(150, 100, 'control')
       oldest.release()
-      for (const room of rooms.slice(1, WALLS_KEPT + 1)) {
-        const hold = await holdWall(150, 100, room)
+      // Past the limit by one: as many more walls as are kept, each at a height of its own
+      for (let i = 1; i <= WALLS_KEPT; i++) {
+        const hold = await holdWall(150, 100 + i, 'pilot')
         hold.release()
       }
       // Freed once its pieces are in hand
@@ -200,6 +195,80 @@ describe('bulkhead_paint', () => {
       })
 
       expect(freed).toEqual(addressesOf(oldest.layers))
+    })
+
+    it('should keep every room\'s wall once let go, so walking round the whole boat never paints a wall twice', async () => {
+      const {
+        made,
+      } = enableDrawing()
+      const {
+        holdWall,
+      } = await freshPaint()
+
+      for (let round = 0; round < 2; round++) {
+        for (const room of ROOMS_BOW_TO_STERN) {
+          const hold = await holdWall(150, 100, room)
+          hold.release()
+        }
+      }
+
+      // One piece for each room's wall, painted on the first round only
+      expect(made).toHaveLength(ROOMS_BOW_TO_STERN.length)
+    })
+
+    it('should turn a wall\'s pieces into pictures side by side, not each waiting for the one before, laid in their places', async () => {
+      const answers: BlobCallback[] = []
+      vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(drawingContext())
+      vi.spyOn(HTMLCanvasElement.prototype, 'toBlob').mockImplementation((callback: BlobCallback) => {
+        answers.push(callback)
+      })
+      let count = 0
+      vi.spyOn(URL, 'createObjectURL').mockImplementation(() => {
+        count++
+        return `blob:wall/${count}`
+      })
+      const letFramesGo = frameByFrame()
+      const {
+        holdWall,
+      } = await freshPaint()
+
+      const wall = holdWall(400, 300, 'engine')
+      // The wrinkle tile is turned into a picture only for the panels, so every answer asked for is the wall's
+      await letFramesGoUntil(letFramesGo, () => answers.length === 6)
+      for (const answer of [...answers].reverse()) {
+        answer(new Blob(['png']))
+      }
+      const hold = await wall
+
+      expect(addressesOf(hold.layers)).toEqual([
+        'blob:wall/6',
+        'blob:wall/5',
+        'blob:wall/4',
+        'blob:wall/3',
+        'blob:wall/2',
+        'blob:wall/1',
+      ])
+      hold.release()
+    })
+
+    it('should paint no more of a wall once a piece can\'t be turned into a picture', async () => {
+      enableDrawing()
+      let asked = 0
+      vi.spyOn(HTMLCanvasElement.prototype, 'toBlob').mockImplementation((callback: BlobCallback) => {
+        asked++
+        callback(null)
+      })
+      const letFramesGo = frameByFrame()
+      const {
+        holdWall,
+      } = await freshPaint()
+
+      const wall = holdWall(1000, 600, 'engine')
+      await letFramesGo(MOST_FRAMES)
+
+      expect((await wall).layers).toBeNull()
+      // Twenty-four pieces in all, the first of which failed
+      expect(asked).toBeLessThan(6 * 4)
     })
 
     it('should let a room\'s panels paint between the pieces of a wall, rather than wait for the whole wall', async () => {

@@ -1,5 +1,6 @@
 plan-emergency-lighting.md
-plan-low-oxygen.md
+
+Apply real red light
 
 ---
 
@@ -14,6 +15,7 @@ plan-low-oxygen.md
 
 - move the camera view to the navigation room. the mining room should be "blind"
 - what each element in the sonar represents? what is a mine?
+- every element in the mining room should have its own button to "mine"
 
 ---
 
@@ -25,6 +27,7 @@ plan-low-oxygen.md
 - The player creating the game is the captain. It's the one that selects the missions, spends money in improvements, etc
 - how to make the rooms more balanced so there is the same amount of work to do in each of them
 - translate the game to spanish and french
+- show in which room each player is and what they are doing (e.g. holding button for the oxygen generator)
 
 ---
 

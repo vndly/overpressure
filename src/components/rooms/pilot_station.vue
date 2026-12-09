@@ -118,7 +118,7 @@ const BALLAST_STEP = 0.02
           :min="-40"
           :max="40"
           label="Buoyancy"
-          unit="t heavy"
+          unit="t"
           :divisions="4"
         />
         <AnalogDial

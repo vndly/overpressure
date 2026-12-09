@@ -71,6 +71,14 @@ function layOut(element: Element, left: number, top: number, width: number, heig
 }
 
 /**
+ * The pieces background layers show, as their addresses, in the order they are laid.
+ * @param layers The layers.
+ */
+function addressesOf(layers: string | null): string[] {
+  return [...(layers ?? '').matchAll(/url\("([^"]+)"\)/g)].map((match) => match[1] ?? '')
+}
+
+/**
  * The painting module afresh, with nothing painted or kept yet.
  */
 async function freshPaint() {
@@ -292,7 +300,7 @@ describe('panel_paint', () => {
       hold.release()
     })
 
-    it('should work the rubbed and worn paint out once per CSS pixel on a sharp screen, keeping the work a quarter as big', async () => {
+    it('should paint the wear once per CSS pixel on a sharp screen, keeping the work a quarter as big', async () => {
       const sizes: string[] = []
       const context = drawingContext()
       vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockImplementation(function (this: HTMLCanvasElement) {
@@ -313,7 +321,7 @@ describe('panel_paint', () => {
       expect(sizes).toEqual([
         '15x10',
         '60x40',
-        '120x80',
+        '60x40',
       ])
       hold.release()
     })
@@ -353,6 +361,110 @@ describe('panel_paint', () => {
         'url("blob:panel/6") 384px 192px / 116px 108px no-repeat',
       ].join(', '))
       hold.release()
+    })
+
+    it('should turn a panel\'s pieces into pictures side by side, not each waiting for the one before, laid in their places', async () => {
+      const answers: BlobCallback[] = []
+      vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(drawingContext())
+      vi.spyOn(HTMLCanvasElement.prototype, 'toBlob').mockImplementation((callback: BlobCallback) => {
+        answers.push(callback)
+      })
+      let count = 0
+      vi.spyOn(URL, 'createObjectURL').mockImplementation(() => {
+        count++
+        return `blob:panel/${count}`
+      })
+      const {
+        holdWear,
+      } = await freshPaint()
+
+      const hold = holdWear(500, 300, [WHEEL], 'Chart table')
+      await vi.waitFor(() => {
+        expect(answers).toHaveLength(6)
+      })
+      // The last asked for is the first ready
+      for (const answer of [...answers].reverse()) {
+        answer(new Blob(['png']))
+      }
+
+      const done = await hold
+
+      expect(addressesOf(done.layers)).toEqual([
+        'blob:panel/6',
+        'blob:panel/5',
+        'blob:panel/4',
+        'blob:panel/3',
+        'blob:panel/2',
+        'blob:panel/1',
+      ])
+      done.release()
+    })
+
+    it('should give no picture where one piece can\'t be turned into a picture, freeing the pieces that could', async () => {
+      const {
+        made, freed,
+      } = enableDrawing()
+      let asked = 0
+      vi.spyOn(HTMLCanvasElement.prototype, 'toBlob').mockImplementation((callback: BlobCallback) => {
+        asked++
+        callback(asked === 3 ? null : new Blob(['png']))
+      })
+      const {
+        holdWear,
+      } = await freshPaint()
+
+      const hold = await holdWear(500, 300, [WHEEL], 'Chart table')
+
+      expect(hold.layers).toBeNull()
+      expect(made.length).toBeGreaterThan(0)
+      expect([...freed].sort()).toEqual([...made].sort())
+    })
+
+    it('should let the next panel paint while a panel\'s pictures are still being made, so the line never waits on the browser', async () => {
+      const answers: BlobCallback[] = []
+      vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(drawingContext())
+      vi.spyOn(HTMLCanvasElement.prototype, 'toBlob').mockImplementation((callback: BlobCallback) => {
+        answers.push(callback)
+      })
+      let count = 0
+      vi.spyOn(URL, 'createObjectURL').mockImplementation(() => {
+        count++
+        return `blob:panel/${count}`
+      })
+      const {
+        holdWear,
+      } = await freshPaint()
+
+      const first = holdWear(100, 100, [], 'Panel made slowly')
+      const second = holdWear(100, 100, [], 'Panel after it')
+      // One piece each: the second panel's is asked for though the first panel's isn't made yet
+      await vi.waitFor(() => {
+        expect(answers).toHaveLength(2)
+      })
+      for (const answer of answers) {
+        answer(new Blob(['png']))
+      }
+
+      expect(addressesOf((await first).layers)).toHaveLength(1)
+      expect(addressesOf((await second).layers)).toHaveLength(1)
+    })
+
+    it('should paint no more of a panel once a piece can\'t be turned into a picture', async () => {
+      enableDrawing()
+      let asked = 0
+      vi.spyOn(HTMLCanvasElement.prototype, 'toBlob').mockImplementation((callback: BlobCallback) => {
+        asked++
+        callback(null)
+      })
+      const {
+        holdWear,
+      } = await freshPaint()
+
+      const hold = await holdWear(500, 300, [WHEEL], 'Chart table')
+
+      expect(hold.layers).toBeNull()
+      // Six pieces in all, the first of which failed
+      expect(asked).toBeLessThan(6)
     })
 
     it('should free last the picture a panel showed until just now, however long ago it was painted', async () => {

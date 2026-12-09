@@ -76,6 +76,13 @@ function enableDrawing(): {made: string[],
   vi.spyOn(Element.prototype, 'getBoundingClientRect').mockReturnValue(new DOMRect(0, 0, 100, 100))
   vi.spyOn(HTMLElement.prototype, 'offsetWidth', 'get').mockReturnValue(100)
   vi.spyOn(HTMLElement.prototype, 'offsetHeight', 'get').mockReturnValue(100)
+  // The clock moves on a millisecond each time it is read, so how many frames a painting takes follows from its work
+  // alone: on the real clock a busy machine stretched a painting past the frames a test lets go by
+  let clock = 0
+  vi.spyOn(performance, 'now').mockImplementation(() => {
+    clock += 1
+    return clock
+  })
   return {
     made: made,
     drawn: drawn,
@@ -241,6 +248,38 @@ describe('part_paint', () => {
         'panel',
         'part',
       ])
+    })
+
+    it('should let the next part paint while a part\'s pictures are still being made, so the line never waits on the browser', async () => {
+      enableDrawing()
+      await paintTextureTile()
+      const answers: BlobCallback[] = []
+      vi.spyOn(HTMLCanvasElement.prototype, 'toBlob').mockImplementation((callback: BlobCallback) => {
+        answers.push(callback)
+      })
+      let secondRead = false
+
+      const first = holdPartWear('Part made slowly', 60, 20, () => Promise.resolve(document.createElement('canvas')))
+      const second = holdPartWear('Part after it', 60, 20, () => {
+        secondRead = true
+        return Promise.resolve(document.createElement('canvas'))
+      })
+      await vi.waitFor(() => {
+        expect(answers.length).toBeGreaterThan(0)
+      })
+      await vi.waitFor(() => {
+        expect(secondRead).toBe(true)
+      })
+
+      // The first part's picture was still being made when the second part was read
+      await vi.waitFor(() => {
+        expect(answers).toHaveLength(2)
+      })
+      for (const answer of answers) {
+        answer(new Blob(['png']))
+      }
+      expect((await first).pieces).toHaveLength(1)
+      expect((await second).pieces).toHaveLength(1)
     })
 
     it('should give no picture where the part can\'t be drawn', async () => {
@@ -497,10 +536,13 @@ describe('part_paint', () => {
           await nextFrame()
         }
       }
-      const blocker = mountPlate('rgba(22, 23, 22, 1)', 'Plate painting first')
-      for (let step = 0; step < 20 && held.length === 0; step++) {
-        await nextFrame()
-      }
+      // The clock stands still, so the plate's painting never waits for a frame, where its repaint would overtake it
+      vi.spyOn(performance, 'now').mockReturnValue(0)
+      // A painting under way holds the line until the test lets it go
+      let unblock: () => void = () => undefined
+      const running = inTurn(() => new Promise<void>((resolve) => {
+        unblock = resolve
+      }))
       const plate = mountPlate('rgba(66, 71, 75, 1)', 'room-engine-away')
       await nextFrame()
       await nextFrame()
@@ -509,9 +551,8 @@ describe('part_paint', () => {
       await plate.setProps({
         name: 'room-engine-here',
       })
-      for (const release of held.splice(0)) {
-        release()
-      }
+      unblock()
+      await running
       await flushPromises()
       await finish()
       const before = made.length
@@ -521,7 +562,6 @@ describe('part_paint', () => {
       await finish()
 
       expect(made.length).toBeGreaterThan(before)
-      blocker.unmount()
       plate.unmount()
       vi.unstubAllGlobals()
     })
@@ -582,6 +622,45 @@ describe('part_paint', () => {
       drawImage.mockClear()
       drawWear(ctx, 200, 80)
       expect(drawImage).not.toHaveBeenCalled()
+      wrapper.unmount()
+    })
+
+    it('should work the glass\'s smudges out on a quarter-size copy, as they are soft, yet lay them at the screen\'s full size', async () => {
+      enableDrawing()
+      vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(160)
+      vi.spyOn(HTMLElement.prototype, 'clientHeight', 'get').mockReturnValue(100)
+      const worked: string[] = []
+      const getImageData = vi.fn((...args: number[]) => {
+        worked.push(`${args[2] ?? 0}x${args[3] ?? 0}`)
+        return {
+          data: new Uint8ClampedArray((args[2] ?? 0) * (args[3] ?? 0) * 4).fill(255),
+          width: args[2] ?? 0,
+          height: args[3] ?? 0,
+        }
+      })
+      const context = drawingContext()
+      vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(new Proxy(context, {
+        get: (target, property, receiver) => property === 'getImageData' ? getImageData : Reflect.get(target, property, receiver),
+      }))
+      const pieces: string[] = []
+      vi.spyOn(HTMLCanvasElement.prototype, 'toBlob').mockImplementation(function (this: HTMLCanvasElement, callback: BlobCallback) {
+        pieces.push(`${this.width}x${this.height}`)
+        callback(new Blob(['png']))
+      })
+      const wrapper = mount({
+        setup: () => {
+          const screen = ref<HTMLCanvasElement | null>(null)
+          useScreenWear(screen, 'chart worked coarse')
+          return () => h('canvas', {
+            ref: screen,
+          })
+        },
+      })
+
+      await letPaint()
+
+      expect(worked).toEqual(['40x25'])
+      expect(pieces).toEqual(['160x100'])
       wrapper.unmount()
     })
 

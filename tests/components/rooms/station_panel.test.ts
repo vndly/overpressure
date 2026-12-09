@@ -60,6 +60,13 @@ function enableDrawing(): string[] {
   })
   vi.spyOn(HTMLElement.prototype, 'offsetWidth', 'get').mockReturnValue(120)
   vi.spyOn(HTMLElement.prototype, 'offsetHeight', 'get').mockReturnValue(80)
+  // The clock moves on a millisecond each time it is read, so how many frames a painting takes follows from its work
+  // alone: on the real clock a busy machine stretched a painting past what a test waits for
+  let clock = 0
+  vi.spyOn(performance, 'now').mockImplementation(() => {
+    clock += 1
+    return clock
+  })
   return freed
 }
 

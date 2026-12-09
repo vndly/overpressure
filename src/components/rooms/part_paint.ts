@@ -8,14 +8,15 @@
  */
 import {onBeforeUnmount, onMounted, ref, watch, type Directive, type Ref} from 'vue'
 import {colorChannels, colorWithAlpha, tokenColor} from '@/components/displays/canvas_support'
-import {blankCanvas, breathe, drawStreak, inLesserTurn, paintTextureTile, piecesOf, pixelRatio, traceChip, traceScratch} from '@/components/rooms/panel_paint'
+import {blankCanvas, breathe, drawStreak, inLesserTurn, noPiecesYet, paintPieces, paintTextureTile, piecesReady, pixelRatio, traceChip, traceScratch, type PiecesUnderWay} from '@/components/rooms/panel_paint'
 import {seedOf} from '@/components/rooms/panel_wear'
 import {MATERIALS, partWearSteps, PART_FINISH, TOKEN_MATERIALS, type Channels, type Material, type MaterialReading, type PartChip, type PartColors, type PartWear} from '@/components/rooms/part_wear'
 import {PictureShelf, type Piece, type WearHold} from '@/components/rooms/picture_shelf'
 
-export const PART_PICTURES_KEPT = 160 // part pictures kept once nothing shows them: about four rooms' worth
+export const PART_PICTURES_KEPT = 256 // part pictures kept once nothing shows them: every room's, so walking back never paints one again
 const SETTLE_MS = 200 // a resized part is repainted once it has kept its size this long, not on every frame of a drag
 const SMALLEST_WORN = 4 // CSS pixels: a part narrower or shorter than this, not yet laid out, stays as it is
+const GLASS_FINENESS = 0.25 // device pixels per CSS pixel a screen's smudges are worked out at: soft, so a quarter-size copy is enough
 
 /** Styles that decide how a drawing looks, copied onto each of its elements so it can be drawn away from the page */
 const DRAWN_STYLES = [
@@ -73,6 +74,13 @@ export interface DrawingParts {
   moving?: MovingPart[] // in the order the drawing lays their wear
   leftOut?: string // parts the wear leaves alone: needles, cables, glints and lamp light, which come and go
   reading?: MaterialReading // how to read its materials where its colours say too little
+}
+
+/** A part as drawn, for its wear: read pixel by pixel at one density, cut to its outline at the pictures' own */
+interface DrawnPart {
+  worked: HTMLCanvasElement // read pixel by pixel to work its wear out
+  workedRatio: number // device pixels per CSS pixel of worked
+  shape: HTMLCanvasElement // the outline the wear is cut to, at the pictures' density
 }
 
 /** The units of a drawing, and its size on the page */
@@ -133,6 +141,7 @@ function partColors(): PartColors {
  * @param read Draws the part as it is now, at a pixel density, onto a canvas of its size; null where it can't.
  * @param reading How to read its materials where its colours say too little.
  * @param wanted Whether the picture is still wanted.
+ * @param fineness The most device pixels per CSS pixel its wear is worked out at: soft wear needs fewer.
  */
 export async function holdPartWear(
   name: string,
@@ -141,6 +150,7 @@ export async function holdPartWear(
   read: (ratio: number) => Promise<HTMLCanvasElement | null>,
   reading: MaterialReading = {},
   wanted: () => boolean = () => true,
+  fineness = Number.POSITIVE_INFINITY,
 ): Promise<WearHold> {
   const ratio = pixelRatio()
   const key = [
@@ -152,35 +162,47 @@ export async function holdPartWear(
   // Fetched before the turn: the tile is painted in a turn of its own, which would wait behind this one
   const tile = PART_FINISH.relief > 0 ? await paintTextureTile() : null
   // After the panels and walls: a room's panels never wait behind the many parts on them
-  return await partPictures.hold(key, (stillWanted) => inLesserTurn(async () => {
-    if (!stillWanted()) {
-      return null
-    }
-    const drawing = await read(ratio)
-    return drawing === null ? null : await paintPart(drawing, width, height, ratio, name, reading, tile)
-  }), wanted)
+  return await partPictures.hold(key, async (stillWanted) => {
+    const pieces = await inLesserTurn(async () => {
+      if (!stillWanted()) {
+        return null
+      }
+      const workedRatio = Math.min(ratio, fineness)
+      const worked = await read(workedRatio)
+      // Read again at full density where the wear is worked out coarser, so it keeps the part's sharp outline
+      const shape = worked === null || workedRatio === ratio ? worked : await read(ratio)
+      return worked === null || shape === null ? null : await paintPart({
+        worked: worked,
+        workedRatio: workedRatio,
+        shape: shape,
+      }, width, height, ratio, name, reading, tile)
+    })
+    // Out of turn: the next part paints while the browser makes this one's pictures
+    return pieces === null ? null : await piecesReady(pieces)
+  }, wanted)
 }
 
 /**
- * Paints a part's wear from its drawing, in pieces; none for a part too small to wear, null where the browser
- * can't paint.
- * @param drawing The part as drawn, at the pixel density.
+ * Paints a part's wear from its drawing, in pieces whose pictures are still being made when it is done; none for a
+ * part too small to wear, null where the browser can't paint.
+ * @param drawn The part as drawn.
  * @param width The part's width, in CSS pixels.
  * @param height Its height.
- * @param ratio Device pixels per CSS pixel.
+ * @param ratio Device pixels per CSS pixel of the pictures.
  * @param name Names the part.
  * @param reading How to read its materials.
  * @param tile The wrinkle tile, or null where there is none.
  */
 async function paintPart(
-  drawing: HTMLCanvasElement,
+  drawn: DrawnPart,
   width: number,
   height: number,
   ratio: number,
   name: string,
   reading: MaterialReading,
   tile: HTMLCanvasElement | null,
-): Promise<Piece[] | null> {
+): Promise<PiecesUnderWay | null> {
+  const drawing = drawn.worked
   const source = drawing.getContext('2d', {
     willReadFrequently: true,
   })
@@ -192,7 +214,7 @@ async function paintPart(
     pixels: source.getImageData(0, 0, drawing.width, drawing.height).data,
     width: drawing.width,
     height: drawing.height,
-    ratio: ratio,
+    ratio: drawn.workedRatio,
   }, name, colors, reading)
   let step = steps.next()
   while (!step.done) {
@@ -201,17 +223,17 @@ async function paintPart(
   }
   const wear = step.value
   if (wear === null) {
-    return []
+    return noPiecesYet()
   }
   const worn = blankCanvas(drawing.width, drawing.height)
-  const wrinkle = tile === null ? null : wrinkleOf(wear, tile, drawing.width, drawing.height, ratio, name)
+  const wrinkle = tile === null ? null : wrinkleOf(wear, tile, drawing.width, drawing.height, drawn.workedRatio, name)
   if (worn === null) {
     return null
   }
   const image = worn.ctx.createImageData(drawing.width, drawing.height)
   image.data.set(wear.pixels)
   worn.ctx.putImageData(image, 0, 0)
-  return await piecesOf(width, height, ratio, (ctx) => {
+  return await paintPieces(width, height, ratio, (ctx) => {
     if (wrinkle !== null) {
       ctx.drawImage(wrinkle, 0, 0, width, height)
     }
@@ -219,7 +241,7 @@ async function paintPart(
     drawMarks(ctx, wear, colors)
     // Only on the part itself
     ctx.globalCompositeOperation = 'destination-in'
-    ctx.drawImage(drawing, 0, 0, width, height)
+    ctx.drawImage(drawn.shape, 0, 0, width, height)
     ctx.globalCompositeOperation = 'source-over'
   })
 }
@@ -823,7 +845,7 @@ export function useScreenWear(screen: Readonly<Ref<HTMLCanvasElement | null>>, n
     const unchanged = (): boolean => canvas.clientWidth === width && canvas.clientHeight === height
     const hold = await holdPartWear(name, width, height, (ratio) => Promise.resolve(unchanged() ? glassOnCanvas(canvas, ratio, round) : null), {
       forced: 'glass',
-    }, current)
+    }, current, GLASS_FINENESS)
     return {
       ...hold,
       size: `${width}x${height}`,

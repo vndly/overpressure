@@ -10,9 +10,9 @@ import {COURSE_HEIGHT, GRIME_CELL, lowGrime, PLATE_WIDTH, plateWear, platesIn, r
 import {blankCanvas, breathe, drawStreak, inTurn, paintTextureTile, piecesInTurns, pixelRatio, traceChip, traceScratch} from '@/components/rooms/panel_paint'
 import {TEXTURE_TILE_SIZE, type Streak} from '@/components/rooms/panel_wear'
 import {PictureShelf, type Piece, type WearHold} from '@/components/rooms/picture_shelf'
-import type {RoomId} from '@/game/catalog'
+import {ROOMS_BOW_TO_STERN, type RoomId} from '@/game/catalog'
 
-export const WALLS_KEPT = 3 // walls kept once no bulkhead shows them, the most recently shown last
+export const WALLS_KEPT = ROOMS_BOW_TO_STERN.length // walls kept once no bulkhead shows them, the most recently shown last: every room's, so walking back never paints one again
 
 /** The wall's colours, from the tokens */
 interface Palette {
