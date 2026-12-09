@@ -1,9 +1,3 @@
-plan-emergency-lighting.md
-
-Apply real red light
-
----
-
 - replace all the texts that can appear and disappear by either:
   - a light
   - a message in a etam screen

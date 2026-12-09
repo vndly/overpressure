@@ -134,7 +134,7 @@ The loading screen is measured and every room is confirmed fully worn on arrival
 
 ## Interactions with other planned features
 
-- `plan-low-oxygen.md` and `plan-emergency-lighting.md` lay a blur, a darkening and a light wash over the room view inside `main.game-room`, by page order, with no z-index. The loading cover comes after them in page order and covers them; while loading, the mission is held, so neither effect changes. Both plans' rule that the room strip and dialogs are never blurred or washed still holds.
+- `plan-low-oxygen.md` and `plan-emergency-lighting.md` lay a blur, a darkening and a light wash by page order, with no z-index: the blur and darkening over the room view inside `main.game-room`, and (since `plan-red-emergency-light.md`) the light over the strip and the room, between `main.game-room` and the loading cover. The loading cover comes after them in page order and covers them; while loading, the mission is held, so neither effect changes. The room strip is never blurred but is now lit too, and the dialogs are never blurred or lit.
 
 ## Done when
 

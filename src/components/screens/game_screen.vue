@@ -516,13 +516,14 @@ onBeforeUnmount(() => {
         :class="{'is-breathless': mission.breathlessness > 0, 'is-pulsing': pulsing}"
         aria-hidden="true"
       />
-      <!-- The room's light, laid over the room view by page order: amber on a low battery, dark in a blackout -->
-      <div
-        class="game-room-light"
-        :class="{'is-emergency': mission.grid.emergencyLit, 'is-blackout': mission.grid.blackout, 'is-dipping': dipping}"
-        aria-hidden="true"
-      />
     </main>
+    <!-- The room's light, laid over the strip and the room by page order: red on a low battery, dark in a blackout; the
+         loading screen and the dialogs come after it, so it never lights them -->
+    <div
+      class="game-room-light"
+      :class="{'is-emergency': mission.grid.emergencyLit, 'is-blackout': mission.grid.blackout, 'is-dipping': dipping}"
+      aria-hidden="true"
+    />
     <LoadingScreen v-if="loading" :ready="roomsReady" />
     <div v-if="pausedDialogOpen" class="dialog" role="dialog" aria-modal="true" aria-labelledby="game-paused-title">
       <div v-worn="'paused'" class="dialog-card">
@@ -556,6 +557,8 @@ onBeforeUnmount(() => {
 
 <style scoped>
 .game-screen {
+  /* The room's light is laid over the whole screen, the strip and the room */
+  position: relative;
   display: grid;
   grid-template-rows: auto minmax(0, 1fr);
   height: 100%;
@@ -636,16 +639,28 @@ onBeforeUnmount(() => {
   }
 }
 
-/* The room's light over its view: stays put while the room scrolls, and lets every click through to the controls under it */
+/* The room's light over the strip and the room: stays put while the room scrolls or shakes, as the lamps are fixed to
+   the hull, and lets every click through to the controls under it */
 .game-room-light {
   position: absolute;
   inset: 0;
   pointer-events: none;
 }
 
-/* The emergency lamps' dim amber while the battery is low */
+/* The emergency lamps' red while the battery is low, multiplied into the colours under it: cream and steel turn red,
+   shadows stay black. The blend is set only here, as it costs compositing every frame even over a see-through layer;
+   the blackout and the dip look the same without it */
 .game-room-light.is-emergency {
   background: var(--color-emergency-light);
+  mix-blend-mode: multiply;
+}
+
+/* The screen's edges fall into shadow, out of the emergency lamps' reach */
+.game-room-light.is-emergency::before {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(ellipse at 50% 42%, transparent 38%, var(--color-emergency-shade) 100%);
+  content: '';
 }
 
 /* A blackout puts the emergency lamps out too */
@@ -658,7 +673,7 @@ onBeforeUnmount(() => {
 .game-room-light::after {
   position: absolute;
   inset: 0;
-  background: var(--color-blackout);
+  background: var(--color-light-dip);
   opacity: 0;
   content: '';
 }

@@ -583,11 +583,11 @@ describe('GameScreen', () => {
 
   describe('lighting', () => {
     /**
-     * The see-through layer that lights the room.
+     * The layer that lights the room strip and the room.
      * @param wrapper The mounted app.
      */
     function lightOf(wrapper: VueWrapper) {
-      return wrapper.get('main.game-room > .game-room-light')
+      return wrapper.get('.game-screen > .game-room-light')
     }
 
     beforeEach(() => {
@@ -617,7 +617,7 @@ describe('GameScreen', () => {
       expect(lightOf(wrapper).classes()).toEqual(['game-room-light'])
     })
 
-    it('should go darker with no amber in a blackout', async () => {
+    it('should go darker with no red light in a blackout', async () => {
       const wrapper = await openMission()
       const grid = missionOf(wrapper).grid
 
@@ -629,19 +629,22 @@ describe('GameScreen', () => {
       expect(lightOf(wrapper).classes()).not.toContain('is-emergency')
     })
 
-    it('should leave the room strip and the dialogs out of the light', async () => {
+    it('should light the room strip and the room, and leave the dialogs out of the light', async () => {
       const wrapper = await openMission()
       missionOf(wrapper).grid.battery = 0
       await wait(50)
 
       const light = lightOf(wrapper)
-      // Over the room view and the low-oxygen layer laid on it, and last in the room
-      expect(light.element.previousElementSibling?.classList.contains('game-room-breath')).toBe(true)
-      expect(light.element.nextElementSibling).toBeNull()
+      // Over the room and the strip before it in the page, by page order
+      expect(light.element.previousElementSibling?.matches('main.game-room')).toBe(true)
+      const strip = wrapper.get('.room-strip').element
+      expect(strip.compareDocumentPosition(light.element) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
       expect(light.attributes('aria-hidden')).toBe('true')
-      expect(wrapper.get('.room-strip').find('.game-room-light').exists()).toBe(false)
-      expect(wrapper.get('.room-strip').classes()).not.toContain('is-emergency')
-      expect(wrapper.get('.room-strip').classes()).not.toContain('is-blackout')
+
+      await press('p')
+      await wait(50)
+      // The dialog comes after the light in the page, so it stays above it
+      expect(light.element.compareDocumentPosition(pausedDialog(wrapper).element) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
     })
 
     it('should dip the lights once when the draw rises past the share, and not again while it stays there', async () => {
@@ -767,12 +770,13 @@ describe('GameScreen', () => {
       expect(breathOf(wrapper).classes()).toContain('is-pulsing')
     })
 
-    it('should lay the low-oxygen layer between the room view and the light layer', async () => {
+    it('should lay the low-oxygen layer last in the room, under the light', async () => {
       const wrapper = await openMission()
 
       const breath = breathOf(wrapper)
       expect(breath.element.previousElementSibling?.classList.contains('game-room-view')).toBe(true)
-      expect(breath.element.nextElementSibling?.classList.contains('game-room-light')).toBe(true)
+      expect(breath.element.nextElementSibling).toBeNull()
+      expect(wrapper.get('main.game-room').element.nextElementSibling?.classList.contains('game-room-light')).toBe(true)
       expect(breath.attributes('aria-hidden')).toBe('true')
     })
   })

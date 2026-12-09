@@ -62,9 +62,11 @@
   --color-scrim: rgba(12, 14, 16, 0.75);
   --color-shadow: rgba(0, 0, 0, 0.4);
 
-  /* Room lighting, laid over the room view */
-  --color-emergency-light: rgba(214, 122, 30, 0.2); /* the emergency lamps' amber while the battery is low */
-  --color-blackout: rgba(4, 6, 8, 0.4); /* the dark of a blackout, and of the lights' dip near overload */
+  /* Room lighting, laid over the room strip and the room view */
+  --color-emergency-light: rgba(255, 17, 0, 1); /* the emergency lamps' red, multiplied into the strip and the room while the battery is low */
+  --color-emergency-shade: rgba(0, 0, 0, 0.46); /* the dark the emergency lamps leave at the screen's edges */
+  --color-blackout: rgba(4, 6, 8, 0.75); /* the dark of a blackout */
+  --color-light-dip: rgba(4, 6, 8, 0.5); /* the lights' dip near overload, at its darkest */
   --color-breathless-shade: rgba(2, 3, 4, 0.55); /* the dark closing in at the room's edges as the air runs out */
 
   /* The tool cabinet in damage control: its red paint and glass, and what the welder, the extinguisher and the pump are
