@@ -228,6 +228,76 @@ describe('Mission', () => {
     })
   })
 
+  describe('armTarget', () => {
+    /**
+     * A solo mission on the Kestrel trench, whose shelf holds two methane deposits within one reach of each other.
+     */
+    function kestrelMission(): Mission {
+      return new Mission({
+        layout: KESTREL_TRENCH,
+        crewSize: 1,
+        seed: 1,
+      })
+    }
+
+    it('should aim the arm at the nearest deposit in reach, and at none while nothing is in reach', () => {
+      const mission = kestrelMission()
+      expect(mission.armTarget).toBeNull()
+
+      mission.body.x = 137.5
+      mission.body.y = 230
+      const distances = mission.depositsInReach.map((deposit) => Math.hypot(deposit.x - mission.body.x, deposit.y - mission.body.y))
+      expect(distances).toHaveLength(2)
+
+      const target = mission.armTarget
+      expect(target).not.toBeNull()
+      expect(Math.hypot((target?.x ?? 0) - mission.body.x, (target?.y ?? 0) - mission.body.y)).toBe(Math.min(...distances))
+    })
+
+    it('should keep aiming at the deposit being extracted while it stays in reach, though another comes nearer', () => {
+      const mission = kestrelMission()
+      mission.standIn('mining')
+      mission.body.x = 137.5
+      mission.body.y = 230
+      const first = mission.armTarget
+      if (first === null) {
+        throw new Error('No deposit in reach')
+      }
+      const other = mission.depositsInReach.find((deposit) => deposit.id !== first.id)
+      if (other === undefined) {
+        throw new Error('No second deposit in reach')
+      }
+
+      mission.hold({
+        kind: 'extract',
+        depositId: first.id,
+      })
+      mission.body.x = first.x + (other.x - first.x) * 0.6
+      mission.body.y = first.y + (other.y - first.y) * 0.6 - 10
+
+      expect(mission.depositsInReach.map((deposit) => deposit.id)).toContain(first.id)
+      expect(mission.armTarget?.id).toBe(first.id)
+
+      mission.release()
+      expect(mission.armTarget?.id).toBe(other.id)
+    })
+
+    it('should aim at the next deposit in reach once the nearest is in the hold', () => {
+      const mission = kestrelMission()
+      mission.body.x = 137.5
+      mission.body.y = 230
+      const first = mission.armTarget
+      if (first === null) {
+        throw new Error('No deposit in reach')
+      }
+
+      first.extracted = true
+
+      expect(mission.armTarget).not.toBeNull()
+      expect(mission.armTarget?.id).not.toBe(first.id)
+    })
+  })
+
   describe('walkTo', () => {
     it('should report the arrival once the walk is over, and nothing for a walk to the room the player is in', () => {
       const mission = testMission()

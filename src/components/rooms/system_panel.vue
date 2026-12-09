@@ -4,6 +4,7 @@ import {computed} from 'vue'
 import IndicatorLamp from '@/components/controls/indicator_lamp.vue'
 import WirePuzzle from '@/components/controls/wire_puzzle.vue'
 import StationPanel from '@/components/rooms/station_panel.vue'
+import {vWorn} from '@/components/rooms/part_paint'
 import {SYSTEM_NAMES, type SystemId} from '@/game/catalog'
 import type {Mission} from '@/game/mission'
 
@@ -45,7 +46,7 @@ function onSolved(): void {
     </template>
     <template v-if="tripped !== undefined" #[resetSlot]>
       <div class="system-panel-reset">
-        <p class="system-panel-hint">{{ SYSTEM_NAMES[system] }} breaker tripped</p>
+        <span v-worn class="label-plate system-panel-plate">{{ SYSTEM_NAMES[system] }} breaker</span>
         <WirePuzzle
           :key="tripped.puzzleSeed"
           :wire-count="mission.wiresPerBreaker"
@@ -70,10 +71,8 @@ function onSolved(): void {
   box-shadow: 0 0.375rem 1.25rem var(--color-shadow);
 }
 
-.system-panel-hint {
-  color: var(--color-engraving);
-  font-family: var(--font-label);
-  font-size: 0.875rem;
-  line-height: 1.3;
+/* The breaker's name, engraved on the access plate */
+.system-panel-plate {
+  justify-self: start;
 }
 </style>

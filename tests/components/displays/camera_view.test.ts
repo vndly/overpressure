@@ -122,6 +122,15 @@ describe('camera_view', () => {
       expect(marks.some((mark) => mark.extracting)).toBe(false)
     })
 
+    it('should mark the arm\'s target, the nearest deposit in reach, and no other', () => {
+      const mission = missionOverMethane()
+
+      const marks = depositMarks(cameraView(440, 220, mission), mission)
+
+      expect(marks.filter((mark) => mark.inReach)).toHaveLength(2)
+      expect(marks.filter((mark) => mark.targeted).map((mark) => mark.deposit.id)).toEqual([mission.armTarget?.id])
+    })
+
     it('should leave out deposits far out of view and deposits already extracted', () => {
       const mission = missionOverMethane()
       const deposit = depositInReach(mission)

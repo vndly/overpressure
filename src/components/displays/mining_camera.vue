@@ -270,8 +270,8 @@ function traceBrackets(ctx: CanvasRenderingContext2D, view: CameraView, mark: De
 }
 
 /**
- * Target brackets round every deposit in reach, blinking blue-white on the one being worked, and a boxed name tag on
- * every deposit in view.
+ * Target brackets round the arm's target, blinking blue-white while it is worked, and a boxed name tag on every
+ * deposit in view.
  * @param frame The frame.
  * @param marks The deposits in view.
  */
@@ -283,7 +283,7 @@ function drawTags(frame: Frame, marks: DepositMark[]): void {
   ctx.shadowColor = phosphor
   ctx.shadowBlur = glow * 0.7
   for (const mark of marks) {
-    if (mark.inReach && (blinkOn || !mark.extracting)) {
+    if (mark.targeted && (blinkOn || !mark.extracting)) {
       traceBrackets(ctx, view, mark)
       ctx.strokeStyle = mark.extracting ? flash : phosphor
       ctx.lineWidth = 1.8

@@ -47,19 +47,6 @@ function roomButton(wrapper: ReturnType<typeof mountStrip>, name: string) {
   return found
 }
 
-/**
- * Finds a tool button by its text or, failing that, its accessible label.
- * @param wrapper The mounted strip.
- * @param name What the button says or is labelled.
- */
-function toolButton(wrapper: ReturnType<typeof mountStrip>, name: string) {
-  const found = wrapper.findAll('button.room-strip-button').find((candidate) => candidate.text() === name || candidate.attributes('aria-label') === name)
-  if (found === undefined) {
-    throw new Error(`No button named ${name}`)
-  }
-  return found
-}
-
 describe('RoomStrip', () => {
   afterEach(() => {
     vi.restoreAllMocks()
@@ -163,23 +150,17 @@ describe('RoomStrip', () => {
   it('should offer no mute or pause button: Escape pauses and sound always plays', () => {
     const wrapper = mountStrip(reactiveMission())
 
-    const names = wrapper.findAll('button.room-strip-button').map((candidate) => candidate.attributes('aria-label'))
+    const names = wrapper.findAll('button').map((candidate) => candidate.attributes('aria-label'))
 
     expect(names).not.toContain('Mute')
     expect(names).not.toContain('Sound on')
     expect(names).not.toContain('Pause')
   })
 
-  it('should ask for the dev drawer on the dev server, from a button drawn with a bug and no words', async () => {
+  it('should leave the dev drawer\'s button to the corner readout', () => {
     const wrapper = mountStrip(reactiveMission())
-    const devTools = toolButton(wrapper, 'Dev tools')
-    expect(devTools.text()).toBe('')
-    expect(devTools.attributes('title')).toBe('Dev tools')
-    expect(devTools.find('svg').exists()).toBe(true)
 
-    await devTools.trigger('click')
-
-    expect(wrapper.emitted('toggle-dev')).toHaveLength(1)
+    expect(wrapper.find('button[aria-label="Dev tools"]').exists()).toBe(false)
   })
 
   describe('tool in hand', () => {

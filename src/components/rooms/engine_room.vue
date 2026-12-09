@@ -14,38 +14,8 @@ const props = defineProps<{
   mission: Mission // the mission aboard
 }>()
 
-/**
- * The reactor's state lamp: green running, red flashing after a burst, off without fuel; without its gauges' power it
- * is out and its plate names the reactor alone, telling nothing of its state
- */
-const reactorLamp = computed(() => {
-  const reactor = props.mission.reactor
-  if (!props.mission.isPowered('reactorGauges')) {
-    return {
-      state: 'off',
-      color: 'green',
-      label: 'Reactor',
-    } as const
-  }
-  if (reactor.shutdownSeconds > 0) {
-    return {
-      state: 'blink',
-      color: 'red',
-      label: 'Shut down',
-    } as const
-  }
-  return reactor.running
-    ? {
-      state: 'on',
-      color: 'green',
-      label: 'Running',
-    } as const
-    : {
-      state: 'off',
-      color: 'green',
-      label: 'Stopped',
-    } as const
-})
+/** Whether the reactor gauges have power, to light the reactor's lamps */
+const gaugesLive = computed(() => props.mission.isPowered('reactorGauges'))
 
 /** Whether a breaker of the reactor or steam panel is tripped, so phones give that row's wires the full width */
 const topPairTripped = computed(() => !props.mission.breakers.isOn('reactorGauges') || !props.mission.breakers.isOn('steamGauges'))
@@ -92,7 +62,20 @@ function reading(system: SystemId, value: number): number {
           unit="%"
         />
       </div>
-      <IndicatorLamp v-bind="reactorLamp" class="engine-lamp" />
+      <div class="engine-lamps">
+        <IndicatorLamp
+          class="engine-lamp"
+          :state="gaugesLive && mission.reactor.running ? 'on' : 'off'"
+          color="green"
+          label="Running"
+        />
+        <IndicatorLamp
+          class="engine-lamp"
+          :state="gaugesLive && mission.reactor.shutdownSeconds > 0 ? 'blink' : 'off'"
+          color="red"
+          label="Shut down"
+        />
+      </div>
     </SystemPanel>
     <SystemPanel
       :mission="mission"
@@ -202,7 +185,12 @@ function reading(system: SystemId, value: number): number {
   grid-template-columns: minmax(0, 12rem);
 }
 
-.engine-lamp {
+/* The reactor's Running and Shut down lamps, side by side under its valve and dial; both dark while it is stopped */
+.engine-lamps {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.5rem 1.25rem;
   --lamp-size: 1.25rem;
 }
 

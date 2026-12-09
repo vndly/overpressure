@@ -143,18 +143,33 @@ describe('PilotStation', () => {
     expect(dialReading(wrapper, 'Buoyancy')).toBe(-40)
   })
 
-  it('should say when low hydraulic pressure slows or sticks the levers', async () => {
+  it('should light the Hydraulics lamp amber while low pressure slows the levers and flash it red while none sticks them', async () => {
     const mission = reactiveMission()
     const wrapper = mountStation(mission)
-    expect(wrapper.text()).not.toContain('hydraulic pressure')
+    const lamp = () => wrapper.get('section[aria-label="Helm"] [aria-label^="Hydraulics"]')
+    expect(lamp().attributes('aria-label')).toBe('Hydraulics, off')
 
     mission.hydraulics.pressure = mission.balance.hydraulicsSlowBelow / 2
     await wrapper.vm.$nextTick()
-    expect(wrapper.text()).toContain('Low hydraulic pressure: the levers are slow')
+    expect(lamp().attributes('aria-label')).toBe('Hydraulics, on')
+    expect(lamp().get('.indicator-lamp-light').attributes('style')).toContain('--color-lamp')
 
     mission.hydraulics.pressure = 0
     await wrapper.vm.$nextTick()
-    expect(wrapper.text()).toContain('No hydraulic pressure: the levers are stuck')
+    expect(lamp().attributes('aria-label')).toBe('Hydraulics, flashing')
+    expect(lamp().get('.indicator-lamp-light').attributes('style')).toContain('--color-alarm')
+    expect(wrapper.text()).not.toContain('hydraulic pressure')
+  })
+
+  it('should put the Hydraulics lamp out while the helm has no power, however low the pressure', async () => {
+    const mission = reactiveMission()
+    const wrapper = mountStation(mission)
+
+    mission.hydraulics.pressure = 0
+    trip(mission, 'helm')
+    await wrapper.vm.$nextTick()
+
+    expect(wrapper.get('section[aria-label="Helm"] [aria-label="Hydraulics, off"]').classes()).toContain('is-off')
   })
 
   it('should read the depth and light the depth lamp near and below the limit', async () => {
@@ -183,18 +198,18 @@ describe('PilotStation', () => {
     expect(dialReading(wrapper, 'Depth')).toBe(0)
     expect(dialReading(wrapper, 'Buoyancy')).toBe(0)
     expect(wrapper.find('[aria-label="Depth limit, off"]').exists()).toBe(true)
-    expect(wrapper.get('section[aria-label="Indicators"]').text()).toContain('No power')
+    expect(wrapper.get('section[aria-label="Indicators"]').classes()).toContain('is-dark')
   })
 
   it('should darken the helm while its breaker is tripped', async () => {
     const mission = reactiveMission()
     const wrapper = mountStation(mission)
-    expect(wrapper.get('section[aria-label="Helm"]').text()).not.toContain('No power')
+    expect(wrapper.get('section[aria-label="Helm"]').classes()).not.toContain('is-dark')
 
     trip(mission, 'helm')
     await wrapper.vm.$nextTick()
 
-    expect(wrapper.get('section[aria-label="Helm"]').text()).toContain('No power')
+    expect(wrapper.get('section[aria-label="Helm"]').classes()).toContain('is-dark')
   })
 
   it('should keep the levers usable, with the wires under them, while the helm breaker is tripped', async () => {

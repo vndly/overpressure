@@ -107,33 +107,17 @@ describe('StationPanel', () => {
     expect(wrapper.classes()).not.toContain('is-dark')
   })
 
-  it('should dim and say it has no power while dark', async () => {
+  it('should dim while dark, with no words: its breaker lamp says why', async () => {
     const wrapper = mountPanel(true)
 
-    expect(wrapper.get('.station-panel-dark').text()).toBe('No power')
     expect(wrapper.classes()).toContain('is-dark')
+    expect(wrapper.text()).not.toContain('No power')
 
     await wrapper.setProps({
       dark: false,
     })
 
-    expect(wrapper.find('.station-panel-dark').exists()).toBe(false)
-  })
-
-  it('should say it has no power in the name plate\'s row, after anything beside the plate, so a narrow panel wraps it rather than laying it over a lamp', () => {
-    const wrapper = mount(StationPanel, {
-      props: {
-        title: 'Reactor',
-        dark: true,
-      },
-      slots: {
-        plate: '<span class="breaker-lamp">lamp</span>',
-      },
-    })
-
-    const head = wrapper.get('.station-panel-head')
-    expect(head.find('.station-panel-dark').exists()).toBe(true)
-    expect(head.element.lastElementChild?.classList.contains('station-panel-dark')).toBe(true)
+    expect(wrapper.classes()).not.toContain('is-dark')
   })
 
   describe('worn paint', () => {

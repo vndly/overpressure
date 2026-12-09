@@ -64,11 +64,11 @@ function mountRoom(mission: Mission) {
 }
 
 /**
- * The notes under the arm, each as shown.
+ * What the arm panel's lamps read out, Steady, In reach and Hold full, in that order.
  * @param wrapper The mounted room.
  */
-function armNotes(wrapper: ReturnType<typeof mountRoom>): string[] {
-  return wrapper.findAll('section[aria-label="Robotic arm"] .room-note').map((note) => note.text())
+function armLamps(wrapper: ReturnType<typeof mountRoom>): string[] {
+  return wrapper.findAll('section[aria-label="Robotic arm"] .mining-status [role="img"]').map((lamp) => lamp.attributes('aria-label') ?? '')
 }
 
 /**
@@ -94,77 +94,77 @@ function holdButton(wrapper: ReturnType<typeof mountRoom>, label: string) {
 }
 
 /**
- * The extract buttons under the arm camera.
+ * The arm's Extract buttons.
  * @param wrapper The mounted room.
  */
 function extractButtons(wrapper: ReturnType<typeof mountRoom>) {
-  return wrapper.findAllComponents(HoldButton).filter((button) => button.props('label').startsWith('Extract '))
-}
-
-/**
- * The note under a resource's gauge and dump button, or null when there is none.
- * @param wrapper The mounted room.
- * @param name The resource's name.
- */
-function stowageNote(wrapper: ReturnType<typeof mountRoom>, name: string): string | null {
-  const stowage = wrapper.findAll('.mining-stowage').find((candidate) => candidate.find(`[role="meter"][aria-label="${name}"]`).exists())
-  if (stowage === undefined) {
-    throw new Error(`No gauge named ${name} in the hold`)
-  }
-  const note = stowage.find('.room-note')
-  return note.exists() ? note.text() : null
+  return wrapper.findAllComponents(HoldButton).filter((button) => button.props('label').startsWith('Extract'))
 }
 
 describe('MiningRoom', () => {
   enableAutoUnmount(afterEach)
 
-  it('should show the arm camera and say when nothing is within reach', () => {
+  it('should show the arm camera, with its Extract button dead and its In reach lamp dark while nothing is within reach', () => {
     const mission = reactiveMission()
     placePlayer(mission, 'mining')
     const wrapper = mountRoom(mission)
 
     expect(wrapper.get('canvas').attributes('aria-label')).toBe('Arm camera')
-    expect(armNotes(wrapper)).toEqual(['Nothing within reach of the arm'])
-    expect(extractButtons(wrapper)).toHaveLength(0)
-  })
-
-  it('should offer one extract button for each deposit within reach', () => {
-    const mission = reactiveMission()
-    placePlayer(mission, 'mining')
-    hoverOverMethane(mission)
-    const wrapper = mountRoom(mission)
-
-    const buttons = extractButtons(wrapper)
-    expect(mission.depositsInReach).toHaveLength(2)
-    expect(buttons.map((button) => button.props('label'))).toEqual([
-      'Extract methane',
-      'Extract methane',
+    expect(extractButtons(wrapper)).toHaveLength(1)
+    expect(holdButton(wrapper, 'Extract').props('disabled')).toBe(true)
+    expect(armLamps(wrapper)).toEqual([
+      'Steady, on',
+      'In reach, off',
+      'Hold full, off',
     ])
-    expect(buttons.every((button) => !button.props('disabled'))).toBe(true)
-    expect(armNotes(wrapper)).toEqual([])
-    expect(wrapper.find('[aria-label="Steady, on"]').exists()).toBe(true)
+    expect(wrapper.find('.room-note').exists()).toBe(false)
   })
 
-  it('should pull a deposit into the hold while its button is held', async () => {
+  it('should offer one Extract button, for the nearest deposit within reach, and light the In reach lamp', () => {
     const mission = reactiveMission()
     placePlayer(mission, 'mining')
     hoverOverMethane(mission)
     const wrapper = mountRoom(mission)
 
-    const button = holdButton(wrapper, 'Extract methane')
+    expect(mission.depositsInReach).toHaveLength(2)
+    expect(extractButtons(wrapper).map((button) => button.props('label'))).toEqual(['Extract'])
+    expect(holdButton(wrapper, 'Extract').props('disabled')).toBe(false)
+    expect(armLamps(wrapper)).toEqual([
+      'Steady, on',
+      'In reach, on',
+      'Hold full, off',
+    ])
+  })
+
+  it('should pull the arm\'s target into the hold while Extract is held, then let go, leaving the button for the next deposit', async () => {
+    const mission = reactiveMission()
+    placePlayer(mission, 'mining')
+    hoverOverMethane(mission)
+    const wrapper = mountRoom(mission)
+    const target = mission.armTarget
+
+    const button = holdButton(wrapper, 'Extract')
     button.vm.$emit('hold-start')
     await wrapper.vm.$nextTick()
     expect(button.props('lit')).toBe(true)
+    expect(mission.holding).toEqual({
+      kind: 'extract',
+      depositId: target?.id,
+    })
 
     run(mission, mission.extractTime('methane') + 0.1)
     await wrapper.vm.$nextTick()
 
+    expect(mission.outcome).toBeNull()
     expect(mission.cargo.units.methane).toBe(1)
-    expect(extractButtons(wrapper)).toHaveLength(1)
+    expect(mission.holding).toBeNull()
+    expect(holdButton(wrapper, 'Extract').props('lit')).toBe(false)
+    expect(holdButton(wrapper, 'Extract').props('disabled')).toBe(false)
+    expect(mission.armTarget?.id).not.toBe(target?.id)
     expect(dialReading(wrapper, 'Methane')).toBe(RESOURCE_BALANCE.methane.mass)
   })
 
-  it('should block the arm and say why while the boat is moving too fast', async () => {
+  it('should block the arm while the boat is moving too fast, its Steady lamp dark', async () => {
     const mission = reactiveMission()
     placePlayer(mission, 'mining')
     hoverOverMethane(mission)
@@ -173,12 +173,13 @@ describe('MiningRoom', () => {
     mission.body.velocityX = mission.balance.steadySpeed + 1
     await wrapper.vm.$nextTick()
 
-    expect(wrapper.find('[aria-label="Steady, off"]').exists()).toBe(true)
-    expect(extractButtons(wrapper).every((button) => button.props('disabled'))).toBe(true)
-    expect(armNotes(wrapper)).toEqual([
-      'Too fast to mine',
-      'Too fast to mine',
+    expect(armLamps(wrapper)).toEqual([
+      'Steady, off',
+      'In reach, on',
+      'Hold full, off',
     ])
+    expect(holdButton(wrapper, 'Extract').props('disabled')).toBe(true)
+    expect(wrapper.find('.room-note').exists()).toBe(false)
   })
 
   it('should block the arm while the player is in another room', () => {
@@ -186,25 +187,35 @@ describe('MiningRoom', () => {
     hoverOverMethane(mission)
     const wrapper = mountRoom(mission)
 
-    expect(extractButtons(wrapper).every((button) => button.props('disabled'))).toBe(true)
-    expect(armNotes(wrapper)).toContain('Only from the mining room')
+    expect(holdButton(wrapper, 'Extract').props('disabled')).toBe(true)
   })
 
-  it('should block the arm once the hold is full', () => {
+  it('should block the arm and light the Hold full lamp once its target won\'t fit in the hold', () => {
     const mission = reactiveMission()
     placePlayer(mission, 'mining')
     hoverOverMethane(mission)
     mission.cargo.units.platinum = mission.balance.cargoCapacity / RESOURCE_BALANCE.platinum.mass
     const wrapper = mountRoom(mission)
 
-    expect(armNotes(wrapper)).toContain('The hold is full')
+    expect(holdButton(wrapper, 'Extract').props('disabled')).toBe(true)
+    expect(armLamps(wrapper)).toEqual([
+      'Steady, on',
+      'In reach, on',
+      'Hold full, on',
+    ])
   })
 
-  it('should darken the arm and say why while it has no power', async () => {
+  it('should darken the arm, its lamps out and its button dead, with no words, while it has no power', async () => {
     const mission = reactiveMission()
     placePlayer(mission, 'mining')
     hoverOverMethane(mission)
+    mission.cargo.units.platinum = mission.balance.cargoCapacity / RESOURCE_BALANCE.platinum.mass
     const wrapper = mountRoom(mission)
+    const dark = [
+      'Steady, off',
+      'In reach, off',
+      'Hold full, off',
+    ]
 
     mission.breakers.tripped.push({
       system: 'miningArm',
@@ -212,15 +223,17 @@ describe('MiningRoom', () => {
     })
     await wrapper.vm.$nextTick()
 
-    expect(wrapper.get('section[aria-label="Robotic arm"]').text()).toContain('No power')
-    expect(armNotes(wrapper)[0]).toBe('Robotic arm breaker tripped')
-    expect(extractButtons(wrapper).every((button) => button.props('disabled'))).toBe(true)
+    expect(wrapper.get('section[aria-label="Robotic arm"]').classes()).toContain('is-dark')
+    expect(armLamps(wrapper)).toEqual(dark)
+    expect(holdButton(wrapper, 'Extract').props('disabled')).toBe(true)
+    expect(wrapper.find('.room-note').exists()).toBe(false)
 
     mission.breakers.tripped = []
     mission.grid.blackout = true
     await wrapper.vm.$nextTick()
 
-    expect(armNotes(wrapper)[0]).toBe('No power: the battery is flat')
+    expect(armLamps(wrapper)).toEqual(dark)
+    expect(holdButton(wrapper, 'Extract').props('disabled')).toBe(true)
   })
 
   it('should put the Steady lamp out while the arm has no power, however still the boat', async () => {
@@ -293,10 +306,9 @@ describe('MiningRoom', () => {
     const wrapper = mountRoom(mission)
 
     expect(holdButton(wrapper, 'Dump gold').props('disabled')).toBe(false)
-    expect(stowageNote(wrapper, 'Gold')).toBeNull()
     expect(holdButton(wrapper, 'Dump platinum').props('disabled')).toBe(true)
     expect(dialReading(wrapper, 'Platinum')).toBe(0)
-    expect(stowageNote(wrapper, 'Platinum')).toBeNull()
+    expect(wrapper.find('.mining-stowage .room-note').exists()).toBe(false)
   })
 
   it('should dump a resource while its button is held, lightening the load', async () => {
@@ -324,7 +336,7 @@ describe('MiningRoom', () => {
     const wrapper = mountRoom(mission)
 
     expect(holdButton(wrapper, 'Dump gold').props('disabled')).toBe(true)
-    expect(stowageNote(wrapper, 'Gold')).toBe('Only from the mining room')
+    expect(wrapper.find('.mining-stowage .room-note').exists()).toBe(false)
   })
 
   it('should not burn methane while the hold has none, leaving its gauge at 0 to say why', () => {
@@ -335,11 +347,11 @@ describe('MiningRoom', () => {
 
     expect(holdButton(wrapper, 'Burn methane').props('disabled')).toBe(true)
     expect(dialReading(wrapper, 'Methane')).toBe(0)
-    expect(wrapper.find('.mining-burn .room-note').exists()).toBe(false)
+    expect(wrapper.get('[aria-label^="Tanks full"]').attributes('aria-label')).toBe('Tanks full, off')
     expect(wrapper.text()).not.toMatch(/\d+ methane in the hold/)
   })
 
-  it('should not burn methane while the tanks are full, and say why', () => {
+  it('should not burn methane while the tanks are full, and light the Tanks full lamp', () => {
     const mission = reactiveMission()
     placePlayer(mission, 'mining')
     mission.cargo.units.methane = 1
@@ -347,22 +359,38 @@ describe('MiningRoom', () => {
     const wrapper = mountRoom(mission)
 
     expect(holdButton(wrapper, 'Burn methane').props('disabled')).toBe(true)
-    expect(wrapper.get('.mining-burn .room-note').text()).toBe('The tanks are full')
+    expect(wrapper.get('[aria-label^="Tanks full"]').attributes('aria-label')).toBe('Tanks full, on')
+    expect(wrapper.find('.room-note').exists()).toBe(false)
   })
 
-  it('should drop the reason once methane can be burned', async () => {
+  it('should put the Tanks full lamp out once methane can be burned', async () => {
     const mission = reactiveMission()
     placePlayer(mission, 'mining')
     mission.cargo.units.methane = 1
     mission.reactor.fuel = mission.balance.fuelCapacity
     const wrapper = mountRoom(mission)
-    expect(wrapper.find('.mining-burn .room-note').exists()).toBe(true)
+    expect(wrapper.get('[aria-label^="Tanks full"]').attributes('aria-label')).toBe('Tanks full, on')
 
     mission.reactor.fuel = 50
     await wrapper.vm.$nextTick()
 
     expect(holdButton(wrapper, 'Burn methane').props('disabled')).toBe(false)
-    expect(wrapper.find('.mining-burn .room-note').exists()).toBe(false)
+    expect(wrapper.get('[aria-label^="Tanks full"]').attributes('aria-label')).toBe('Tanks full, off')
+  })
+
+  it('should put the Tanks full lamp out while the fuel panel has no power, full as the tanks are', async () => {
+    const mission = reactiveMission()
+    placePlayer(mission, 'mining')
+    mission.reactor.fuel = mission.balance.fuelCapacity
+    const wrapper = mountRoom(mission)
+
+    mission.breakers.tripped.push({
+      system: 'holdFuelGauge',
+      puzzleSeed: 1,
+    })
+    await wrapper.vm.$nextTick()
+
+    expect(wrapper.get('[aria-label^="Tanks full"]').attributes('aria-label')).toBe('Tanks full, off')
   })
 
   it('should feed methane into the reactor while held, the fuel gauge rising, then let go once the hold is empty', async () => {
@@ -405,7 +433,6 @@ describe('MiningRoom', () => {
     const fuel = wrapper.get('section[aria-label="Fuel"]')
     expect(dialReading(wrapper, 'Fuel')).toBe(0)
     expect(fuel.classes('is-dark')).toBe(true)
-    expect(fuel.text()).toContain('No power')
     expect(fuel.get('.station-panel-body').attributes('inert')).toBeUndefined()
     expect(fuel.find('.station-panel-foot').findComponent(WirePuzzle).exists()).toBe(true)
     expect(holdButton(wrapper, 'Burn methane').props('disabled')).toBe(false)
@@ -424,7 +451,6 @@ describe('MiningRoom', () => {
 
     const fuel = wrapper.get('section[aria-label="Fuel"]')
     expect(fuel.classes('is-dark')).toBe(true)
-    expect(fuel.text()).toContain('No power')
     expect(dialReading(wrapper, 'Fuel')).toBe(0)
     expect(holdButton(wrapper, 'Burn methane').props('disabled')).toBe(false)
     expect(holdButton(wrapper, 'Dump methane').props('disabled')).toBe(false)

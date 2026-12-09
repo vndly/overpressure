@@ -69,19 +69,6 @@ const ALARMS: {kind: EmergencyKind,
   },
 ]
 
-/** The kinds of emergency the status panel leaves off its list: the damage board shows them room by room */
-const UNLISTED_KINDS: readonly EmergencyKind[] = [
-  'fire',
-  'leak',
-  'water',
-  'breaker',
-]
-
-/** Every current emergency the status panel lists, one message each (no two alike), while it has power */
-const emergencyMessages = computed<string[]>(() => (panelLive.value ? props.mission.emergencies : [])
-  .filter((emergency) => !UNLISTED_KINDS.includes(emergency.kind))
-  .map((emergency) => emergency.message))
-
 /** The worst severity now sounding for each kind of emergency, while the alarm panel has power */
 const worstByKind = computed(() => {
   const worst = new Map<EmergencyKind, EmergencySeverity>()
@@ -225,15 +212,16 @@ function ping(): void {
         <div class="control-scope">
           <SonarScope :mission="mission" />
         </div>
-        <PingButton
-          class="control-ping"
-          :ready="canPing"
-          :cooldown="pingWait"
-          :cooldown-seconds="mission.balance.sonarCooldown"
-          @press="ping"
-        />
+        <div class="control-ping">
+          <PingButton
+            :ready="canPing"
+            :cooldown="pingWait"
+            :cooldown-seconds="mission.balance.sonarCooldown"
+            @press="ping"
+          />
+          <IndicatorLamp :state="mission.isPowered('sonar') && lowCharge ? 'on' : 'off'" color="amber" label="Low charge" />
+        </div>
       </div>
-      <p v-if="mission.isPowered('sonar') && lowCharge" class="room-note">Not enough charge to ping</p>
     </SystemPanel>
     <SystemPanel
       :mission="mission"
@@ -256,9 +244,6 @@ function ping(): void {
           :divisions="4"
         />
       </div>
-      <ul class="control-emergencies" aria-live="polite">
-        <li v-for="message in emergencyMessages" :key="message">{{ message }}</li>
-      </ul>
     </SystemPanel>
     <SystemPanel
       :mission="mission"
@@ -310,9 +295,13 @@ function ping(): void {
   box-shadow: inset 0 0.125rem 0.375rem var(--color-shadow), 0 1px 0 var(--color-panel-highlight);
 }
 
-/* The ping button, centred under the scope, or beside it on narrow screens */
+/* The ping button with its Low charge lamp under it, centred under the scope, or beside it on narrow screens */
 .control-ping {
+  display: grid;
+  justify-items: center;
   justify-self: center;
+  gap: 0.5rem;
+  --lamp-size: 1.25rem;
 }
 
 .control-gauges {
@@ -334,15 +323,6 @@ function ping(): void {
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 0.5rem 0.625rem;
   --lamp-size: 1.25rem;
-}
-
-.control-emergencies {
-  display: grid;
-  gap: 0.125rem;
-  min-height: 1.25rem;
-  color: var(--color-engraving);
-  font-family: var(--font-label);
-  font-size: 0.875rem;
 }
 
 .control-sonar-layout {

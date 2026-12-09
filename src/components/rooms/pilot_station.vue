@@ -27,6 +27,27 @@ const depthLamp = computed(() => {
   }
 })
 
+/** The helm's Hydraulics lamp: dark at full pressure, amber while low pressure slows the levers, flashing red while
+ * none sticks them; out while the helm has no power */
+const hydraulicsLamp = computed(() => {
+  const rate = props.mission.hydraulics.leverRate
+  if (!props.mission.isPowered('helm') || rate >= 1) {
+    return {
+      state: 'off',
+      color: 'amber',
+    } as const
+  }
+  return rate === 0
+    ? {
+      state: 'blink',
+      color: 'red',
+    } as const
+    : {
+      state: 'on',
+      color: 'amber',
+    } as const
+})
+
 /** Thrust lever marks */
 const THRUST_MARKS = [
   {
@@ -93,9 +114,7 @@ const BALLAST_STEP = 0.02
           />
         </div>
       </div>
-      <p v-if="mission.hydraulics.leverRate < 1" class="room-note">
-        {{ mission.hydraulics.leverRate === 0 ? 'No hydraulic pressure: the levers are stuck' : 'Low hydraulic pressure: the levers are slow' }}
-      </p>
+      <IndicatorLamp class="pilot-hydraulics-lamp" v-bind="hydraulicsLamp" label="Hydraulics" />
     </SystemPanel>
     <SystemPanel
       :mission="mission"
@@ -167,6 +186,10 @@ const BALLAST_STEP = 0.02
   grid-template-columns: repeat(3, minmax(0, 15rem));
   justify-content: center;
   gap: 1.25rem;
+}
+
+.pilot-hydraulics-lamp {
+  align-self: center;
 }
 
 .pilot-depth-lamp {

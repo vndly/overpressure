@@ -86,12 +86,14 @@ describe('SystemPanel', () => {
     await wrapper.vm.$nextTick()
 
     expect(wrapper.get('[aria-label="Sonar breaker, tripped"]').classes()).toContain('is-blink')
-    expect(wrapper.get('.system-panel-hint').text()).toBe('Sonar breaker tripped')
+    expect(wrapper.get('.station-panel-cover .label-plate').text()).toBe('Sonar breaker')
     expect(wrapper.get('.station-panel-body').attributes('inert')).toBeDefined()
     const puzzle = wrapper.get('.station-panel-cover').getComponent(WirePuzzle)
     expect(puzzle.props('wireCount')).toBe(mission.wiresPerBreaker)
     expect(puzzle.props('seed')).toBe(42)
-    expect(wrapper.text()).toContain('No power')
+    expect(wrapper.classes()).toContain('is-dark')
+    expect(wrapper.text()).not.toContain('tripped')
+    expect(wrapper.text()).not.toContain('No power')
   })
 
   it('should put the wires under controls that still work by hand, leaving them usable', async () => {

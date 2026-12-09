@@ -1,7 +1,9 @@
-<!-- Dev server only: the frame loop's numbers on a small phosphor screen pinned to the bottom left corner, refreshed with
-     each sample the game screen hands to `show`, about once a second -->
+<!-- Dev server only: pinned to the bottom left corner, the bug button that opens the dev drawer, and beside it the frame
+     loop's numbers on a small phosphor screen, refreshed with each sample the game screen hands to `show`, about once a
+     second -->
 <script setup lang="ts">
 import {onMounted, useTemplateRef} from 'vue'
+import {vWorn} from '@/components/rooms/part_paint'
 import type {FrameSample} from '@/game/frame_stats'
 
 /** The JavaScript heap's size, in bytes */
@@ -15,23 +17,27 @@ export interface PerformanceViewHandle {
   show: (sample: FrameSample | null) => void // writes a sample's numbers into the readout, or placeholders before the first sample
 }
 
-const LABEL_WIDTH = 6 // characters each number's label takes, so the values line up
-const CELL_WIDTH = 16 // characters each label and value take with the space after them, so the columns line up
+const COLUMN_WIDTH = 15 // characters the first column takes with the space after it, so the second column lines up
 const MEGABYTE = 1024 * 1024 // bytes in a megabyte, as the heap is shown
 const GIGABYTE = 1024 * MEGABYTE // bytes in a gigabyte, as the heap is shown
 const MISSING = '--' // shown for a number not measured yet
+
+const emit = defineEmits<{
+  'toggle-dev': [] // the developer wants the dev drawer open or shut
+}>()
 
 const readout = useTemplateRef<HTMLElement>('readout')
 
 let lastStep: number | null = null // the latest step time of a sample with a step in it, in milliseconds, held while the mission waits
 
 /**
- * One number of the readout: its label, then its value, padded so the next column lines up.
- * @param label What the number measures.
- * @param value Its value.
+ * One line of the readout: its first number, padded so the second column lines up, then its second number, if any. A
+ * first number too long for its column still keeps a space before the second.
+ * @param first The first number, its label and value.
+ * @param second The second number, its label and value, or null to show the first alone.
  */
-function formatCell(label: string, value: string): string {
-  return (label.padEnd(LABEL_WIDTH) + value).padEnd(CELL_WIDTH)
+function formatLine(first: string, second: string | null): string {
+  return second === null ? first : `${first.padEnd(COLUMN_WIDTH - 1)} ${second}`
 }
 
 /**
@@ -48,7 +54,7 @@ function formatMilliseconds(milliseconds: number | null, digits: number): string
  * @param bytes The size.
  */
 function formatBytes(bytes: number): string {
-  return bytes >= GIGABYTE ? `${(bytes / GIGABYTE).toFixed(1)} GB` : `${Math.round(bytes / MEGABYTE)} MB`
+  return bytes >= GIGABYTE ? `${(bytes / GIGABYTE).toFixed(1)}GB` : `${Math.round(bytes / MEGABYTE)}MB`
 }
 
 /**
@@ -74,8 +80,8 @@ function readHeap(): HeapSize | null {
 }
 
 /**
- * The readout's text for a sample: frames per second and the heap used on the first line, the time between frames,
- * the mission's step and the heap's limit on the second.
+ * The readout's text for a sample: frames per second and the heap, used of its limit, on the first line, the time
+ * between frames and the mission's step on the second.
  * @param sample The sample, or null before the first one.
  */
 function describe(sample: FrameSample | null): string {
@@ -84,18 +90,11 @@ function describe(sample: FrameSample | null): string {
     lastStep = sample.step
   }
   const heap = readHeap()
-  const first = [formatCell('FPS', sample === null ? MISSING : String(Math.round(sample.framesPerSecond)))]
-  const second = [
-    formatCell('Frame', formatMilliseconds(sample?.interval ?? null, 1)),
-    formatCell('Step', formatMilliseconds(lastStep, 2)),
-  ]
-  if (heap !== null) {
-    first.push(formatCell('', ''), formatCell('Heap', formatBytes(heap.used)))
-    second.push(formatCell('of', formatBytes(heap.limit)))
-  }
+  const framesPerSecond = `FPS ${sample === null ? MISSING : String(Math.round(sample.framesPerSecond))}`
+  const heapSize = heap === null ? null : `Heap ${formatBytes(heap.used)}/${formatBytes(heap.limit)}`
   return [
-    first.join('').trimEnd(),
-    second.join('').trimEnd(),
+    formatLine(framesPerSecond, heapSize),
+    formatLine(`Frame ${formatMilliseconds(sample?.interval ?? null, 1)}`, `Step ${formatMilliseconds(lastStep, 2)}`),
   ].join('\n')
 }
 
@@ -119,16 +118,84 @@ defineExpose({
 </script>
 
 <template>
-  <pre ref="readout" class="performance-view" aria-hidden="true"></pre>
+  <div class="performance-view">
+    <!-- A bug: the developer's tools -->
+    <button
+      v-worn="'dev'"
+      type="button"
+      class="performance-view-button"
+      aria-label="Dev tools"
+      title="Dev tools"
+      aria-keyshortcuts="`"
+      @click="emit('toggle-dev')"
+    >
+      <svg class="performance-view-icon" viewBox="0 0 24 24" aria-hidden="true">
+        <path
+          class="performance-view-icon-line"
+          d="M 10 6 L 8 3.5 M 14 6 L 16 3.5 M 7.5 11 L 4 9.5 M 16.5 11 L 20 9.5 M 7 14.5 L 3.5 14.5 M 17 14.5 L 20.5 14.5 M 7.5 18 L 4.5 20.5 M 16.5 18 L 19.5 20.5"
+        />
+        <circle class="performance-view-icon-fill" cx="12" cy="7.5" r="2.75" />
+        <ellipse class="performance-view-icon-fill" cx="12" cy="14.5" rx="5" ry="6" />
+        <path class="performance-view-icon-seam" d="M 12 10 L 12 19.5" />
+      </svg>
+    </button>
+    <pre ref="readout" class="performance-view-screen" aria-hidden="true"></pre>
+  </div>
 </template>
 
 <style scoped>
-/* A small phosphor screen in a bakelite bezel, pinned to the corner and laid last on the page, over the game and its
-   dialogs; it lets the pointer through to the controls under it */
+/* Pinned to the corner and laid last on the page, over the game and its dialogs; only the button takes the pointer,
+   the rest lets it through to the controls under it */
 .performance-view {
   position: fixed;
   bottom: 0.5rem;
   left: 0.5rem;
+  display: flex;
+  gap: 0.375rem;
+  pointer-events: none;
+}
+
+/* A square bakelite button in a brass rim, as tall as the screen beside it and as wide: the screen's two lines, its
+   padding and its bezel */
+.performance-view-button {
+  display: grid;
+  place-items: center;
+  width: calc(2 * 1.1rem + 2 * 0.25rem + 2 * 0.1875rem);
+  padding: 0;
+  border: 0.125rem solid var(--color-brass);
+  border-radius: 0.375rem;
+  background: var(--color-bakelite);
+  cursor: pointer;
+  pointer-events: auto;
+}
+
+.performance-view-icon {
+  display: block;
+  width: 1.5rem;
+  height: 1.5rem;
+}
+
+.performance-view-icon-fill {
+  fill: var(--color-engraving);
+}
+
+.performance-view-icon-line {
+  fill: none;
+  stroke: var(--color-engraving);
+  stroke-width: 2;
+  stroke-linecap: round;
+}
+
+/* The line down the bug's back, cut through to the bakelite */
+.performance-view-icon-seam {
+  fill: none;
+  stroke: var(--color-bakelite);
+  stroke-width: 1.25;
+  stroke-linecap: round;
+}
+
+/* A small phosphor screen in a bakelite bezel */
+.performance-view-screen {
   margin: 0;
   padding: 0.25rem 0.5rem;
   border: 0.1875rem solid var(--color-bakelite);
@@ -141,6 +208,5 @@ defineExpose({
   line-height: 1.1;
   text-shadow: 0 0 0.25rem var(--color-phosphor-glow);
   white-space: pre;
-  pointer-events: none;
 }
 </style>

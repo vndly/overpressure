@@ -886,12 +886,12 @@ describe('GameScreen', () => {
 
     await wait(1100)
 
-    const readout = wrapper.get('pre.performance-view')
-    expect(readout.text()).toMatch(/FPS {3}\d+/)
-    expect(readout.text()).toMatch(/Step {2}\d+\.\d{2} ms/)
+    const readout = wrapper.get('pre.performance-view-screen')
+    expect(readout.text()).toMatch(/FPS \d+/)
+    expect(readout.text()).toMatch(/Step \d+\.\d{2} ms/)
   })
 
-  it('should open the dev drawer with ` or the strip on the dev server, and close it again', async () => {
+  it('should open the dev drawer with ` or the corner\'s bug button on the dev server, and close it again', async () => {
     const wrapper = await openMission()
 
     // The drawer's code loads on first use, which takes real time

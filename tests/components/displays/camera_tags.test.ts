@@ -37,6 +37,7 @@ function mark(id: number, x: number, y: number, inReach = false): DepositMark {
     x: x,
     y: y,
     inReach: inReach,
+    targeted: false,
     extracting: false,
     share: 0,
   }

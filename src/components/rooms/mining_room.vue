@@ -10,7 +10,7 @@ import RoomHazards from '@/components/rooms/room_hazards.vue'
 import StationPanel from '@/components/rooms/station_panel.vue'
 import SystemPanel from '@/components/rooms/system_panel.vue'
 import {RESOURCE_NAMES, RESOURCES, type ResourceKind} from '@/game/catalog'
-import type {Deposit, HeldAction, Mission} from '@/game/mission'
+import type {HeldAction, Mission} from '@/game/mission'
 
 const props = defineProps<{
   mission: Mission // the mission aboard
@@ -20,12 +20,6 @@ const BURN: HeldAction = {
   kind: 'burn',
 }
 
-/** A deposit in reach and the job of pulling it free */
-interface Target {
-  deposit: Deposit // the deposit
-  action: HeldAction // holding the extract button
-}
-
 /** A resource in the hold and the job of dumping it */
 interface Stowage {
   resource: ResourceKind // the resource
@@ -33,14 +27,28 @@ interface Stowage {
   action: HeldAction // holding the dump button
 }
 
-/** The deposits within reach, each with the job of pulling it free */
-const targets = computed(() => props.mission.depositsInReach.map((deposit): Target => ({
-  deposit: deposit,
-  action: {
-    kind: 'extract',
-    depositId: deposit.id,
-  },
-})))
+/** The job of pulling the arm's target free, or null while nothing is within reach */
+const extract = computed((): HeldAction | null => {
+  const target = props.mission.armTarget
+  return target === null
+    ? null
+    : {
+      kind: 'extract',
+      depositId: target.id,
+    }
+})
+
+/** Whether the arm has power, to light its lamps */
+const armLive = computed(() => props.mission.isPowered('miningArm'))
+
+/** Whether the arm's target won't fit in the hold */
+const holdFull = computed(() => {
+  const target = props.mission.armTarget
+  return target !== null && !props.mission.cargo.fits(target.resource, props.mission.balance.cargoCapacity)
+})
+
+/** Whether the tanks are full, so no methane can be burned, while the fuel panel has power to say so */
+const tanksFull = computed(() => props.mission.isPowered('holdFuelGauge') && props.mission.reactor.fuel >= props.mission.balance.fuelCapacity)
 
 /** Every resource the hold carries, cheapest first, each with the job of dumping it */
 const stowages: readonly Stowage[] = RESOURCES.map((resource): Stowage => ({
@@ -53,27 +61,13 @@ const stowages: readonly Stowage[] = RESOURCES.map((resource): Stowage => ({
 }))
 
 /**
- * Why a dump button is dead, to say under it, or null. An empty hold goes unsaid: the gauge above already reads 0.
- * @param stowage The resource and the job of dumping it.
+ * Starts pulling the arm's target free, while there is one.
  */
-function dumpNote(stowage: Stowage): string | null {
-  return props.mission.cargo.units[stowage.resource] > 0 ? props.mission.blocker(stowage.action) : null
+function startExtract(): void {
+  if (extract.value !== null) {
+    props.mission.hold(extract.value)
+  }
 }
-
-/** Why the burn button is dead, to say under it, or null. An empty hold goes unsaid: the methane gauge already reads 0 */
-const burnNote = computed(() => props.mission.cargo.units.methane > 0 ? props.mission.blocker(BURN) : null)
-
-/** Why the arm can't work at all right now, before any deposit is picked */
-const armBlocker = computed(() => {
-  const mission = props.mission
-  if (!mission.isPowered('miningArm')) {
-    return mission.breakers.isOn('miningArm') ? 'No power: the battery is flat' : 'Robotic arm breaker tripped'
-  }
-  if (targets.value.length === 0) {
-    return 'Nothing within reach of the arm'
-  }
-  return null
-})
 </script>
 
 <template>
@@ -87,22 +81,22 @@ const armBlocker = computed(() => {
       :dark="!mission.isPowered('miningArm')"
     >
       <MiningCamera :mission="mission" />
-      <div class="mining-status">
-        <IndicatorLamp :state="mission.isPowered('miningArm') && mission.steady ? 'on' : 'off'" color="green" label="Steady" />
-        <p v-if="armBlocker !== null" class="room-note">{{ armBlocker }}</p>
-      </div>
-      <ul v-if="targets.length > 0" class="mining-targets">
-        <li v-for="target in targets" :key="target.deposit.id" class="mining-target">
+      <div class="mining-controls">
+        <div class="mining-extract">
           <HoldButton
-            :label="`Extract ${RESOURCE_NAMES[target.deposit.resource].toLowerCase()}`"
-            :disabled="mission.blocker(target.action) !== null"
-            :lit="mission.isHolding(target.action)"
-            @hold-start="mission.hold(target.action)"
+            label="Extract"
+            :disabled="extract === null || mission.blocker(extract) !== null"
+            :lit="extract !== null && mission.isHolding(extract)"
+            @hold-start="startExtract"
             @hold-end="mission.release()"
           />
-          <p v-if="mission.blocker(target.action) !== null" class="room-note">{{ mission.blocker(target.action) }}</p>
-        </li>
-      </ul>
+        </div>
+        <div class="mining-status">
+          <IndicatorLamp :state="armLive && mission.steady ? 'on' : 'off'" color="green" label="Steady" />
+          <IndicatorLamp :state="armLive && extract !== null ? 'on' : 'off'" color="green" label="In reach" />
+          <IndicatorLamp :state="armLive && holdFull ? 'on' : 'off'" color="amber" label="Hold full" />
+        </div>
+      </div>
     </SystemPanel>
     <SystemPanel
       :mission="mission"
@@ -128,7 +122,7 @@ const armBlocker = computed(() => {
             @hold-start="mission.hold(BURN)"
             @hold-end="mission.release()"
           />
-          <p v-if="burnNote !== null" class="room-note">{{ burnNote }}</p>
+          <IndicatorLamp :state="tanksFull ? 'on' : 'off'" color="amber" label="Tanks full" />
         </div>
       </div>
     </SystemPanel>
@@ -164,7 +158,6 @@ const armBlocker = computed(() => {
               @hold-start="mission.hold(stowage.action)"
               @hold-end="mission.release()"
             />
-            <p v-if="dumpNote(stowage) !== null" class="room-note">{{ dumpNote(stowage) }}</p>
           </li>
         </ul>
       </div>
@@ -194,23 +187,21 @@ const armBlocker = computed(() => {
   grid-area: cargo;
 }
 
-.mining-status {
+/* The Extract button beside the arm's Steady, In reach and Hold full lamps */
+.mining-controls {
   display: flex;
   align-items: center;
-  gap: 1rem;
-  --lamp-size: 1.25rem;
+  gap: 1.5rem;
 }
 
-.mining-targets {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 1rem;
-}
-
-.mining-target {
-  display: grid;
-  gap: 0.25rem;
+.mining-extract {
   width: 7.5rem;
+}
+
+.mining-status {
+  display: grid;
+  gap: 0.5rem;
+  --lamp-size: 1.25rem;
 }
 
 /* The fuel gauge beside the burn button */
@@ -222,10 +213,12 @@ const armBlocker = computed(() => {
   gap: 2rem;
 }
 
-/* The burn button, with why it is dead under it */
+/* The burn button, with its Tanks full lamp under it */
 .mining-burn {
   display: grid;
-  gap: 0.25rem;
+  justify-items: center;
+  gap: 0.5rem;
+  --lamp-size: 1.25rem;
 }
 
 /* The load over a gauge for each resource, each over the button that dumps it */
@@ -260,10 +253,6 @@ const armBlocker = computed(() => {
 
 .mining-stowage-dial {
   width: 6.5rem;
-}
-
-.mining-stowage .room-note {
-  text-align: center;
 }
 
 /* Narrow screens: camera, fuel, then the hold, its gauges as many to a row as fit */

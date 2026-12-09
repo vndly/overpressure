@@ -156,8 +156,8 @@ describe('MaintenanceRoom', () => {
     await wrapper.vm.$nextTick()
 
     expect(holdButton(wrapper, 'Make oxygen').props('disabled')).toBe(true)
-    expect(wrapper.get('section[aria-label="Oxygen generator"]').text()).toContain('No power')
-    expect(wrapper.get('section[aria-label="Hydraulic pump"]').text()).not.toContain('No power')
+    expect(wrapper.get('section[aria-label="Oxygen generator"]').classes()).toContain('is-dark')
+    expect(wrapper.get('section[aria-label="Hydraulic pump"]').classes()).not.toContain('is-dark')
   })
 
   it.each([

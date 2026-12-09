@@ -358,11 +358,3 @@ a {
     padding: 0.75rem;
   }
 }
-
-/* A short amber line under a control, saying why it isn't working */
-.room-note {
-  color: var(--color-lamp);
-  font-family: var(--font-label);
-  font-size: 0.875rem;
-  line-height: 1.3;
-}

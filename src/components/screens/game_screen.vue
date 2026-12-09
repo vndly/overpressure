@@ -523,11 +523,7 @@ onBeforeUnmount(() => {
 
 <template>
   <div class="game-screen">
-    <RoomStrip
-      :mission="mission"
-      :inert="covered"
-      @toggle-dev="toggleDev"
-    />
+    <RoomStrip :mission="mission" :inert="covered" />
     <main class="game-room" :class="{'is-shaking': shaking}" :style="{'--shake-strength': shakeStrength, '--breathlessness': mission.breathlessness}" :inert="covered">
       <!-- The wall of the room the crew is in or walking to, so the next room's wall is painted during the walk -->
       <Bulkhead class="game-room-bulkhead" :room="mission.crew.destination" />
@@ -579,7 +575,7 @@ onBeforeUnmount(() => {
       @leave="leave"
     />
     <component :is="DevPanel" v-if="DevPanel !== null && devOpen" :mission="mission" @close="devOpen = false" />
-    <component :is="PerformanceView" v-if="PerformanceView !== null" ref="performanceView" />
+    <component :is="PerformanceView" v-if="PerformanceView !== null" ref="performanceView" @toggle-dev="toggleDev" />
   </div>
 </template>
 

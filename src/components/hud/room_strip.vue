@@ -16,14 +16,9 @@ const props = defineProps<{
   mission: Mission // the mission aboard
 }>()
 
-const emit = defineEmits<{
-  'toggle-dev': [] // the developer wants the dev drawer open or shut; dev server only
-}>()
-
 /** A drawing of the crew figure: standing, or one of the two steps of its stride */
 type FigurePose = 'stand' | 'stride' | 'pass'
 
-const devTools = import.meta.env.DEV // whether the strip offers the dev drawer: only on the dev server
 const stillFigure = prefersReducedMotion() // with less motion asked for, the figure glides without striding
 
 /** The figure's limbs in each pose, facing the stern (right), in a 12 × 18 box */
@@ -145,27 +140,6 @@ const handLabel = computed(() => toolInHand.value === null ? 'Nothing in hand' :
           <WearPieces :pieces="handWear.fixed" />
         </svg>
       </span>
-      <!-- A bug: the developer's tools -->
-      <button
-        v-if="devTools"
-        v-worn="'dev'"
-        type="button"
-        class="room-strip-button is-icon"
-        aria-label="Dev tools"
-        title="Dev tools"
-        aria-keyshortcuts="`"
-        @click="emit('toggle-dev')"
-      >
-        <svg class="room-strip-icon" viewBox="0 0 24 24" aria-hidden="true">
-          <path
-            class="room-strip-icon-line"
-            d="M 10 6 L 8 3.5 M 14 6 L 16 3.5 M 7.5 11 L 4 9.5 M 16.5 11 L 20 9.5 M 7 14.5 L 3.5 14.5 M 17 14.5 L 20.5 14.5 M 7.5 18 L 4.5 20.5 M 16.5 18 L 19.5 20.5"
-          />
-          <circle class="room-strip-icon-fill" cx="12" cy="7.5" r="2.75" />
-          <ellipse class="room-strip-icon-fill" cx="12" cy="14.5" rx="5" ry="6" />
-          <path class="room-strip-icon-seam" d="M 12 10 L 12 19.5" />
-        </svg>
-      </button>
     </div>
   </header>
 </template>
@@ -287,41 +261,7 @@ const handLabel = computed(() => toolInHand.value === null ? 'Nothing in hand' :
   gap: 0.5rem;
 }
 
-.room-strip-button {
-  padding: 0.375rem 0.75rem;
-  border: 0.125rem solid var(--color-brass);
-  border-radius: 0.375rem;
-  background: var(--color-bakelite);
-  color: var(--color-engraving);
-  font-family: var(--font-label);
-  cursor: pointer;
-}
-
-/* An icon button is square, its drawing sized by the button's text */
-.room-strip-button.is-icon {
-  display: grid;
-  place-items: center;
-  padding: 0.375rem;
-}
-
-.room-strip-icon {
-  display: block;
-  width: 1.5em;
-  height: 1.5em;
-}
-
-.room-strip-icon-fill {
-  fill: var(--color-engraving);
-}
-
-.room-strip-icon-line {
-  fill: none;
-  stroke: var(--color-engraving);
-  stroke-width: 2;
-  stroke-linecap: round;
-}
-
-/* The tool slot: a black bezel round a dark recess, as tall as the buttons beside it */
+/* The tool slot: a black bezel round a dark recess */
 .room-strip-hand {
   display: block;
   flex: none;
@@ -351,19 +291,11 @@ const handLabel = computed(() => toolInHand.value === null ? 'Nothing in hand' :
   fill: var(--color-brass-dark);
 }
 
-/* The line down the bug's back, cut through to the bakelite */
-.room-strip-icon-seam {
-  fill: none;
-  stroke: var(--color-bakelite);
-  stroke-width: 1.25;
-  stroke-linecap: round;
-}
-
 .room-strip-short {
   display: none;
 }
 
-/* Narrow screens: the buttons on their own row above the rooms */
+/* Narrow screens: the tool slot on its own row above the rooms */
 @media (max-width: 64rem) {
   .room-strip {
     flex-wrap: wrap;
@@ -418,12 +350,7 @@ const handLabel = computed(() => toolInHand.value === null ? 'Nothing in hand' :
     display: none;
   }
 
-  .room-strip-button.is-icon {
-    padding: 0.1875rem;
-    font-size: 0.875rem;
-  }
-
-  /* As tall as the smaller buttons */
+  /* A smaller slot */
   .room-strip-hand {
     width: 1.4375rem;
     height: 1.9375rem;

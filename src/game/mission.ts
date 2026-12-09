@@ -306,6 +306,26 @@ export class Mission {
     return this.deposits.filter((deposit) => !deposit.extracted && this.distanceTo(deposit) <= this.balance.armReach)
   }
 
+  /**
+   * The deposit the arm's one Extract button works on: the one being extracted while it stays in reach, though another
+   * comes nearer, else the nearest in reach, or null while none is
+   */
+  get armTarget(): Deposit | null {
+    const inReach = this.depositsInReach
+    const held = this.holding
+    const worked = held?.kind === 'extract' ? inReach.find((deposit) => deposit.id === held.depositId) : undefined
+    if (worked !== undefined) {
+      return worked
+    }
+    let nearest: Deposit | null = null
+    for (const deposit of inReach) {
+      if (nearest === null || this.distanceTo(deposit) < this.distanceTo(nearest)) {
+        nearest = deposit
+      }
+    }
+    return nearest
+  }
+
   /** Every problem waiting for the crew, the most urgent kinds first */
   get emergencies(): Emergency[] {
     const list: Emergency[] = []
@@ -929,7 +949,7 @@ export class Mission {
 
   /**
    * Pumps water out of the room the player stands in for one step, sounding at the start of each stroke. Lets go
-   * once the room is dry with no leak left to refill it, as its water plate then leaves the screen under the
+   * once the room is dry with no leak left to refill it, as the water plate's button then goes dead under the
    * player's finger, so water coming back later isn't pumped without a new press.
    * @param seconds The length of the step.
    */

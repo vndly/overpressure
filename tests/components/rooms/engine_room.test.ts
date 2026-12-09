@@ -121,24 +121,35 @@ describe('EngineRoom', () => {
     placePlayer(mission, 'engine')
     const wrapper = mountRoom(mission)
 
-    expect(wrapper.findComponent(HoldButton).exists()).toBe(false)
+    expect(wrapper.findAllComponents(HoldButton).every((button) => button.element.closest('.room-hazards') !== null)).toBe(true)
     expect(wrapper.find('button[aria-label="Burn methane"]').exists()).toBe(false)
     expect(dialReading(wrapper, 'Fuel')).toBe(mission.reactor.fuel)
   })
 
-  it('should show whether the reactor is running, shut down or stopped', async () => {
+  it('should show whether the reactor is running, shut down or stopped on two lamps whose plates never change', async () => {
     const mission = reactiveMission()
     const wrapper = mountRoom(mission)
-    expect(wrapper.find('[aria-label="Running, on"]').exists()).toBe(true)
+    const lamps = () => wrapper.findAll('.engine-lamp').map((lamp) => lamp.attributes('aria-label'))
+    expect(lamps()).toEqual([
+      'Running, on',
+      'Shut down, off',
+    ])
 
     mission.reactor.shutdownSeconds = 3
     await wrapper.vm.$nextTick()
-    expect(wrapper.find('[aria-label="Shut down, flashing"]').exists()).toBe(true)
+    expect(lamps()).toEqual([
+      'Running, off',
+      'Shut down, flashing',
+    ])
 
     mission.reactor.shutdownSeconds = 0
     mission.reactor.fuel = 0
     await wrapper.vm.$nextTick()
-    expect(wrapper.find('[aria-label="Stopped, off"]').exists()).toBe(true)
+    expect(lamps()).toEqual([
+      'Running, off',
+      'Shut down, off',
+    ])
+    expect(wrapper.get('section[aria-label="Reactor"]').text()).not.toContain('Stopped')
   })
 
   it.each([
@@ -290,7 +301,7 @@ describe('EngineRoom', () => {
     ]) {
       const section = wrapper.get(`section[aria-label="${other}"]`)
       expect(section.classes('is-dark')).toBe(other === panel)
-      expect(section.text().includes('No power')).toBe(other === panel)
+      expect(section.classes().includes('is-dark')).toBe(other === panel)
     }
   })
 
@@ -310,13 +321,13 @@ describe('EngineRoom', () => {
     ]) {
       const section = wrapper.get(`section[aria-label="${panel}"]`)
       expect(section.classes('is-dark')).toBe(true)
-      expect(section.text()).toContain('No power')
+      expect(section.classes()).toContain('is-dark')
     }
     powerValve(wrapper).vm.$emit('turn', Math.PI * 2)
     expect(mission.reactor.power).toBeCloseTo(mission.balance.startPower + mission.balance.powerPerValveTurn)
   })
 
-  it('should put the reactor lamp out while the reactor gauges have no power', async () => {
+  it('should put both reactor lamps out while the reactor gauges have no power', async () => {
     const mission = reactiveMission()
     const wrapper = mountRoom(mission)
     expect(wrapper.find('[aria-label="Running, on"]').exists()).toBe(true)
@@ -328,6 +339,9 @@ describe('EngineRoom', () => {
     mission.reactor.shutdownSeconds = 3
     await wrapper.vm.$nextTick()
 
-    expect(wrapper.get('.engine-lamp').attributes('aria-label')).toMatch(/, off$/)
+    expect(wrapper.findAll('.engine-lamp').map((lamp) => lamp.attributes('aria-label'))).toEqual([
+      'Running, off',
+      'Shut down, off',
+    ])
   })
 })

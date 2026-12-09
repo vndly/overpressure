@@ -1,4 +1,4 @@
-<!-- A console panel bolted to the bulkhead: steel in worn wrinkle paint with an engraved name plate, holding one station's controls -->
+<!-- A console panel bolted to the bulkhead: steel in worn wrinkle paint with an engraved name plate, holding one station's controls; dimmed, with no words, while its system has no power -->
 <script setup lang="ts">
 import {onBeforeUnmount, onMounted, ref} from 'vue'
 import {controlSpots, holdWear, paintTexture} from '@/components/rooms/panel_paint'
@@ -104,7 +104,6 @@ onBeforeUnmount(() => {
     <div class="station-panel-head">
       <h2 v-worn class="label-plate station-panel-title">{{ title }}</h2>
       <slot name="plate" />
-      <p v-if="dark" class="station-panel-dark">No power</p>
     </div>
     <div class="station-panel-stage">
       <div class="station-panel-body" :inert="$slots.cover !== undefined">
@@ -212,13 +211,5 @@ onBeforeUnmount(() => {
   .station-panel-body {
     gap: 0.5rem;
   }
-}
-
-/* At the right of the name plate's row, or on a row of its own under it where a narrow panel has no room beside it */
-.station-panel-dark {
-  margin-left: auto;
-  color: var(--color-alarm);
-  font-family: var(--font-label);
-  font-size: 0.875rem;
 }
 </style>

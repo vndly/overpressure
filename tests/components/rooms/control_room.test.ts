@@ -1,4 +1,4 @@
-import {describe, it, expect, vi, afterEach} from 'vitest'
+import {describe, it, expect, afterEach} from 'vitest'
 import {reactive} from 'vue'
 import {enableAutoUnmount, mount} from '@vue/test-utils'
 import AnalogDial from '@/components/controls/analog_dial.vue'
@@ -70,14 +70,6 @@ function alarmLamps(wrapper: ReturnType<typeof mountRoom>): string[] {
  */
 function soundingAlarms(wrapper: ReturnType<typeof mountRoom>): string[] {
   return alarmLamps(wrapper).filter((name) => !name.endsWith(', clear'))
-}
-
-/**
- * The emergency messages the status panel lists.
- * @param wrapper The mounted room.
- */
-function messages(wrapper: ReturnType<typeof mountRoom>): string[] {
-  return wrapper.findAll('.control-emergencies li').map((item) => item.text())
 }
 
 /**
@@ -205,12 +197,12 @@ describe('ControlRoom', () => {
 
     const sonar = wrapper.get('section[aria-label="Sonar"]')
     expect(pingButton(wrapper).attributes('disabled')).toBeDefined()
-    expect(sonar.text()).toContain('No power')
+    expect(sonar.classes()).toContain('is-dark')
     expect(sonar.find('[aria-label="Sonar breaker, tripped"]').exists()).toBe(true)
     expect(sonar.findComponent(WirePuzzle).exists()).toBe(true)
   })
 
-  it('should dim the chart table and say it has no power while its breaker is tripped, still showing the map', async () => {
+  it('should dim the chart table while its breaker is tripped, still showing the map', async () => {
     const mission = reactiveMission()
     const wrapper = mountRoom(mission)
     expect(wrapper.get('section[aria-label="Chart table"]').classes('is-dark')).toBe(false)
@@ -220,7 +212,6 @@ describe('ControlRoom', () => {
 
     const chart = wrapper.get('section[aria-label="Chart table"]')
     expect(chart.classes('is-dark')).toBe(true)
-    expect(chart.text()).toContain('No power')
     expect(chart.findComponent(ChartTable).exists()).toBe(true)
     expect(chart.findComponent(WirePuzzle).exists()).toBe(true)
   })
@@ -234,7 +225,7 @@ describe('ControlRoom', () => {
 
     const chart = wrapper.get('section[aria-label="Chart table"]')
     expect(chart.classes('is-dark')).toBe(true)
-    expect(chart.text()).toContain('No power')
+    expect(chart.classes()).toContain('is-dark')
   })
 
   it('should read the status gauges from the mission', () => {
@@ -288,10 +279,9 @@ describe('ControlRoom', () => {
       'Battery, clear',
       'Fuel, clear',
     ])
-    expect(messages(wrapper)).toEqual([])
   })
 
-  it('should flash red for something broken, show amber for a warning, and list what is wrong', async () => {
+  it('should flash red for something broken and show amber for a warning', async () => {
     const mission = reactiveMission()
     const wrapper = mountRoom(mission)
 
@@ -305,7 +295,6 @@ describe('ControlRoom', () => {
     ])
     expect(wrapper.get('.control-alarms [aria-label="Fire, alarm"]').classes()).toContain('is-blink')
     expect(wrapper.get('.control-alarms [aria-label="Oxygen, warning"]').classes()).toContain('is-on')
-    expect(messages(wrapper)).toEqual(['Oxygen low'])
   })
 
   it('should flash the breaker alarm for a breaker tripped in any room', async () => {
@@ -316,34 +305,29 @@ describe('ControlRoom', () => {
     await wrapper.vm.$nextTick()
 
     expect(soundingAlarms(wrapper)).toEqual(['Breaker, alarm'])
-    expect(messages(wrapper)).toEqual([])
   })
 
-  it('should leave fires, leaks, water and tripped breakers off the list, for the damage board shows them room by room', async () => {
-    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined)
+  it('should say nothing in words on the status panel, whatever is wrong: the alarm lamps beside it say it', async () => {
     const mission = reactiveMission()
     const wrapper = mountRoom(mission)
 
-    mission.fireWatch.ignite('engine')
-    mission.hull.openLeak('engine')
-    mission.hull.openLeak('engine')
-    mission.hull.water.control = mission.balance.floodWarning / 10
-    trip(mission, 'welder')
     mission.oxygen.level = mission.balance.oxygenWarning - 1
+    mission.reactor.shutdownSeconds = 10
+    mission.hydraulics.pressure = 0
     await wrapper.vm.$nextTick()
 
     expect(soundingAlarms(wrapper)).toEqual([
-      'Fire, alarm',
-      'Leak, alarm',
+      'Reactor, alarm',
       'Oxygen, warning',
-      'Breaker, alarm',
+      'Hydraulics, warning',
     ])
-    expect(messages(wrapper)).toEqual(['Oxygen low'])
-    expect(warn.mock.calls.flat().join(' ')).not.toContain('Duplicate keys')
-    warn.mockRestore()
+    const panel = wrapper.get('section[aria-label="Panel"]')
+    expect(panel.findAll('li')).toHaveLength(0)
+    expect(panel.text()).not.toContain('Oxygen low')
+    expect(panel.text()).not.toContain('Reactor shut down')
   })
 
-  it('should zero the gauges and empty the list while the status panel has no power, leaving the alarm lamps lit', async () => {
+  it('should zero the gauges while the status panel has no power, leaving the alarm lamps lit', async () => {
     const mission = reactiveMission()
     mission.fireWatch.ignite('engine')
     mission.oxygen.level = mission.balance.oxygenWarning - 1
@@ -352,15 +336,14 @@ describe('ControlRoom', () => {
     trip(mission, 'controlPanel')
     await wrapper.vm.$nextTick()
 
-    expect(messages(wrapper)).toEqual([])
     expect(dialReading(wrapper, 'Battery')).toBe(0)
-    expect(wrapper.get('section[aria-label="Panel"]').text()).toContain('No power')
+    expect(wrapper.get('section[aria-label="Panel"]').classes()).toContain('is-dark')
     expect(soundingAlarms(wrapper)).toEqual([
       'Fire, alarm',
       'Oxygen, warning',
       'Breaker, alarm',
     ])
-    expect(wrapper.get('section[aria-label="Alarms"]').text()).not.toContain('No power')
+    expect(wrapper.get('section[aria-label="Alarms"]').classes()).not.toContain('is-dark')
   })
 
   it('should turn every alarm lamp off, offering the wires on the alarm panel, while its breaker is tripped', async () => {
@@ -375,22 +358,35 @@ describe('ControlRoom', () => {
     const alarmPanel = wrapper.get('section[aria-label="Alarms"]')
     expect(alarmLamps(wrapper)).toHaveLength(11)
     expect(alarmLamps(wrapper).every((name) => name.endsWith(', off'))).toBe(true)
-    expect(alarmPanel.text()).toContain('No power')
+    expect(alarmPanel.classes()).toContain('is-dark')
     expect(alarmPanel.find('[aria-label="Alarms breaker, tripped"]').exists()).toBe(true)
     expect(alarmPanel.findComponent(WirePuzzle).exists()).toBe(true)
-    expect(messages(wrapper)).toEqual(['Oxygen low'])
     expect(dialReading(wrapper, 'Battery')).toBeGreaterThan(0)
   })
 
-  it('should not offer a ping the battery cannot pay for, and say why', async () => {
+  it('should not offer a ping the battery cannot pay for, and light the Low charge lamp', async () => {
     const mission = reactiveMission()
     const wrapper = mountRoom(mission)
+    expect(wrapper.get('[aria-label="Low charge, off"]').classes()).toContain('is-off')
 
     mission.grid.battery = mission.balance.sonarPingEnergy - 1
     await wrapper.vm.$nextTick()
 
     expect(pingButton(wrapper).attributes('disabled')).toBeDefined()
     expect(litPingLamps(wrapper)).toBe(0)
-    expect(wrapper.get('section[aria-label="Sonar"]').text()).toContain('Not enough charge to ping')
+    const sonar = wrapper.get('section[aria-label="Sonar"]')
+    expect(sonar.get('[aria-label="Low charge, on"]').classes()).toContain('is-on')
+    expect(sonar.text()).not.toContain('Not enough charge')
+  })
+
+  it('should keep the Low charge lamp dark while the sonar has no power, low as the battery is', async () => {
+    const mission = reactiveMission()
+    const wrapper = mountRoom(mission)
+
+    mission.grid.battery = mission.balance.sonarPingEnergy - 1
+    trip(mission, 'sonar')
+    await wrapper.vm.$nextTick()
+
+    expect(wrapper.find('[aria-label="Low charge, off"]').exists()).toBe(true)
   })
 })

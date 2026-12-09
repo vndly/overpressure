@@ -24,7 +24,7 @@ Each entry: the idea, the date, why it was cut, and what was chosen instead. Gro
 
 - **Date:** 2026-12-08
 - **Why cut:** passed over; a note that tells the player what to do is teaching.
-- **Instead:** a blocked control's note gives the reason only: "No welder in hand" (or extinguisher, or pump), "Too fast to mine".
+- **Instead:** a blocked control's note gives the reason only: "No welder in hand" (or extinguisher, or pump), "Too fast to mine". Since 2026-12-09 the reason is a lamp with a fixed name plate (a damage plate's tool lamp, the Steady lamp), never words.
 
 ## Screens and look
 
@@ -146,7 +146,7 @@ Each entry: the idea, the date, why it was cut, and what was chosen instead. Gro
 
 - **Date:** 2026-12-06
 - **Why cut:** the user had them taken off.
-- **Instead:** the panels show no always-on notes; the notes left appear only while something is wrong. The methane in the hold still shows, by weight, on the mining room's methane gauge, a taken tool still leaves its cabinet door open, and the room strip shows the tool in hand as a drawing.
+- **Instead:** the panels show no always-on notes; the notes left appear only while something is wrong. The methane in the hold still shows, by weight, on the mining room's methane gauge, a taken tool still leaves its cabinet door open, and the room strip shows the tool in hand as a drawing. Since 2026-12-09 no notes appear at all: whatever is wrong shows on a lamp with a fixed name plate.
 
 ### A blinking submarine on the chart
 
@@ -164,7 +164,7 @@ Each entry: the idea, the date, why it was cut, and what was chosen instead. Gro
 
 - **Date:** 2026-12-06
 - **Why cut:** passed over in the tool-in-hand review (https://claude.ai/artifact/8mfZ9eNoMacQUwMEu8G1Ff).
-- **Instead:** a slot at the right of the room strip, before its buttons (where the clock was; since 2026-12-09 only the dev server's bug button follows it), showing the tool's cabinet drawing, or an empty brass hook with hands empty.
+- **Instead:** a slot at the right end of the room strip (where the clock was; since 2026-12-09 nothing follows it, the dev server's bug button having moved to the bottom left corner), showing the tool's cabinet drawing, or an empty brass hook with hands empty.
 
 ### Other themes: a 1900s steam tunnelling machine, a 2140s probe submarine under a frozen moon's ice, a 1930s airship diving into a gas giant, a 1980s asteroid mining hauler
 
@@ -236,7 +236,7 @@ Each entry: the idea, the date, why it was cut, and what was chosen instead. Gro
 
 - **Date:** 2026-12-08
 - **Why cut:** passed over; the user wants one rule for every powered panel.
-- **Instead:** every powered panel dims and shows "No power" while its system has none, the Reactor, Steam, Fuel and Chart table panels included; their hand controls still work, their gauges read 0, the reactor lamp goes out, and the chart still shows its map.
+- **Instead:** every powered panel dims and shows "No power" while its system has none, the Reactor, Steam, Fuel and Chart table panels included; their hand controls still work, their gauges read 0, the reactor lamp goes out, and the chart still shows its map. Since 2026-12-09 a dark panel says nothing in words: its breaker lamp says why, and the reactor's two lamps both go out.
 
 ### Readouts left working in a blackout: the arm camera and its Steady lamp, or the breaker lamps alone
 
@@ -254,13 +254,13 @@ Each entry: the idea, the date, why it was cut, and what was chosen instead. Gro
 
 - **Date:** 2026-12-08
 - **Why cut:** the user found the gauge above each dump button already says so, reading 0.
-- **Instead:** a dump button with nothing to dump is simply disabled under its empty gauge; a note shows under it only for another reason, such as "Only from the mining room".
+- **Instead:** a dump button with nothing to dump is simply disabled under its empty gauge; a note shows under it only for another reason, such as "Only from the mining room". Since 2026-12-09 no note shows under it for any reason; the Tanks full lamp says why Burn methane is dead with full tanks.
 
 ### "No methane in the hold" under the burn button
 
 - **Date:** 2026-12-08
 - **Why cut:** the user found the cargo hold's methane gauge already says so, reading 0.
-- **Instead:** Burn methane with an empty hold is simply disabled; a note shows under it only for another reason, such as "The tanks are full".
+- **Instead:** Burn methane with an empty hold is simply disabled; a note shows under it only for another reason, such as "The tanks are full". Since 2026-12-09 no note shows under it for any reason; the Tanks full lamp says why Burn methane is dead with full tanks.
 
 ### The resource's name on each dump button's plate ("Dump lithium")
 

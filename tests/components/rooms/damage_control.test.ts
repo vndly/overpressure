@@ -153,7 +153,7 @@ describe('DamageControl', () => {
       'Tool rack',
     ])
     expect(wrapper.find('[aria-label="Flooding"]').exists()).toBe(false)
-    expect(wrapper.findComponent(HoldButton).exists()).toBe(false)
+    expect(wrapper.findAllComponents(HoldButton).every((button) => button.element.closest('.room-hazards') !== null)).toBe(true)
   })
 
   it('should keep the tool rack usable, with the welder\'s wires under it, while the welder breaker is tripped', async () => {
@@ -275,6 +275,6 @@ describe('DamageControl', () => {
       'Breaker, off',
     ])
     expect(boardWater(wrapper, 'Engine room')).toBe(0)
-    expect(wrapper.get('section[aria-label="Damage board"]').text()).toContain('No power')
+    expect(wrapper.get('section[aria-label="Damage board"]').classes()).toContain('is-dark')
   })
 })

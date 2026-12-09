@@ -27,6 +27,7 @@ export interface DepositMark {
   x: number // the foot of the deposit, in pixels from the left
   y: number // the foot of the deposit, in pixels from the top
   inReach: boolean // whether the arm reaches it
+  targeted: boolean // whether it is the arm's target, the one its Extract button works on
   extracting: boolean // whether the arm is working on it now
   share: number // how much of it has been pulled free, from 0 to 1
 }
@@ -106,6 +107,7 @@ export function isOpenWater(map: MissionMap, column: number, row: number): boole
  */
 export function depositMarks(view: CameraView, mission: Mission, margin = 40): DepositMark[] {
   const inReach = new Set(mission.depositsInReach.map((deposit) => deposit.id))
+  const targetId = mission.armTarget?.id
   const holding = mission.holding
   const marks: DepositMark[] = []
   for (const deposit of mission.deposits) {
@@ -127,6 +129,7 @@ export function depositMarks(view: CameraView, mission: Mission, margin = 40): D
       x: x,
       y: y,
       inReach: inReach.has(deposit.id),
+      targeted: deposit.id === targetId,
       extracting: extracting,
       share: worked ? Math.min(1, mission.extractSeconds / mission.extractTime(deposit.resource)) : 0,
     })
