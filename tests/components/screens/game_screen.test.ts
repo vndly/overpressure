@@ -213,42 +213,52 @@ describe('GameScreen', () => {
   })
 
   describe('loading', () => {
-    it('should show the loading screen first, lighting each room\'s lamp bow to stern as its wear is painted', async () => {
+    it('should show the loading screen first, counting the rooms ready one by one as their wear is painted', async () => {
       const wrapper = await openMission('', false, false)
       expect(loadingScreen(wrapper).exists()).toBe(true)
 
-      const lit: string[] = []
-      const litAtOnce = new Set<number>() // how many lamps were lit together, frame by frame
+      const counts: string[] = [] // the rooms ready the bar read out, each count once, in the order seen
       for (let i = 0; i < 500 && loadingScreen(wrapper).exists(); i++) {
-        const litNow = loadingScreen(wrapper).findAll('.indicator-lamp.is-on[role="img"]')
-        litAtOnce.add(litNow.length)
-        for (const lamp of litNow) {
-          const name = lamp.attributes('aria-label') ?? ''
-          if (!lit.includes(name)) {
-            lit.push(name)
-          }
+        const count = loadingScreen(wrapper).find('[role="progressbar"]').attributes('aria-valuenow') ?? ''
+        if (counts.at(-1) !== count) {
+          counts.push(count)
         }
         vi.advanceTimersByTime(16)
         await flushPromises()
       }
 
-      expect(lit).toEqual([
-        'Control room, on',
-        'Pilot station, on',
-        'Engine room, on',
-        'Maintenance, on',
-        'Mining room, on',
-        'Damage control, on',
+      expect(counts).toEqual([
+        '0',
+        '1',
+        '2',
+        '3',
+        '4',
+        '5',
+        '6',
       ])
-      expect([...litAtOnce].sort()).toEqual([
-        0,
-        1,
-        2,
-        3,
-        4,
-        5,
-        6,
-      ])
+    })
+
+    it('should hold the mission behind the loading screen until its bar is full', async () => {
+      const wrapper = await openMission('', false, false)
+      for (let i = 0; i < 500 && loadingScreen(wrapper).find('[role="progressbar"]').attributes('aria-valuenow') !== '6'; i++) {
+        vi.advanceTimersByTime(16)
+        await flushPromises()
+      }
+      expect(loadingScreen(wrapper).find('[role="progressbar"]').attributes('aria-valuenow')).toBe('6')
+
+      let framesAfterLastRoom = 0
+      let lastLevel = '' // the last block's glow on the loading screen's last frame
+      for (; framesAfterLastRoom < 500 && loadingScreen(wrapper).exists(); framesAfterLastRoom++) {
+        lastLevel = /--level:\s*([\d.]+)/.exec(loadingScreen(wrapper).findAll('.loading-screen-block').at(-1)?.attributes('style') ?? '')?.[1] ?? ''
+        expect(missionOf(wrapper).time).toBe(0)
+        vi.advanceTimersByTime(16)
+        await flushPromises()
+      }
+
+      expect(loadingScreen(wrapper).exists()).toBe(false)
+      expect(lastLevel).toBe('1')
+      // Painting alone ends within a few frames of the last room; the bar takes longer to run out
+      expect(framesAfterLastRoom).toBeGreaterThan(10)
     })
 
     it('should show the control room once loaded, the mission only then starting', async () => {

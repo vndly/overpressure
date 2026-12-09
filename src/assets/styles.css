@@ -47,6 +47,9 @@
   --color-scope: rgba(12, 20, 15, 1);
   --color-phosphor: rgba(178, 214, 96, 1);
   --color-phosphor-flash: rgba(220, 236, 255, 1);
+  --color-phosphor-unlit: rgba(178, 214, 96, 0.1); /* a block of the loading bar not yet lit */
+  --color-phosphor-glow: rgba(178, 214, 96, 0.6); /* the glow round the loading bar's lit blocks */
+  --color-screen-inset: rgba(0, 0, 0, 0.8); /* the shade inside a small screen's bezel */
 
   /* Insulation colours of a tripped breaker's wires */
   --color-wire-red: rgba(196, 48, 38, 1);

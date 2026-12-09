@@ -62,7 +62,7 @@ function newMission(): Mission {
 const mission = shallowRef(newMission())
 const missionNumber = ref(1) // counts restarts, so a new mission remounts the room and starts its views afresh
 const paused = ref(false)
-const loading = ref(true) // whether every room's wear is still being painted, before the mission starts
+const loading = ref(true) // whether the loading screen shows: every room's wear being painted, then its bar running out, before the mission starts
 const roomsReady = ref<RoomId[]>([]) // the rooms whose wear is painted, while loading
 const askingToLeave = ref(false) // whether the Leave the mission? dialog is open
 const muted = ref(false)
@@ -87,6 +87,8 @@ let lastAlarmAt = -Infinity // when the alarm last sounded
 let knownEmergencies = new Set<string>() // emergency messages already announced
 let answerLeaving: ((leave: boolean) => void) | null = null // lets the navigation waiting on the Leave the mission? dialog go on, or stops it
 let loadingRun = 0 // numbers each loading, so one overtaken by a new mission or the screen going stops
+let barFull = false // whether the loading screen's bar has run out to the end, this loading
+let onBarFull: (() => void) | null = null // lets the loading waiting for the bar go on once it is full
 
 const resumeButton = ref<HTMLButtonElement | null>(null)
 const stayButton = ref<HTMLButtonElement | null>(null)
@@ -301,13 +303,15 @@ function nextFrame(): Promise<void> {
 
 /**
  * Paints every room's wear before the mission starts, behind the loading screen: stands the crew in each room bow to
- * stern, lighting its lamp once its wear is painted, then in the control room, where the mission starts. The painting
- * takes more of each frame meanwhile, as nothing is played.
+ * stern, counting it ready once its wear is painted, then in the control room, where the mission starts once the
+ * loading screen's bar is full. The painting takes more of each frame meanwhile, as nothing is played.
  */
 async function load(): Promise<void> {
   const run = ++loadingRun
   loading.value = true
   roomsReady.value = []
+  barFull = false
+  onBarFull = null
   paintFaster(true)
   // Every room, then back to the control room, whose kept pictures show at once
   const rooms: RoomId[] = [
@@ -332,7 +336,25 @@ async function load(): Promise<void> {
     }
   }
   paintFaster(false)
+  // The mission waits for the bar to run out to the end, so the player sees it full
+  if (!barFull) {
+    await new Promise<void>((resolve) => {
+      onBarFull = resolve
+    })
+  }
+  if (run !== loadingRun) {
+    return
+  }
   loading.value = false
+}
+
+/**
+ * Notes that the loading screen's bar is full, so the loading waiting for it starts the mission.
+ */
+function fillBar(): void {
+  barFull = true
+  onBarFull?.()
+  onBarFull = null
 }
 
 /**
@@ -524,7 +546,7 @@ onBeforeUnmount(() => {
       :class="{'is-emergency': mission.grid.emergencyLit, 'is-blackout': mission.grid.blackout, 'is-dipping': dipping}"
       aria-hidden="true"
     />
-    <LoadingScreen v-if="loading" :ready="roomsReady" />
+    <LoadingScreen v-if="loading" :ready="roomsReady" @full="fillBar" />
     <div v-if="pausedDialogOpen" class="dialog" role="dialog" aria-modal="true" aria-labelledby="game-paused-title">
       <div v-worn="'paused'" class="dialog-card">
         <h2 id="game-paused-title" class="dialog-title">Paused</h2>

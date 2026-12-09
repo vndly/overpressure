@@ -334,6 +334,18 @@ Each entry: the idea, the date, why it was cut, and what was chosen instead. Gro
 - **Why cut:** the user asked to remove the room labels and the percentage, and for the bar to move without jumps.
 - **Instead:** the bar alone, gliding towards an estimate of the rooms painted so far; it never jumps or goes back.
 
+### A red mark on each cargo gauge that moves with the hold's free space
+
+- **Date:** 2026-12-09
+- **Why cut:** passed over; the user wants the same fixed mark on every resource gauge as on the Load gauge.
+- **Instead:** each resource gauge marks the hold's last 10% (54–60 t) red, like the Load gauge.
+
+### A dev readout of the frame rate alone, or shown only with the dev drawer open
+
+- **Date:** 2026-12-09
+- **Why cut:** passed over; the user wants the fuller readout, always on.
+- **Instead:** on the dev server a readout of the frame loop's numbers, as in portal-2d, stays pinned to a corner.
+
 ## Controls
 
 ### A helm that moves the boat only while held
@@ -401,6 +413,18 @@ Each entry: the idea, the date, why it was cut, and what was chosen instead. Gro
 - **Date:** 2026-12-06
 - **Why cut:** the user chose a pump worked by hand, like the extinguisher.
 - **Instead:** the pump uses no energy and has no breaker.
+
+### Dropping the P key once the Pause button goes
+
+- **Date:** 2026-12-09
+- **Why cut:** passed over; the user kept P with Escape.
+- **Instead:** P and Escape toggle pause, and the browser's back button opens the Paused dialog.
+
+### The Paused dialog's Leave mission leaving without asking
+
+- **Date:** 2026-12-09
+- **Why cut:** passed over; the user keeps the "Leave the mission?" question.
+- **Instead:** back opens the Paused dialog, and its Leave mission button still asks first.
 
 ## Rules
 
@@ -657,6 +681,12 @@ Each entry: the idea, the date, why it was cut, and what was chosen instead. Gro
 - **Date:** 2026-12-08
 - **Why cut:** the user had the bubbles taken off both buttons' sounds; the oxygen generator's take kept from the sound review had gas bubbling through water, and the pump's had its oil gurgling with air.
 - **Instead:** the oxygen generator hums with a faint hiss of gas; the hydraulic pump's vanes whine over its motor's hum and the swish of the oil.
+
+### Keeping the M key to mute once the sound button goes
+
+- **Date:** 2026-12-09
+- **Why cut:** passed over; the user removed muting altogether.
+- **Instead:** sound is always on; there is no mute.
 
 ## Map
 
