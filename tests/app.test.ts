@@ -49,7 +49,7 @@ describe('App', () => {
     const homeScreen = wrapper.findComponent(HomeScreen)
     expect(homeScreen.exists()).toBe(true)
     expect(homeScreen.get('main').element.childElementCount).toBe(4)
-    expect(homeScreen.get('h1').text()).toBe('Overpressure')
+    expect(homeScreen.get('h1').text()).toBe('Under Pressure')
     expect(homeScreen.get('p').text()).toBe('Kestrel trench')
     expect(homeScreen.get('a').text()).toBe('Start mission')
     expect(homeScreen.get('a').attributes('href')).toBe('/play')
@@ -126,7 +126,7 @@ describe('App', () => {
         expect(wrapper.findComponent(NameScreen).exists()).toBe(true)
         expect(wrapper.findComponent(HomeScreen).exists()).toBe(false)
         expect(wrapper.findComponent(GameScreen).exists()).toBe(false)
-        expect(wrapper.get('h1').text()).toBe('Overpressure')
+        expect(wrapper.get('h1').text()).toBe('Under Pressure')
         expect(button(wrapper, 'Continue').attributes('disabled')).toBeDefined()
         wrapper.unmount()
       }

@@ -1,6 +1,7 @@
 import {describe, it, expect, afterEach} from 'vitest'
 import {reactive} from 'vue'
 import {enableAutoUnmount, mount} from '@vue/test-utils'
+import AnalogDial from '@/components/controls/analog_dial.vue'
 import HoldButton from '@/components/controls/hold_button.vue'
 import WirePuzzle from '@/components/controls/wire_puzzle.vue'
 import MiningRoom from '@/components/rooms/mining_room.vue'
@@ -262,6 +263,19 @@ describe('MiningRoom', () => {
     expect(dialReading(wrapper, 'Platinum')).toBe(RESOURCE_BALANCE.platinum.mass)
     expect(dialReading(wrapper, 'Uranium')).toBe(RESOURCE_BALANCE.uranium.mass)
     expect(cargo.text()).not.toContain('$')
+  })
+
+  it('should mark the hold\'s last share red on the load gauge and on every resource\'s gauge alike', () => {
+    const mission = reactiveMission()
+    const wrapper = mountRoom(mission)
+
+    const dials = wrapper.get('section[aria-label="Cargo hold"]').findAllComponents(AnalogDial)
+
+    expect(dials).toHaveLength(RESOURCES.length + 1)
+    for (const dial of dials) {
+      expect(dial.props('dangerAbove')).toBe(mission.balance.cargoCapacity * (1 - mission.balance.cargoWarningShare))
+      expect(dial.findAll('.analog-dial-redline')).toHaveLength(1)
+    }
   })
 
   it('should engrave "Dump" under each gauge, each button still named for its resource', () => {

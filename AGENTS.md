@@ -1,6 +1,6 @@
 ## Project
 
-Overpressure (Vite + Vue 3, TypeScript, Composition API with `<script setup>`, vue-router, Vitest with Vue Test Utils and happy-dom, ESLint + @stylistic + type-aware typescript-eslint via @vue/eslint-config-typescript). It is a static site on Firebase Hosting; there is no backend. It is a one-player prototype of a submarine-crew game (the design is in `docs/specs.md`): a home screen starts a mission, played on a game screen with one view per room of the boat.
+Under Pressure (Vite + Vue 3, TypeScript, Composition API with `<script setup>`, vue-router, Vitest with Vue Test Utils and happy-dom, ESLint + @stylistic + type-aware typescript-eslint via @vue/eslint-config-typescript). It is a static site on Firebase Hosting; there is no backend. It is a one-player prototype of a submarine-crew game (the design is in `docs/specs.md`): a home screen starts a mission, played on a game screen with one view per room of the boat.
 
 ## Layout
 
@@ -18,15 +18,16 @@ src/
   game/                           the simulation, free of Vue: Mission ties the systems together and steps at a fixed rate
     balance.ts                    every balancing value, scaled from one player (forgiving) to a full crew (demanding)
     catalog.ts                    rooms, systems, tools and resources
+    frame_stats.ts                dev server only: measures the game screen's frame loop for the dev readout
     kestrel_trench_layout.ts      the hand-drawn map of the first mission
   components/
     screens/                      one component per route (home and game screens), and the name screen that stands in for them until the player gives a name
     settings/                     the name form (on the name screen and in settings) and the settings dialog the home screen opens
-    hud/                          the room strip across the top (with the tool in hand before its buttons), the loading screen that covers a new mission while every room's wear is painted (a phosphor bar that glides to the end, and the maths of its glide), and the end-of-mission report
+    hud/                          the room strip across the top (with the tool in hand at its right; P, Escape or the browser's back button pause, as there is no Pause button, and sound always plays), the loading screen that covers a new mission while every room's wear is painted (a phosphor bar that glides to the end, and the maths of its glide), and the end-of-mission report
     rooms/                        one view per room, plus the parts they share: the panel and its worn wrinkle paint (the wear worked out per panel from its size, controls and name, then painted into pictures laid under its rivets), the panel of a powered system (its breaker lamp and the wires that reset it), the fire, leak and water plates, and the riveted bulkhead behind every room in the same worn paint (each room's wall worn its own way, plate by plate, then painted in pieces into pictures laid over its plain plates); every other part's wear (worked out per material from the part as drawn, in `part_wear.ts`; painted and kept in `part_paint.ts`, which gives drawings their wear as images inside them, a moving part's in its own group, boxes such as plates, buttons and cards theirs through the `v-worn` directive, and screens theirs to draw over their picture) and the component that lays a drawing's wear pieces; the shelf that keeps the panels', walls' and parts' pictures while shown and a while after, and tells when no painting is left under way; damage control's glass tool cabinet and its welder, extinguisher and pump drawings
     controls/                     analog console controls: dial, valve wheel and crank wheel (sharing their turning code), lever, hold button, ping button, wire puzzle (and its seeded layout), lamp
     displays/                     canvas displays: chart table (and its contour maths), sonar scope, arm camera, the arm camera's view maths, rock outlines, tag placement and deposit drawings, and the helpers they share
-    dev/                          dev server only: the dev drawer (backtick or the strip's bug button) that sets off events and sets levels at once, and shows the boat's weight part by part; left out of the production build
+    dev/                          dev server only: the dev drawer (backtick or the strip's bug button) that sets off events and sets levels at once, and shows the boat's weight part by part, and the frame loop's readout pinned to the bottom left corner (frames per second, time between frames, mission step time and heap); left out of the production build
 docs/specs.md                     the game design and the decisions taken on it
 docs/future.md                    design ideas postponed for later
 docs/rejection.md                 design ideas the user cut or passed over, so they aren't proposed again

@@ -158,13 +158,13 @@ Each entry: the idea, the date, why it was cut, and what was chosen instead. Gro
 
 - **Date:** 2026-12-06
 - **Why cut:** the user wanted icons on them.
-- **Instead:** a speaker (crossed out while muted) and a pause sign; screen readers and the tooltip still name each button.
+- **Instead:** a speaker (crossed out while muted) and a pause sign; screen readers and the tooltip still name each button. Since 2026-12-09 both buttons are gone: Escape, P or the browser's back button pause, and sound always plays.
 
 ### Other ways to show the tool in hand: the strip's crew figure carrying it, its drawing held up from the screen's bottom corner, a tool badge on the mouse pointer
 
 - **Date:** 2026-12-06
 - **Why cut:** passed over in the tool-in-hand review (https://claude.ai/artifact/8mfZ9eNoMacQUwMEu8G1Ff).
-- **Instead:** a slot at the right of the room strip, before its buttons (where the clock was), showing the tool's cabinet drawing, or an empty brass hook with hands empty.
+- **Instead:** a slot at the right of the room strip, before its buttons (where the clock was; since 2026-12-09 only the dev server's bug button follows it), showing the tool's cabinet drawing, or an empty brass hook with hands empty.
 
 ### Other themes: a 1900s steam tunnelling machine, a 2140s probe submarine under a frozen moon's ice, a 1930s airship diving into a gas giant, a 1980s asteroid mining hauler
 
@@ -206,7 +206,7 @@ Each entry: the idea, the date, why it was cut, and what was chosen instead. Gro
 
 - **Date:** 2026-12-06
 - **Why cut:** the user wanted every way out of a mission under way to ask first.
-- **Instead:** the Paused dialog's button, the browser's back button and any other way out of the app open "Leave the mission?" (Leave, then Stay); closing or reloading the tab gets the browser's own question, in the built game only. A finished mission leaves at once.
+- **Instead:** the Paused dialog's button, the browser's back button and any other way out of the app open "Leave the mission?" (Leave, then Stay; since 2026-12-09 a solo player's back button pauses first, and asks once paused); closing or reloading the tab gets the browser's own question, in the built game only. A finished mission leaves at once.
 
 ### The label "Leave the mission" on the Paused dialog, and outlined leave buttons
 
@@ -345,6 +345,12 @@ Each entry: the idea, the date, why it was cut, and what was chosen instead. Gro
 - **Date:** 2026-12-09
 - **Why cut:** passed over; the user wants the fuller readout, always on.
 - **Instead:** on the dev server a readout of the frame loop's numbers, as in portal-2d, stays pinned to a corner.
+
+### A message screen for panel notes: in each room for the reasons a tool job won't start, with lamps for the rest; or for every note, with no new lamps
+
+- **Date:** 2026-12-09
+- **Why cut:** passed over in the panel messages review (https://claude.ai/artifact/7V8ZAi9e2eCePMNVpmp6S6); the user found words that show up and go away on a panel unrealistic, and chose lamps alone.
+- **Instead:** every note on a panel becomes a lamp with a fixed name plate, the tool in hand included (option C, "Lamps only").
 
 ## Controls
 
@@ -498,7 +504,7 @@ Each entry: the idea, the date, why it was cut, and what was chosen instead. Gro
 
 - **Date:** 2026-12-06
 - **Why cut:** the user wants pausing for a solo player only: a crew can't stop the boat for one of them.
-- **Instead:** a crew of 2 or more gets no Pause button, P and Escape do nothing, and hiding the tab doesn't pause; the browser's back button asks before leaving the mission, which runs on while it asks.
+- **Instead:** a crew of 2 or more can't pause (since 2026-12-09 no one has a Pause button): P and Escape do nothing, and hiding the tab doesn't pause; the browser's back button asks before leaving the mission, which runs on while it asks.
 
 ### Other ways to run ballast
 

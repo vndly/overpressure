@@ -153,6 +153,7 @@ const armBlocker = computed(() => {
               :max="mission.balance.cargoCapacity"
               :label="stowage.name"
               unit="t"
+              :danger-above="mission.balance.cargoCapacity * (1 - mission.balance.cargoWarningShare)"
               :divisions="6"
             />
             <HoldButton

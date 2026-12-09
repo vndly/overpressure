@@ -443,14 +443,39 @@ describe('GameScreen', () => {
     expect(mission.holding).toBeNull()
   })
 
-  it('should pause from the strip and resume from the dialog', async () => {
+  it('should pause when a solo player goes back, staying on the mission, and resume from the dialog', async () => {
+    await router.push('/')
     const wrapper = await openMission()
+    const mission = missionOf(wrapper)
+    mission.hold({
+      kind: 'oxygen',
+    })
 
-    await button(wrapper, 'Pause').trigger('click')
+    await goInHistory(-1)
+
     expect(pausedDialog(wrapper).exists()).toBe(true)
+    expect(leaveDialog(wrapper).exists()).toBe(false)
+    expect(router.currentRoute.value.name).toBe('play')
+    expect(window.location.pathname).toBe('/play')
+    expect(mission.holding).toBeNull()
+    const time = mission.time
+    await wait(1000)
+    expect(mission.time).toBe(time)
 
     await button(wrapper, 'Resume').trigger('click')
     expect(pausedDialog(wrapper).exists()).toBe(false)
+    await wait(1000)
+    expect(mission.time).toBeGreaterThan(time)
+  })
+
+  it('should ask, not pause, when going back while loading', async () => {
+    const wrapper = await openMission('', false, false)
+
+    await startLeaving()
+
+    expect(loadingScreen(wrapper).exists()).toBe(true)
+    expect(pausedDialog(wrapper).exists()).toBe(false)
+    expect(leaveDialog(wrapper).exists()).toBe(true)
   })
 
   it('should pause when the tab goes into the background in the built game', async () => {
@@ -474,11 +499,10 @@ describe('GameScreen', () => {
     expect(missionOf(wrapper).time).toBeGreaterThan(time)
   })
 
-  it('should not pause a bigger crew\'s mission, from the strip, by key or when the tab goes into the background', async () => {
+  it('should not pause a bigger crew\'s mission, by key or when the tab goes into the background', async () => {
     vi.stubEnv('DEV', false)
     const wrapper = await openMission('?crew=2')
     const mission = missionOf(wrapper)
-    expect(wrapper.find('button[aria-label="Pause"]').exists()).toBe(false)
 
     await press('p')
     await press('Escape')
@@ -488,17 +512,6 @@ describe('GameScreen', () => {
 
     expect(pausedDialog(wrapper).exists()).toBe(false)
     expect(mission.time).toBeGreaterThan(time)
-  })
-
-  it('should turn the sound off and on with M', async () => {
-    const wrapper = await openMission()
-    expect(button(wrapper, 'Mute').exists()).toBe(true)
-
-    await press('m')
-    expect(button(wrapper, 'Sound on').exists()).toBe(true)
-
-    await press('M')
-    expect(button(wrapper, 'Mute').exists()).toBe(true)
   })
 
   describe('depth shudder', () => {
@@ -867,12 +880,15 @@ describe('GameScreen', () => {
     expect(touch).toHaveBeenCalled()
   })
 
-  it('should turn the sound off and on from the strip', async () => {
+  it('should show the frame loop\'s readout on the dev server, its numbers filled in once a second has gone by', async () => {
     const wrapper = await openMission()
+    await flushPromises()
 
-    await button(wrapper, 'Mute').trigger('click')
+    await wait(1100)
 
-    expect(button(wrapper, 'Sound on').exists()).toBe(true)
+    const readout = wrapper.get('pre.performance-view')
+    expect(readout.text()).toMatch(/FPS {3}\d+/)
+    expect(readout.text()).toMatch(/Step {2}\d+\.\d{2} ms/)
   })
 
   it('should open the dev drawer with ` or the strip on the dev server, and close it again', async () => {
@@ -981,19 +997,17 @@ describe('GameScreen', () => {
     expect(mission.time).toBe(time)
   })
 
-  it('should ask before going back from a mission under way, holding a solo mission and every key but Escape while it asks', async () => {
+  it('should ask on going back again while paused, holding a solo mission and every key but Escape while it asks', async () => {
     const wrapper = await openMission()
     const mission = missionOf(wrapper)
-    mission.hold({
-      kind: 'oxygen',
-    })
 
+    await startLeaving()
+    expect(leaveDialog(wrapper).exists()).toBe(false)
     await startLeaving()
 
     expect(router.currentRoute.value.name).toBe('play')
     expect(leaveDialog(wrapper).exists()).toBe(true)
     expect(pausedDialog(wrapper).exists()).toBe(false)
-    expect(mission.holding).toBeNull()
     expect(wrapper.get('header.room-strip').attributes('inert')).toBeDefined()
     expect(wrapper.get('main.game-room').attributes('inert')).toBeDefined()
     const time = mission.time
@@ -1008,15 +1022,15 @@ describe('GameScreen', () => {
 
     expect(router.currentRoute.value.name).toBe('play')
     expect(leaveDialog(wrapper).exists()).toBe(false)
-    expect(pausedDialog(wrapper).exists()).toBe(false)
-    expect(wrapper.get('main.game-room').attributes('inert')).toBeUndefined()
+    expect(pausedDialog(wrapper).exists()).toBe(true)
     await wait(1000)
-    expect(mission.time).toBeGreaterThan(time)
+    expect(mission.time).toBe(time)
   })
 
   it('should leave once the player answers Leave to going back', async () => {
     const wrapper = await openMission()
 
+    await startLeaving()
     await startLeaving()
     await button(wrapper, 'Leave').trigger('click')
     await flushPromises()
@@ -1029,11 +1043,14 @@ describe('GameScreen', () => {
     await router.push('/')
     const wrapper = await openMission()
     await goInHistory(-1)
+    expect(pausedDialog(wrapper).exists()).toBe(true)
+    await goInHistory(-1)
     expect(leaveDialog(wrapper).exists()).toBe(true)
 
     await goInHistory(1)
 
     expect(leaveDialog(wrapper).exists()).toBe(false)
+    expect(pausedDialog(wrapper).exists()).toBe(true)
     expect(window.location.pathname).toBe('/play')
     await goInHistory(-1)
     expect(leaveDialog(wrapper).exists()).toBe(true)
@@ -1042,11 +1059,15 @@ describe('GameScreen', () => {
     expect(router.currentRoute.value.name).toBe('home')
   })
 
-  it('should keep a bigger crew\'s mission running while it asks', async () => {
+  it('should keep a bigger crew\'s mission running while it asks, letting go of the held job', async () => {
     const wrapper = await openMission('?crew=2')
     const mission = missionOf(wrapper)
+    mission.hold({
+      kind: 'oxygen',
+    })
 
     await startLeaving()
+    expect(mission.holding).toBeNull()
     const time = mission.time
     await wait(1000)
 

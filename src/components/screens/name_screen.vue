@@ -6,7 +6,7 @@ import {savePlayerName} from '@/settings/player_name'
 
 <template>
   <main class="name-screen">
-    <h1 class="screen-title">Overpressure</h1>
+    <h1 class="screen-title">Under Pressure</h1>
     <NameForm class="name-screen-form" label="What's your name?" submit-label="Continue" @save="savePlayerName" />
   </main>
 </template>

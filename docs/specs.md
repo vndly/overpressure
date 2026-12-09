@@ -1,4 +1,4 @@
-# Overpressure
+# Under Pressure
 
 - A crew takes a submarine from its start to the dock, mining the seabed on the way, and sells the cargo there. This spec calls the submarine the boat, as the game does.
 - Its rooms are 1960s analog consoles: painted steel panels, cream dials, brass wheels, bakelite knobs and phosphor screens.
@@ -93,7 +93,7 @@ Each panel of a powered system has its breaker lamp beside its name. A tripped b
 
 - Robotic arm: it works only while the boat is steady, which its Steady lamp shows (sinking or rising counts as moving). The arm camera shows the stretch of seabed around the boat, rock missing from the chart included; it names every deposit in view and marks those within the arm's reach. Holding a deposit's button extracts it.
 - Fuel: a second fuel gauge, on a breaker of its own reset there, and the button that feeds methane from the hold into the reactor.
-- Cargo hold: the load dial, red over the last tenth of its scale, and a gauge of each resource's weight in tonnes on the same scale. Under each gauge, holding its button dumps that resource into the sea, a unit every second or two (longer the bigger the crew), making the boat lighter.
+- Cargo hold: the load dial and a gauge of each resource's weight in tonnes on the same scale, each red over the last tenth of its scale. Under each gauge, holding its button dumps that resource into the sea, a unit every second or two (longer the bigger the crew), making the boat lighter.
 
 ## Damage control
 
@@ -106,9 +106,9 @@ Each panel of a powered system has its breaker lamp beside its name. A tripped b
 - Before anything else the game asks the player's name (at most 20 characters) and won't go on without one. The browser keeps it, and the home screen's settings change it. Nothing uses the name yet.
 - Home screen: the title, the mission's name, Start mission and Settings.
 - Starting a mission, Play again included, first shows a loading screen, "Getting the boat ready", with a small phosphor screen holding a bar of 20 green blocks that fills as the rooms' wear is painted, bow to stern. The bar names no room and shows no number; it glides towards an estimate of the work done, never jumping or going back, and assistive technology reads how many of the six rooms are ready. The mission waits behind it and starts in the control room once all six are painted and the bar has shown full for a moment, so every room shows fully worn the moment the player walks in.
-- Game screen: one room at a time under the room strip, filling the screen on desktop. The strip shows the rooms bow to stern with a crew figure walking along it, the tool in hand at its right, before its buttons (the tool's cabinet drawing in a small dark window, or an empty brass hook), then Mute (or M) and, for a solo player, Pause. Clicking a room, or pressing its number from 1 to 6, walks there; on the way the room reads "Walking to…".
-- Only a solo player can pause (the Pause button, P or Escape, and sending the tab into the background in the built game): a crew can't stop the boat for one of them.
-- Leaving a mission under way from inside the game (the Paused dialog's Leave mission button, or the browser's back button) asks first ("Leave the mission?"): a solo mission waits while it asks, a crew's runs on. Leaving the site any other way (typing an address, closing or reloading the tab) gets only the browser's own question, and only in the built game. A finished mission leaves at once.
+- Game screen: one room at a time under the room strip, filling the screen on desktop. The strip shows the rooms bow to stern with a crew figure walking along it, the tool in hand at its right (the tool's cabinet drawing in a small dark window, or an empty brass hook). Sound always plays; there is no mute. Clicking a room, or pressing its number from 1 to 6, walks there; on the way the room reads "Walking to…".
+- Only a solo player can pause (P or Escape, the browser's back button, and sending the tab into the background in the built game): a crew can't stop the boat for one of them. Going back pauses without leaving the mission, so the Paused dialog opens; going back again while paused asks to leave, as below.
+- Leaving a mission under way from inside the game (the Paused dialog's Leave mission button, or the browser's back button: for a solo player, once paused) asks first ("Leave the mission?"): a solo mission waits while it asks, a crew's runs on. Leaving the site any other way (typing an address, closing or reloading the tab) gets only the browser's own question, and only in the built game. A finished mission leaves at once.
 - The mission ends with a report: the money and what each resource sold for (or that the hold was empty), or how the boat was lost; the mission time; Play again and Back to the start screen.
 - There is no teaching: controls carry only their names and readouts. Where a control that can't be used has a note beside it, the note says why, never what to do ("No welder in hand", "Too fast to mine").
 - Every sound is synthesised. The klaxon sounds for every new emergency or warning but depth, which the hull's creaking warns of instead. It sounds at most once every 1.5 s, and not again for a new leak or fire in a room that already has one. A hit shakes the screen, and so does each hull creak below the depth limit, harder the deeper; a creak never cuts short a harder shake.

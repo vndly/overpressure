@@ -25,15 +25,11 @@ function reactiveMission(crewSize = 1): Mission {
 /**
  * Mounts the strip.
  * @param mission The mission aboard.
- * @param muted Whether sound is off.
- * @param pausable Whether the mission can be paused.
  */
-function mountStrip(mission: Mission, muted = false, pausable = true) {
+function mountStrip(mission: Mission) {
   return mount(RoomStrip, {
     props: {
       mission: mission,
-      muted: muted,
-      pausable: pausable,
     },
   })
 }
@@ -164,51 +160,14 @@ describe('RoomStrip', () => {
     expect(wrapper.text()).not.toContain('1:15')
   })
 
-  it('should ask to mute, and say Sound on while muted', async () => {
+  it('should offer no mute or pause button: Escape pauses and sound always plays', () => {
     const wrapper = mountStrip(reactiveMission())
 
-    await toolButton(wrapper, 'Mute').trigger('click')
-    expect(wrapper.emitted('toggle-mute')).toHaveLength(1)
+    const names = wrapper.findAll('button.room-strip-button').map((candidate) => candidate.attributes('aria-label'))
 
-    await wrapper.setProps({
-      muted: true,
-    })
-    await toolButton(wrapper, 'Sound on').trigger('click')
-    expect(wrapper.emitted('toggle-mute')).toHaveLength(2)
-  })
-
-  it('should show the speaker crossed out while muted, with no words on the button', async () => {
-    const wrapper = mountStrip(reactiveMission())
-    const playing = toolButton(wrapper, 'Mute')
-    expect(playing.text()).toBe('')
-    expect(playing.attributes('title')).toBe('Mute')
-    const wavesPath = playing.findAll('path').map((path) => path.attributes('d')).join(' ')
-
-    await wrapper.setProps({
-      muted: true,
-    })
-    const silent = toolButton(wrapper, 'Sound on')
-    expect(silent.text()).toBe('')
-    expect(silent.attributes('title')).toBe('Sound on')
-    expect(silent.findAll('path').map((path) => path.attributes('d')).join(' ')).not.toBe(wavesPath)
-  })
-
-  it('should ask to pause, from a button drawn with the pause sign and no words', async () => {
-    const wrapper = mountStrip(reactiveMission())
-    const pause = toolButton(wrapper, 'Pause')
-    expect(pause.text()).toBe('')
-    expect(pause.findAll('svg rect')).toHaveLength(2)
-
-    await pause.trigger('click')
-
-    expect(wrapper.emitted('pause')).toHaveLength(1)
-  })
-
-  it('should offer no pause button when the mission can\'t be paused', () => {
-    const wrapper = mountStrip(reactiveMission(2), false, false)
-
-    expect(wrapper.find('button[aria-label="Pause"]').exists()).toBe(false)
-    expect(wrapper.find('button[aria-label="Mute"]').exists()).toBe(true)
+    expect(names).not.toContain('Mute')
+    expect(names).not.toContain('Sound on')
+    expect(names).not.toContain('Pause')
   })
 
   it('should ask for the dev drawer on the dev server, from a button drawn with a bug and no words', async () => {

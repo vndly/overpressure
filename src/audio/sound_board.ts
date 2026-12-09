@@ -258,7 +258,6 @@ function wobble(context: BaseAudioContext, param: AudioParam, rate: number, dept
  * every other sound muffled. Nothing plays until `unlock` runs from a user gesture, as browsers require.
  */
 export class SoundBoard {
-  private silenced = false // true silences everything
   private context: AudioContext | null = null // created on the first user gesture
   private master: GainNode | null = null // every sound goes through it
   private muffle: BiquadFilterNode | null = null // takes the high notes off every sound but the heartbeat as the air runs short
@@ -276,22 +275,6 @@ export class SoundBoard {
   private ventVolume = 0 // the loudness the hiss rose to at ventAt, from which it dies away
   private ventAt = 0 // context time the hiss reached ventVolume
   private readonly lastTouches: Partial<Record<ControlFeel, number>> = {} // context time each feel last played
-
-  /** Whether everything is silenced */
-  get muted(): boolean {
-    return this.silenced
-  }
-
-  /**
-   * Silences everything, cutting short the loops that are playing, or lets sound play again.
-   * @param muted True to silence.
-   */
-  set muted(muted: boolean) {
-    this.silenced = muted
-    if (muted) {
-      this.stopLoops(0.05)
-    }
-  }
 
   /**
    * Creates the audio context, or resumes it if the browser started it suspended; call from every click, tap or key press.
@@ -495,7 +478,7 @@ export class SoundBoard {
 
   /**
    * Lets the hull's frames groan now and then while the boat is near or below its depth limit. Returns true when they
-   * groaned, heard or muted, so the screen can shudder with it.
+   * groaned, so the screen can shudder with it.
    * @param state How deep the boat is against its limit.
    */
   creak(state: 'safe' | 'near' | 'below'): boolean {
@@ -528,7 +511,7 @@ export class SoundBoard {
 
   /**
    * Lets the heart thump, louder and faster the more breathless the crew is, unmuffled. Returns true when it beat,
-   * heard or muted, so the screen can pulse with it. Call every frame while the mission runs.
+   * so the screen can pulse with it. Call every frame while the mission runs.
    * @param strength How breathless the crew is, from 0 (no heartbeat) to 1.
    */
   heartbeat(strength: number): boolean {
@@ -545,12 +528,9 @@ export class SoundBoard {
 
   /**
    * Where sounds go: the muffling filter, the steel room while a sound is played through it, or the master for the
-   * heartbeat; null while muted or before the context exists.
+   * heartbeat; null before the context exists.
    */
   private output(): AudioNode | null {
-    if (this.silenced) {
-      return null
-    }
     if (this.beating) {
       return this.master
     }
@@ -591,19 +571,7 @@ export class SoundBoard {
   }
 
   /**
-   * Stops every loop that is playing.
-   * @param seconds How long their fade out takes.
-   */
-  private stopLoops(seconds: number): void {
-    this.workLoop?.stop(seconds)
-    this.workLoop = null
-    this.workSound = null
-    this.ventLoop?.stop(seconds)
-    this.ventLoop = null
-  }
-
-  /**
-   * Builds a loop on a volume control of its own and starts it; null while muted or before the context exists.
+   * Builds a loop on a volume control of its own and starts it; null before the context exists.
    * @param build Wires the loop's sources into its volume control.
    * @param volume The loudness to fade in to, 0 to 1.
    * @param fadeIn About how long the fade in takes, in seconds.

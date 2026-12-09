@@ -1,9 +1,10 @@
 <!-- The mission: the room strip on top, the room the player stands in below, and the pause, leave and end overlays -->
 <script setup lang="ts">
-import {computed, defineAsyncComponent, markRaw, nextTick, onBeforeUnmount, onMounted, provide, reactive, ref, shallowRef, watch, type Component} from 'vue'
+import {computed, defineAsyncComponent, markRaw, nextTick, onBeforeUnmount, onMounted, provide, reactive, ref, shallowRef, useTemplateRef, watch, type Component} from 'vue'
 import {onBeforeRouteLeave, onBeforeRouteUpdate, useRoute, useRouter} from 'vue-router'
 import {SoundBoard} from '@/audio/sound_board'
 import {SOUND_BOARD} from '@/audio/sound_board_key'
+import type {PerformanceViewHandle} from '@/components/dev/performance_view.vue'
 import LoadingScreen from '@/components/hud/loading_screen.vue'
 import MissionReport from '@/components/hud/mission_report.vue'
 import RoomStrip from '@/components/hud/room_strip.vue'
@@ -19,6 +20,7 @@ import {whenPaintingDone} from '@/components/rooms/picture_shelf'
 import PilotStation from '@/components/rooms/pilot_station.vue'
 import {ROOM_IN_SENTENCE, ROOMS_BOW_TO_STERN, type RoomId} from '@/game/catalog'
 import {crewSizeFromQuery} from '@/game/crew_query'
+import {FrameStats} from '@/game/frame_stats'
 import {KESTREL_TRENCH} from '@/game/kestrel_trench_layout'
 import {Mission} from '@/game/mission'
 
@@ -46,6 +48,11 @@ const PULSE_MS = 350 // how long the room's blur and dark edges swell on a heart
 /** The dev drawer, loaded only on the dev server so the production build leaves it out */
 const DevPanel = import.meta.env.DEV ? defineAsyncComponent(() => import('@/components/dev/dev_panel.vue')) : null
 
+/** The frame loop's readout, loaded only on the dev server so the production build leaves it out */
+const PerformanceView = import.meta.env.DEV ? defineAsyncComponent(() => import('@/components/dev/performance_view.vue')) : null
+const frameStats = import.meta.env.DEV ? new FrameStats() : null // measures the frame loop for the readout; only on the dev server
+const performanceView = useTemplateRef<PerformanceViewHandle>('performanceView')
+
 /**
  * A new mission with a fresh seed, made reactive so the rooms follow it.
  */
@@ -65,7 +72,6 @@ const paused = ref(false)
 const loading = ref(true) // whether the loading screen shows: every room's wear being painted, then its bar running out, before the mission starts
 const roomsReady = ref<RoomId[]>([]) // the rooms whose wear is painted, while loading
 const askingToLeave = ref(false) // whether the Leave the mission? dialog is open
-const muted = ref(false)
 const devOpen = ref(false) // whether the dev drawer is open; only the dev server has one
 const shaking = ref(false)
 const shakeStrength = ref(1) // how hard the room shakes, where a hit's shake is 1
@@ -142,13 +148,16 @@ const roomScreen = computed(() => {
  * @param now The frame's timestamp in milliseconds.
  */
 function tick(now: number): void {
+  frameStats?.recordFrame(now)
   const elapsed = Math.min(0.25, (now - lastFrameAt) / 1000)
   lastFrameAt = now
   const current = mission.value
   if (!halted.value && current.outcome === null) {
     unsimulated += elapsed
     while (unsimulated >= Mission.STEP_SECONDS) {
+      const stepStart = frameStats === null ? 0 : performance.now()
       current.step(Mission.STEP_SECONDS)
+      frameStats?.recordStep(performance.now() - stepStart)
       unsimulated -= Mission.STEP_SECONDS
     }
   }
@@ -274,14 +283,6 @@ function togglePause(): void {
 }
 
 /**
- * Turns sound off or on.
- */
-function toggleMute(): void {
-  muted.value = !muted.value
-  sound.muted = muted.value
-}
-
-/**
  * Opens or shuts the dev drawer; does nothing outside the dev server.
  */
 function toggleDev(): void {
@@ -398,10 +399,15 @@ function stay(): void {
 }
 
 // Leaving a mission still under way, by any route (the Paused dialog's button, the browser's back button, a link),
-// waits for the player to confirm it; a finished mission leaves at once
+// waits for the player to confirm it; a finished mission leaves at once. A solo player's mission that runs pauses
+// instead, staying on the mission: going back opens the Paused dialog, and asks only once it is open
 onBeforeRouteLeave(() => {
   if (mission.value.outcome !== null) {
     return true
+  }
+  if (pausable && !paused.value && !loading.value && !askingToLeave.value) {
+    togglePause()
+    return false
   }
   // A newer navigation takes the place of one still waiting. Letting the old one go on has the router drop it as
   // superseded; stopping it would also wind the tab's history back, away from the screen shown
@@ -420,7 +426,7 @@ onBeforeRouteUpdate(() => {
 })
 
 /**
- * Keyboard shortcuts: 1–6 walk to a room, P or Escape pauses (a solo player only), M mutes, and on the dev
+ * Keyboard shortcuts: 1–6 walk to a room, P or Escape pauses (a solo player only), and on the dev
  * server ` (backtick) opens or shuts the dev drawer. While loading, and while the player is asked whether to leave,
  * rooms and pausing wait; while asked, Escape stays.
  * @param event The key press.
@@ -437,8 +443,6 @@ function onKeydown(event: KeyboardEvent): void {
     stay()
   } else if ((event.key === 'p' || event.key === 'P' || event.key === 'Escape') && !loading.value && !askingToLeave.value) {
     togglePause()
-  } else if (event.key === 'm' || event.key === 'M') {
-    toggleMute()
   } else if (event.key === '`') {
     toggleDev()
   }
@@ -483,6 +487,11 @@ function onBeforeUnload(event: BeforeUnloadEvent): void {
 }
 
 onMounted(() => {
+  if (frameStats !== null) {
+    frameStats.onSample = (sample) => {
+      performanceView.value?.show(sample)
+    }
+  }
   lastFrameAt = performance.now()
   frame = requestAnimationFrame(tick)
   void load()
@@ -516,11 +525,7 @@ onBeforeUnmount(() => {
   <div class="game-screen">
     <RoomStrip
       :mission="mission"
-      :muted="muted"
-      :pausable="pausable"
       :inert="covered"
-      @pause="togglePause"
-      @toggle-mute="toggleMute"
       @toggle-dev="toggleDev"
     />
     <main class="game-room" :class="{'is-shaking': shaking}" :style="{'--shake-strength': shakeStrength, '--breathlessness': mission.breathlessness}" :inert="covered">
@@ -574,6 +579,7 @@ onBeforeUnmount(() => {
       @leave="leave"
     />
     <component :is="DevPanel" v-if="DevPanel !== null && devOpen" :mission="mission" @close="devOpen = false" />
+    <component :is="PerformanceView" v-if="PerformanceView !== null" ref="performanceView" />
   </div>
 </template>
 

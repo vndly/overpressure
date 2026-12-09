@@ -125,6 +125,12 @@ Each entry: the rule, then one line on what broke and one on what now guards it,
 - **Guard:** `shake` in `src/components/screens/game_screen.vue` sets the strength when asked and keeps the waiting frame, which its guard counts as a shake going; `tests/components/screens/game_screen.test.ts`, "should keep a hit's full shake when the hull creaks below the limit in the same frame".
 - **Seen:** 2026-12-08
 
+#### Size a fixed-width text column for the widest value it can show, not the one on screen
+
+- **Bug:** the dev readout's columns were 14 characters wide, so a frame time of 100 ms or more ("Frame 100.0 ms") would have run straight into the "Step" label beside it. Caught in the browser before it shipped.
+- **Guard:** the columns are 16 characters wide (`src/components/dev/performance_view.vue`), room for the longest label and value with a space after.
+- **Seen:** 2026-12-09
+
 ### Layout
 
 #### Gate any narrow-screen adjustment on the same breakpoint as the layout (64rem), so desktop never changes

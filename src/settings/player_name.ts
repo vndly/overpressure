@@ -6,7 +6,7 @@ import {readonly, ref} from 'vue'
 
 export const PLAYER_NAME_MAX_LENGTH = 20 // the most characters a name may have
 
-const STORAGE_KEY = 'overpressure.playerName' // where the browser keeps the name
+const STORAGE_KEY = 'overpressure.playerName' // where the browser keeps the name; still under the game's first name, so names saved before the rename carry over
 
 const name = ref<string | null>(null) // the player's name; null until one is given
 

@@ -37,7 +37,7 @@ async function closeSettings(): Promise<void> {
 <template>
   <div class="home-screen">
     <main class="home-main" :inert="settingsOpen">
-      <h1 class="screen-title">Overpressure</h1>
+      <h1 class="screen-title">Under Pressure</h1>
       <p v-worn="'home-mission'" class="label-plate home-mission">
         {{ KESTREL_TRENCH.name }}<template v-if="crewSize > 1">, balanced for a crew of {{ crewSize }}</template>
       </p>

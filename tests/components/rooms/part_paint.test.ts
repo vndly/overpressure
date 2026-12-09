@@ -383,8 +383,6 @@ describe('part_paint', () => {
             crewSize: 1,
             seed: 1,
           })) as Mission,
-          muted: false,
-          pausable: true,
         },
       })
 

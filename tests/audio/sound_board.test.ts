@@ -379,23 +379,6 @@ describe('SoundBoard', () => {
 
       expect(audioLog.started.length).toBeGreaterThan(0)
     })
-
-    it('should play nothing while muted, and play again once unmuted', () => {
-      vi.stubGlobal('AudioContext', FakeAudioContext)
-      const sound = new SoundBoard()
-      sound.unlock()
-
-      sound.muted = true
-      playEverything(sound)
-      expect(audioLog.started).toEqual([])
-
-      sound.muted = false
-      sound.alarm()
-      expect(audioLog.started).toEqual([
-        'oscillator',
-        'oscillator',
-      ])
-    })
   })
 
   describe('work', () => {
@@ -480,23 +463,6 @@ describe('SoundBoard', () => {
       sound.work('pump')
 
       expect(audioLog.started).toEqual([])
-    })
-
-    it('should cut the sound short when muted, start none while muted, and start again once unmuted', () => {
-      vi.stubGlobal('AudioContext', FakeAudioContext)
-      const sound = new SoundBoard()
-      sound.unlock()
-      sound.work('oxygen')
-      const oxygen = audioLog.started.length
-
-      sound.muted = true
-      expect(audioLog.stopped).toBe(oxygen)
-      sound.work('oxygen')
-      expect(audioLog.started).toHaveLength(oxygen)
-
-      sound.muted = false
-      sound.work('oxygen')
-      expect(audioLog.started).toHaveLength(oxygen * 2)
     })
   })
 
@@ -624,11 +590,10 @@ describe('SoundBoard', () => {
       ])
     })
 
-    it('should say whenever the hull groans, muted or not, so the screen can shudder with it', () => {
+    it('should say whenever the hull groans, so the screen can shudder with it', () => {
       vi.stubGlobal('AudioContext', FakeAudioContext)
       const sound = new SoundBoard()
       sound.unlock()
-      sound.muted = true
 
       expect(sound.creak('safe')).toBe(false)
       expect(sound.creak('below')).toBe(true)
@@ -770,17 +735,6 @@ describe('SoundBoard', () => {
       expect(beatsPerMinute(0.01)).toBeLessThanOrEqual(66)
       expect(beatsPerMinute(1)).toBeGreaterThanOrEqual(114)
       expect(beatsPerMinute(1)).toBeLessThanOrEqual(126)
-    })
-
-    it('should report a beat while muted, without playing it', () => {
-      vi.stubGlobal('AudioContext', FakeAudioContext)
-      const sound = new SoundBoard()
-      sound.unlock()
-      sound.muted = true
-
-      expect(sound.heartbeat(1)).toBe(true)
-      expect(sound.heartbeat(1)).toBe(false)
-      expect(audioLog.started).toEqual([])
     })
 
     it('should neither beat nor muffle, harmlessly, before it is unlocked', () => {
