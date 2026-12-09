@@ -121,7 +121,7 @@ describe('EngineRoom', () => {
     placePlayer(mission, 'engine')
     const wrapper = mountRoom(mission)
 
-    expect(wrapper.findAllComponents(HoldButton).every((button) => button.element.closest('.room-hazards') !== null)).toBe(true)
+    expect(wrapper.findComponent(HoldButton).exists()).toBe(false)
     expect(wrapper.find('button[aria-label="Burn methane"]').exists()).toBe(false)
     expect(dialReading(wrapper, 'Fuel')).toBe(mission.reactor.fuel)
   })

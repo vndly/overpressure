@@ -153,7 +153,7 @@ describe('DamageControl', () => {
       'Tool rack',
     ])
     expect(wrapper.find('[aria-label="Flooding"]').exists()).toBe(false)
-    expect(wrapper.findAllComponents(HoldButton).every((button) => button.element.closest('.room-hazards') !== null)).toBe(true)
+    expect(wrapper.findComponent(HoldButton).exists()).toBe(false)
   })
 
   it('should keep the tool rack usable, with the welder\'s wires under it, while the welder breaker is tripped', async () => {

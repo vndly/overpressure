@@ -24,7 +24,7 @@ Each entry: the idea, the date, why it was cut, and what was chosen instead. Gro
 
 - **Date:** 2026-12-08
 - **Why cut:** passed over; a note that tells the player what to do is teaching.
-- **Instead:** a blocked control's note gives the reason only: "No welder in hand" (or extinguisher, or pump), "Too fast to mine". Since 2026-12-09 the reason is a lamp with a fixed name plate (a damage plate's tool lamp, the Steady lamp), never words.
+- **Instead:** a blocked control's note gives the reason only: "No welder in hand" (or extinguisher, or pump), "Too fast to mine". Since 2026-12-09 the reason is a lamp with a fixed name plate (the Steady lamp), never words; a dead Spray, Weld or Pump button says nothing, the room strip showing the tool in hand.
 
 ## Screens and look
 
@@ -350,7 +350,7 @@ Each entry: the idea, the date, why it was cut, and what was chosen instead. Gro
 
 - **Date:** 2026-12-09
 - **Why cut:** passed over in the panel messages review (https://claude.ai/artifact/7V8ZAi9e2eCePMNVpmp6S6); the user found words that show up and go away on a panel unrealistic, and chose lamps alone.
-- **Instead:** every note on a panel becomes a lamp with a fixed name plate, the tool in hand included (option C, "Lamps only").
+- **Instead:** every note on a panel becomes a lamp with a fixed name plate (option C, "Lamps only"). The tool lamps it put on the damage plates went the same day (see the damage plates entry below).
 
 ### A fixed damage station on every room's wall, or one that shows up whole while the room has any damage; and tool lamps on the damage plates
 

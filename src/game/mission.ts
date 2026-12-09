@@ -949,7 +949,7 @@ export class Mission {
 
   /**
    * Pumps water out of the room the player stands in for one step, sounding at the start of each stroke. Lets go
-   * once the room is dry with no leak left to refill it, as the water plate's button then goes dead under the
+   * once the room is dry with no leak left to refill it, as its water plate then leaves the screen under the
    * player's finger, so water coming back later isn't pumped without a new press.
    * @param seconds The length of the step.
    */
