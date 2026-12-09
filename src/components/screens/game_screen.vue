@@ -38,6 +38,7 @@ const ALARM_GAP_MS = 1500 // the alarm sounds at most this often
 const SHAKE_MS = 450 // how long the room shakes after a hit or a creak below the depth limit
 const FAINTEST_SHUDDER = 0.2 // how hard a creak just below the depth limit shakes the room, where a hit's shake is 1
 const DIP_MS = 300 // how long the lights dip when the draw rises near the breaker limit
+const PULSE_MS = 350 // how long the room's blur and dark edges swell on a heartbeat
 
 /** The dev drawer, loaded only on the dev server so the production build leaves it out */
 const DevPanel = import.meta.env.DEV ? defineAsyncComponent(() => import('@/components/dev/dev_panel.vue')) : null
@@ -64,6 +65,7 @@ const devOpen = ref(false) // whether the dev drawer is open; only the dev serve
 const shaking = ref(false)
 const shakeStrength = ref(1) // how hard the room shakes, where a hit's shake is 1
 const dipping = ref(false) // whether the room's lights are dipping
+const pulsing = ref(false) // whether the room's blur and dark edges are swelling with a heartbeat
 const sound = new SoundBoard()
 provide(SOUND_BOARD, sound) // the controls play their own feel under the hand on it
 let frame = 0 // the pending animation frame
@@ -73,6 +75,8 @@ let shakeTimer = 0 // ends the current shake
 let shakeFrame = 0 // the frame that starts the shake asked for, 0 when none is waiting
 let dipTimer = 0 // ends the current dip of the lights
 let dipFrame = 0 // the frame that starts the dip asked for, 0 when none is waiting
+let pulseTimer = 0 // ends the current pulse of the room's blur and dark edges
+let pulseFrame = 0 // the frame that starts the pulse asked for, 0 when none is waiting
 let wasNearOverload = false // whether the draw was near the breaker limit on the last frame the mission ran, so the lights dip only as it rises
 let lastAlarmAt = -Infinity // when the alarm last sounded
 let knownEmergencies = new Set<string>() // emergency messages already announced
@@ -145,7 +149,13 @@ function tick(now: number): void {
   }
   const running = !halted.value && current.outcome === null
   sound.work(running ? current.working?.kind ?? null : null, current.hydraulics.pressure / 100)
+  // Short of air every sound is muffled, paused or not; the heart beats only while the mission runs
+  const breathlessness = current.breathlessness
+  sound.breathe(breathlessness)
   if (running) {
+    if (sound.heartbeat(breathlessness)) {
+      pulse()
+    }
     // Below the depth limit the hull's every creak shudders the room
     if (sound.creak(current.depthState) && current.depthState === 'below') {
       shake(shudderStrength(current))
@@ -223,6 +233,22 @@ function dip(): void {
     dipTimer = window.setTimeout(() => {
       dipping.value = false
     }, DIP_MS)
+  })
+}
+
+/**
+ * Swells the room's blur and dark edges for a moment with a heartbeat, starting the swell again if one is still going.
+ */
+function pulse(): void {
+  pulsing.value = false
+  window.clearTimeout(pulseTimer)
+  cancelAnimationFrame(pulseFrame)
+  pulseFrame = requestAnimationFrame(() => {
+    pulseFrame = 0
+    pulsing.value = true
+    pulseTimer = window.setTimeout(() => {
+      pulsing.value = false
+    }, PULSE_MS)
   })
 }
 
@@ -392,6 +418,8 @@ onBeforeUnmount(() => {
   window.clearTimeout(shakeTimer)
   window.clearTimeout(dipTimer)
   cancelAnimationFrame(dipFrame)
+  window.clearTimeout(pulseTimer)
+  cancelAnimationFrame(pulseFrame)
   window.removeEventListener('keydown', onKeydown)
   window.removeEventListener('pointerdown', onPointerGesture)
   window.removeEventListener('pointerup', onPointerGesture)
@@ -413,7 +441,7 @@ onBeforeUnmount(() => {
       @toggle-mute="toggleMute"
       @toggle-dev="toggleDev"
     />
-    <main class="game-room" :class="{'is-shaking': shaking}" :style="{'--shake-strength': shakeStrength}" :inert="covered">
+    <main class="game-room" :class="{'is-shaking': shaking}" :style="{'--shake-strength': shakeStrength, '--breathlessness': mission.breathlessness}" :inert="covered">
       <!-- The wall of the room the crew is in or walking to, so the next room's wall is painted during the walk -->
       <Bulkhead class="game-room-bulkhead" :room="mission.crew.destination" />
       <div class="game-room-view">
@@ -422,6 +450,12 @@ onBeforeUnmount(() => {
           <p v-worn class="label-plate game-corridor-plate">Walking to {{ ROOM_IN_SENTENCE[mission.crew.destination] }}</p>
         </div>
       </div>
+      <!-- Short of air the room blurs and darkens at its edges, under the room's light by page order -->
+      <div
+        class="game-room-breath"
+        :class="{'is-breathless': mission.breathlessness > 0, 'is-pulsing': pulsing}"
+        aria-hidden="true"
+      />
       <!-- The room's light, laid over the room view by page order: amber on a low battery, dark in a blackout -->
       <div
         class="game-room-light"
@@ -494,6 +528,51 @@ onBeforeUnmount(() => {
   position: relative;
   height: 100%;
   overflow: auto;
+}
+
+/* Lets the heartbeat's swell be animated as a number the blur and the dark edges both follow */
+@property --breath-pulse {
+  syntax: '<number>';
+  inherits: false;
+  initial-value: 0;
+}
+
+/* Short of air, the room blurs and darkens at its edges: stays put while the room scrolls, lets every click through,
+   and swells by --breath-pulse on each heartbeat */
+.game-room-breath {
+  --breath-level: calc(var(--breathlessness, 0) * (1 + var(--breath-pulse)));
+
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+/* The blur, only while short of air, capped so panel text still reads at its worst */
+.game-room-breath.is-breathless {
+  backdrop-filter: blur(calc(var(--breath-level) * 0.08rem));
+}
+
+/* The dark closing in from the edges, deeper the less air is left */
+.game-room-breath::before {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(ellipse at center, transparent 45%, var(--color-breathless-shade) 100%);
+  opacity: min(1, var(--breath-level));
+  content: '';
+}
+
+.game-room-breath.is-pulsing {
+  animation: game-breath-pulse 0.35s ease-out;
+}
+
+@keyframes game-breath-pulse {
+  from {
+    --breath-pulse: 0.4;
+  }
+
+  to {
+    --breath-pulse: 0;
+  }
 }
 
 /* The room's light over its view: stays put while the room scrolls, and lets every click through to the controls under it */

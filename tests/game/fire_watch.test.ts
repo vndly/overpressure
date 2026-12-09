@@ -30,6 +30,35 @@ describe('FireWatch', () => {
       expect(watch.totalSize).toBe(1)
     })
 
+    it('should grow a fire more slowly by the growth share it is given', () => {
+      const watch = new FireWatch(balance)
+      watch.ignite('engine')
+
+      watch.step(10, new Random(1), 0.4)
+
+      expect(watch.totalSize).toBeCloseTo(balance.fireStartIntensity + balance.fireGrowthPerSecond * 10 * 0.4)
+    })
+
+    it('should spread a fully grown fire as often whatever its growth share', () => {
+      /**
+       * The step on which a full crew's fully grown fire first spreads.
+       * @param growthShare The share of its normal growth.
+       */
+      const firstSpread = (growthShare: number): number => {
+        const watch = new FireWatch(resolveBalance(MAX_CREW))
+        const random = new Random(5)
+        watch.ignite('damage').size = 1
+        for (let i = 0; i < 2000; i++) {
+          if (watch.step(1, random, growthShare).length > 0) {
+            return i
+          }
+        }
+        throw new Error('The fire never spread')
+      }
+
+      expect(firstSpread(0.4)).toBe(firstSpread(1))
+    })
+
     it('should never spread for a solo crew', () => {
       const watch = new FireWatch(balance)
       watch.ignite('engine').size = 1

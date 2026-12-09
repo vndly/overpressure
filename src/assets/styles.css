@@ -65,6 +65,7 @@
   /* Room lighting, laid over the room view */
   --color-emergency-light: rgba(214, 122, 30, 0.2); /* the emergency lamps' amber while the battery is low */
   --color-blackout: rgba(4, 6, 8, 0.4); /* the dark of a blackout, and of the lights' dip near overload */
+  --color-breathless-shade: rgba(2, 3, 4, 0.55); /* the dark closing in at the room's edges as the air runs out */
 
   /* The tool cabinet in damage control: its red paint and glass, and what the welder, the extinguisher and the pump are
      made of; rubber is the dials' ink */

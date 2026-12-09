@@ -41,8 +41,9 @@ When the oxygen gauge falls below its red mark (30%), the crew starts to suffer 
 13. **Every crew member feels the effects**, because the whole crew shares one oxygen supply. Reason: the oxygen level is one value for the boat.
 14. **The welder and the generator still draw power per real second**, so a slower weld uses more battery. Reason: the user saw this default and kept it.
 15. **The heartbeat tells the screen when it beats, even while muted, and the screen pulses then.** This copies how the hull's creak already shakes the room (`creak()` in `src/audio/sound_board.ts` and `tick()` in `src/components/screens/game_screen.vue`). The blur and muffling follow the oxygen level at all times. Only the heartbeat and its pulse stop when the mission is paused or over. Reason: the existing creak pattern in the code.
-16. **The blur, the dark edges and the pulse live on their own layer, never on `main.game-room` or the lighting layer.** The layer is a real element laid after the lighting layer inside `main.game-room`, positioned over the room view, with no z-index and `pointer-events: none`. It blurs what lies under it with `backdrop-filter`, draws the dark edges as its background, and runs the pulse as its only animation. Reason: `main.game-room` already runs the shake animation and the lighting layer the dip, and a second animation set on the same element would replace the first; the lessons forbid a z-index for layering inside a room.
+16. **The blur, the dark edges and the pulse live on their own layer, never on `main.game-room` or the lighting layer.** The layer is a real element laid between the room view and the lighting layer inside `main.game-room` (see Decision 18), positioned over the room view, with no z-index and `pointer-events: none`. It blurs what lies under it with `backdrop-filter`, draws the dark edges as its background, and runs the pulse as its only animation. Reason: `main.game-room` already runs the shake animation and the lighting layer the dip, and a second animation set on the same element would replace the first; the lessons forbid a z-index for layering inside a room.
 17. **The low-oxygen edges and the emergency light together are capped so text stays readable.** Reason: `plan-emergency-lighting.md` (built first) leaves this cap to whichever plan is built second.
+18. **The low-oxygen layer goes before the lighting layer, not after it** (decided 2026-12-09). Reason: the light is a flat wash, so either order looks the same. The lighting test "should leave the room strip and the dialogs out of the light" asserts both that the light comes right after the room view and that nothing follows it, so either order changes one of its assertions; its "right after the room view" check becomes "right after the low-oxygen layer", as strict, and "nothing after the light" stays. The user chose this order over laying the layer after the light.
 
 ## Facts checked in the code
 
@@ -63,6 +64,12 @@ Checked 2026-12-08.
 - `tests/game/mission.test.ts` has the repair scenarios: a mine in the bow room for every crew size, and a solo player handling a mine's fire as well. Both start at full oxygen. Unverified: whether oxygen falls below 30% during the solo scenario, where a fire burns too. If it does, the slowdown now applies there.
 - No `plan-*.md` or `stage-*.md` files existed in the project root.
 
+Corrections, checked 2026-12-09:
+
+- `plan-emergency-lighting.md` now exists in the project root, every box ticked. Its light layer is in place: `<div class="game-room-light">` after `.game-room-view` inside `main.game-room`, classed `is-emergency`, `is-blackout` and `is-dipping`, with the dip animated on its `::after`. `styles.css` has the "Room lighting" group with `--color-emergency-light` and `--color-blackout`. `main.game-room` still carries only `is-shaking` and `--shake-strength`.
+- The working tree is clean: there are no uncommitted edits in `src/components/rooms/mining_room.vue` or its test any more.
+- `batteryWarning` is 15, so Phase 5's battery at 14 shows the amber wash.
+
 ## What the user sees
 
 1. Oxygen is above 30%: nothing changes.
@@ -77,23 +84,23 @@ Checked 2026-12-08.
 
 The three new balance values exist, and tests prove the game stays winnable at 0% oxygen at every crew size.
 
-- [ ] **Read the rules.** Read `docs/lessons.md` (Simulation, Audio, Interface and Tests sections) and `docs/rejection.md` before writing code.
-- [ ] **Write the failing guarantee tests.** In `tests/game/balance.test.ts`, under `describe('repairs', ...)`, add tests that loop over crew sizes 1 to `MAX_CREW`:
+- [x] **Read the rules.** Read `docs/lessons.md` (Simulation, Audio, Interface and Tests sections) and `docs/rejection.md` before writing code.
+- [x] **Write the failing guarantee tests.** In `tests/game/balance.test.ts`, under `describe('repairs', ...)`, add tests that loop over crew sizes 1 to `MAX_CREW`:
   - `'should let one pump gain on the largest breach at 0% oxygen, at every crew size'`: `pumpPerSecond × lowOxygenPumpSpeed > floodPerLeakPerSecond`.
   - `'should let the extinguisher put out a fire faster than it grows at 0% oxygen, at every crew size'`: `extinguishPerSecond × lowOxygenWorkSpeed > fireGrowthPerSecond`. Use the fire's full growth, as the harder case.
   - `'should let the farthest walk to the oxygen generator arrive before the air runs out, at every crew size'`: from the red mark, 3 rooms × `walkSecondsPerRoom` × the heaviest `TOOL_WALK_FACTORS` value ÷ `lowOxygenWorkSpeed` must take less time than `oxygenWarning ÷ (oxygenDrainPerSecond + oxygenPerFirePerSecond)`, which is the crew breathing plus one fully grown fire.
   Run `npx vitest run tests/game/balance.test.ts` and see them fail (the values don't exist yet).
-- [ ] **Add the values.** In `src/game/balance.ts`, under `// ==== Oxygen ====`, add, each with an end-of-line comment:
+- [x] **Add the values.** In `src/game/balance.ts`, under `// ==== Oxygen ====`, add, each with an end-of-line comment:
   - `lowOxygenWorkSpeed: 0.6`: share of normal speed for walking, welding and the extinguisher at 0% oxygen.
   - `lowOxygenPumpSpeed: scaled(0.6, 0.93)`: share of normal speed for the carried pump at 0% oxygen.
   - `lowOxygenFireGrowth: 0.4`: share of normal growth for fires at 0% oxygen.
-- [ ] **Verify.** `npx vitest run tests/game/balance.test.ts` passes.
+- [x] **Verify.** `npx vitest run tests/game/balance.test.ts` passes.
 
 ## Phase 2 — The simulation slows the crew and starves fires
 
 Below the red mark the mission slows walking, welding, pumping, putting out fires and fire growth, and leaves everything else alone.
 
-- [ ] **Write the failing mission tests.** In `tests/game/mission.test.ts`, add a `describe('low oxygen', ...)` block. Each test sets `mission.oxygen.level` directly and is checked at every crew size where the crew size matters:
+- [x] **Write the failing mission tests.** In `tests/game/mission.test.ts`, add a `describe('low oxygen', ...)` block. Each test sets `mission.oxygen.level` directly and is checked at every crew size where the crew size matters:
   - `'should feel nothing above the red mark'`: the strength is 0 at 30% and above.
   - `'should grow from nothing at the red mark to full strength at 0%'`: about 0.5 at 15%, 1 at 0%.
   - `'should walk more slowly below the red mark, the walk to maintenance included'`: walking time per room at 0% is the normal time ÷ `lowOxygenWorkSpeed`.
@@ -101,49 +108,49 @@ Below the red mark the mission slows walking, welding, pumping, putting out fire
   - `'should make oxygen at full speed however low the oxygen'`.
   - `'should keep the hydraulic pump, the arm, burning methane and dumping cargo at full speed at low oxygen'`.
   Keep oxygen pinned at the level under test in each step (it drains on its own). Run them and see them fail.
-- [ ] **Write the failing fire test.** In `tests/game/fire_watch.test.ts`, add `'should grow a fire more slowly by the growth share it is given'`. Run it and see it fail.
-- [ ] **Add the strength getter.** In `src/game/mission.ts`, add a getter (for example `get breathlessness(): number`) that returns 0 at or above `oxygenWarning`, 1 at 0, and a straight line between. Write a JSDoc line.
-- [ ] **Slow walking.** In the `walkSecondsPerRoom` getter, divide by the slowdown at the current strength (`1 - strength × (1 - lowOxygenWorkSpeed)`). Update its doc comment.
-- [ ] **Slow the three tools.** In `work()`, pass slowed seconds to `this.hull.weld(...)` and `this.fireWatch.extinguish(...)` (work speed), and to `this.pump(...)` (pump speed). Leave `oxygen`, `hydraulics`, `burn`, `dump` and `extract` as they are.
-- [ ] **Starve fires.** Give `FireWatch.step()` in `src/game/fire_watch.ts` a growth-share parameter (with a doc line) that scales only the growth, not the spread chance. In `Mission.step()`, pass `1 - strength × (1 - lowOxygenFireGrowth)`.
-- [ ] **Verify.** `npx vitest run tests/game/mission.test.ts tests/game/fire_watch.test.ts tests/game/balance.test.ts` passes, including the existing repair scenarios. If the solo repair scenario now fails because oxygen falls below the red mark during it, stop and report instead of changing the test or the values.
+- [x] **Write the failing fire test.** In `tests/game/fire_watch.test.ts`, add `'should grow a fire more slowly by the growth share it is given'`. Run it and see it fail.
+- [x] **Add the strength getter.** In `src/game/mission.ts`, add a getter (for example `get breathlessness(): number`) that returns 0 at or above `oxygenWarning`, 1 at 0, and a straight line between. Write a JSDoc line.
+- [x] **Slow walking.** In the `walkSecondsPerRoom` getter, divide by the slowdown at the current strength (`1 - strength × (1 - lowOxygenWorkSpeed)`). Update its doc comment.
+- [x] **Slow the three tools.** In `work()`, pass slowed seconds to `this.hull.weld(...)` and `this.fireWatch.extinguish(...)` (work speed), and to `this.pump(...)` (pump speed). Leave `oxygen`, `hydraulics`, `burn`, `dump` and `extract` as they are.
+- [x] **Starve fires.** Give `FireWatch.step()` in `src/game/fire_watch.ts` a growth-share parameter (with a doc line) that scales only the growth, not the spread chance. In `Mission.step()`, pass `1 - strength × (1 - lowOxygenFireGrowth)`.
+- [x] **Verify.** `npx vitest run tests/game/mission.test.ts tests/game/fire_watch.test.ts tests/game/balance.test.ts` passes, including the existing repair scenarios. If the solo repair scenario now fails because oxygen falls below the red mark during it, stop and report instead of changing the test or the values.
 
 ## Phase 3 — Muffled hearing and the heartbeat
 
 The sound board muffles every sound by the strength and plays a heartbeat that tells the screen when it beats.
 
-- [ ] **Write the failing sound tests.** In `tests/audio/sound_board.test.ts`, using the existing `FakeAudioContext`:
+- [x] **Write the failing sound tests.** In `tests/audio/sound_board.test.ts`, using the existing `FakeAudioContext`:
   - `'should leave the sounds unmuffled above the red mark and muffle them more the lower the oxygen'`: the muffling filter's cutoff at strengths 0, 0.5 and 1.
   - `'should keep the heartbeat out of the muffling filter'`.
   - `'should not beat above the red mark, and beat faster the lower the oxygen'`: about 60 beats a minute just below the red mark and about 120 at full strength, by driving the fake context's clock.
   - `'should report a beat while muted, without playing it'`.
   Run them and see them fail.
-- [ ] **Add the muffling filter.** In `src/audio/sound_board.ts`, in `unlock()`, add a low-pass filter between the sounds and `master`. `steelRoom` and `output()` lead into the filter, and the filter leads into `master`. Add a public method (for example `breathe(strength)`) that glides the filter's cutoff with `setTargetAtTime`, per the audio lesson about glides. Choose the cutoff range by ear in Phase 5.
-- [ ] **Add the heartbeat.** In the same file, add a method in the style of `creak()`: called every frame with the strength, it plays a synthesised double thump (lub-dub, low and short) straight into `master` when a beat is due, and returns true on each beat, heard or muted. The volume and rate grow with the strength. It is silent at strength 0. Field and method doc comments follow the project rules.
-- [ ] **Update the docs.** In `AGENTS.md`, extend the `sound_board.ts` line to mention the low-oxygen muffling and the heartbeat.
-- [ ] **Verify.** `npx vitest run tests/audio/sound_board.test.ts` passes.
+- [x] **Add the muffling filter.** In `src/audio/sound_board.ts`, in `unlock()`, add a low-pass filter between the sounds and `master`. `steelRoom` and `output()` lead into the filter, and the filter leads into `master`. Add a public method (for example `breathe(strength)`) that glides the filter's cutoff with `setTargetAtTime`, per the audio lesson about glides. Choose the cutoff range by ear in Phase 5.
+- [x] **Add the heartbeat.** In the same file, add a method in the style of `creak()`: called every frame with the strength, it plays a synthesised double thump (lub-dub, low and short) straight into `master` when a beat is due, and returns true on each beat, heard or muted. The volume and rate grow with the strength. It is silent at strength 0. Field and method doc comments follow the project rules.
+- [x] **Update the docs.** In `AGENTS.md`, extend the `sound_board.ts` line to mention the low-oxygen muffling and the heartbeat.
+- [x] **Verify.** `npx vitest run tests/audio/sound_board.test.ts` passes.
 
 ## Phase 4 — The blurred, darkened, pulsing room view
 
 The room under the strip blurs and darkens at its edges by the strength, and swells on each heartbeat.
 
-- [ ] **Load the design skill.** Load the `frontend-design` skill before changing the UI.
-- [ ] **Write the failing screen tests.** In `tests/components/screens/game_screen.test.ts`:
+- [x] **Load the design skill.** Load the `frontend-design` skill before changing the UI.
+- [x] **Write the failing screen tests.** In `tests/components/screens/game_screen.test.ts`:
   - `'should leave the room sharp above the red mark and blur it below, the room strip untouched'`: the room's strength style variable is 0 at 40% and above 0 at 10%, and the strip carries no such style.
   - `'should pulse the room on each heartbeat while the mission runs, and not while paused'`: the pulse class appears on the low-oxygen layer, never on `main.game-room`.
   - `'should keep the room shaking when a heartbeat pulses during a hit'`: `main.game-room` keeps `is-shaking` while the layer pulses.
-  - `'should lay the low-oxygen layer after the light layer inside the room'`.
+  - `'should lay the low-oxygen layer between the room view and the light layer'` (Decision 18).
   Unmount in `afterEach` as the file already does, and drive frames and timers by hand per the test lessons. Run them and see them fail.
-- [ ] **Add the colour token.** In `src/assets/styles.css`, add one `rgba()` token on `:root` for the darkened edges (for example `--color-breathless-shade`).
-- [ ] **Wire the screen.** In `src/components/screens/game_screen.vue`, after the light layer inside `main.game-room`, add an `aria-hidden="true"` element (for example `<div class="game-room-breath">`). In `tick()`, pass the mission's strength to the sound board's muffling every frame. While the mission runs, call the heartbeat, and on a beat toggle a pulse class on that layer the same way `shake()` does. Bind the strength as a CSS variable on `main.game-room`, next to `--shake-strength` in the same style binding, not replacing it.
-- [ ] **Style it.** In the scoped styles, on the layer: `position: absolute; inset: 0; pointer-events: none;`, no z-index; a `backdrop-filter: blur(...)` scaled by the strength variable and capped so text stays readable (size it in `rem`); and a darkened-edge background (radial gradient from transparent to the new token). Add a short keyframe pulse on the layer that briefly raises both. The global reduced-motion rule cuts the pulse. Cap the edges' darkness so that, stacked on the blackout dark or the amber wash, panel text and the "No power" plates still read. Add a `/* ... */` purpose comment above each rule.
-- [ ] **Verify.** `npx vitest run tests/components/screens/game_screen.test.ts` passes.
+- [x] **Add the colour token.** In `src/assets/styles.css`, add one `rgba()` token on `:root` for the darkened edges (for example `--color-breathless-shade`).
+- [x] **Wire the screen.** In `src/components/screens/game_screen.vue`, between `.game-room-view` and the light layer inside `main.game-room`, add an `aria-hidden="true"` element (for example `<div class="game-room-breath">`). In `tick()`, pass the mission's strength to the sound board's muffling every frame. While the mission runs, call the heartbeat, and on a beat toggle a pulse class on that layer the same way `shake()` does. Bind the strength as a CSS variable on `main.game-room`, next to `--shake-strength` in the same style binding, not replacing it.
+- [x] **Style it.** In the scoped styles, on the layer: `position: absolute; inset: 0; pointer-events: none;`, no z-index; a `backdrop-filter: blur(...)` scaled by the strength variable and capped so text stays readable (size it in `rem`); and a darkened-edge background (radial gradient from transparent to the new token). Add a short keyframe pulse on the layer that briefly raises both. The global reduced-motion rule cuts the pulse. Cap the edges' darkness so that, stacked on the blackout dark or the amber wash, panel text and the "No power" plates still read. Add a `/* ... */` purpose comment above each rule.
+- [x] **Verify.** `npx vitest run tests/components/screens/game_screen.test.ts` passes.
 
 ## Phase 5 — Tune in the browser, update the docs, check everything
 
 The effects are tuned by eye and ear, the spec describes them, and every check passes.
 
-- [ ] **Check and tune in Chrome.** Run `npm run dev` in the background and open a new tab. Use the dev drawer (backtick) to set oxygen to 30%, 15% and 2%. At each level check:
+- [x] **Check and tune in Chrome.** Run `npm run dev` in the background and open a new tab. Use the dev drawer (backtick) to set oxygen to 30%, 15% and 2%. At each level check:
   - panel text is readable and the strip is sharp;
   - the pulse is in time with the heartbeat;
   - the muffling is audible but clear, and the heartbeat is heard;
@@ -153,11 +160,11 @@ The effects are tuned by eye and ear, the spec describes them, and every check p
   - the console has no errors.
   Then set oxygen to 2% with the battery at 14 (amber wash) and at 0 (blackout): panel text and the "No power" plates still read, and lamp colours still tell amber from red.
   Tune the blur cap, the edge darkness and the cutoff range. Close the tab and stop the server.
-- [ ] **Update the spec.** In `docs/specs.md`, in "Oxygen and hydraulics", add what happens below the oxygen gauge's red mark: slower walks and damage-control work (the pump least for big crews), slower fire growth, muffled hearing, a heartbeat, a blurred and darkened room view, and that the generator keeps full speed. Also adjust the line on walking under "Movement" or the crew if it states walking times as fixed.
-- [ ] **Record lessons.** If any bug was fixed along the way, add a rule to `docs/lessons.md` in its format.
-- [ ] **Run every check.** Run `npm run lint:fix` and fix what remains, then `npm test`, then `npm run build`.
-- [ ] **Review.** Run the `delta-review` skill on the files changed; if it applies fixes, re-run the affected tests.
-- [ ] **Verify.** `npm run verify` passes, and the browser check above is done.
+- [x] **Update the spec.** In `docs/specs.md`, in "Oxygen and hydraulics", add what happens below the oxygen gauge's red mark: slower walks and damage-control work (the pump least for big crews), slower fire growth, muffled hearing, a heartbeat, a blurred and darkened room view, and that the generator keeps full speed. Also adjust the line on walking under "Movement" or the crew if it states walking times as fixed.
+- [x] **Record lessons.** If any bug was fixed along the way, add a rule to `docs/lessons.md` in its format.
+- [x] **Run every check.** Run `npm run lint:fix` and fix what remains, then `npm test`, then `npm run build`.
+- [x] **Review.** Run the `delta-review` skill on the files changed; if it applies fixes, re-run the affected tests.
+- [x] **Verify.** `npm run verify` passes, and the browser check above is done.
 
 ## Tests
 
@@ -165,7 +172,7 @@ The effects are tuned by eye and ear, the spec describes them, and every check p
 - Unit, `tests/game/mission.test.ts`, `describe('low oxygen', ...)`: strength curve, slower walking, slower welding, pumping and extinguishing at every crew size, generator at full speed, other held jobs at full speed. The existing repair scenarios must still pass unchanged.
 - Unit, `tests/game/fire_watch.test.ts`: growth scaled by the given share, spread unchanged.
 - Unit, `tests/audio/sound_board.test.ts`: muffling cutoff by strength, heartbeat outside the muffle, beat timing, beats reported while muted.
-- Component, `tests/components/screens/game_screen.test.ts`: the room's strength style variable below and above the red mark, the strip untouched, the pulse on beats only while running and on its own layer, the shake kept during a pulse, the layer after the light layer.
+- Component, `tests/components/screens/game_screen.test.ts`: the room's strength style variable below and above the red mark, the strip untouched, the pulse on beats only while running and on its own layer, the shake kept during a pulse, the layer between the room view and the light layer.
 - Manual, Chrome on the dev server: readability (also with the amber wash and in a blackout), pulse, shake during a pulse, sound, walking feel, recovery through the generator, console clean.
 - Commands: `npm run lint:fix`, `npm test`, `npm run build`, `npm run verify`.
 
@@ -181,16 +188,16 @@ The effects are tuned by eye and ear, the spec describes them, and every check p
 
 ## Interactions with other planned features
 
-- `plan-emergency-lighting.md` is built first. It lays a light layer after `.game-room-view` inside `main.game-room` (amber wash below the battery's warning mark, a darker shade in a blackout, a dip animation near overload) and adds nothing to `main` itself. This plan's layer comes after it in page order, so its backdrop blur also softens the wash, which is harmless. Neither layer animates `main.game-room`, so the shake, the dip and the pulse never replace one another. This plan caps the combined darkness (Decision 17). Both plans add tests to `tests/components/screens/game_screen.test.ts` and tokens to `src/assets/styles.css`; this plan's sit beside the lighting ones.
+- `plan-emergency-lighting.md` is built first. It lays a light layer after `.game-room-view` inside `main.game-room` (amber wash below the battery's warning mark, a darker shade in a blackout, a dip animation near overload) and adds nothing to `main` itself. This plan's layer comes before it in page order (Decision 18), so the wash lies over the blurred room, which looks the same since the wash is flat. Neither layer animates `main.game-room`, so the shake, the dip and the pulse never replace one another. This plan caps the combined darkness (Decision 17). Both plans add tests to `tests/components/screens/game_screen.test.ts` and tokens to `src/assets/styles.css`; this plan's sit beside the lighting ones.
 
 ## Done when
 
-- [ ] Above 30% oxygen nothing changes in speed, sound or look.
-- [ ] Below 30%, walking, welding, pumping and putting out fires are slower, by the strength, down to 60% (the pump down to 60% for one player and 93% for a full crew) at 0%.
-- [ ] Below 30%, fires grow more slowly, down to 40% of their growth at 0%. Spread is unchanged.
-- [ ] The oxygen generator, the hydraulic pump, the arm, burning methane and dumping cargo keep their full speed at every oxygen level.
-- [ ] The balance tests prove the pump, the extinguisher and the walk to the generator still win at 0% oxygen at every crew size.
-- [ ] Every game sound is muffled more the lower the oxygen goes. The heartbeat is not muffled, grows louder and faster, obeys the mute, and stops while paused or after the mission ends.
-- [ ] The room view, and only the room view, blurs and darkens at its edges by the strength, stays readable at 2% (also with the amber wash and in a blackout), and swells on each beat without stopping the shake. With reduced motion it stays steady.
-- [ ] `docs/specs.md` and `AGENTS.md` describe the new behaviour.
-- [ ] `npm run verify` passes, the `delta-review` skill has run, and the Chrome check is done with the console clean.
+- [x] Above 30% oxygen nothing changes in speed, sound or look.
+- [x] Below 30%, walking, welding, pumping and putting out fires are slower, by the strength, down to 60% (the pump down to 60% for one player and 93% for a full crew) at 0%.
+- [x] Below 30%, fires grow more slowly, down to 40% of their growth at 0%. Spread is unchanged.
+- [x] The oxygen generator, the hydraulic pump, the arm, burning methane and dumping cargo keep their full speed at every oxygen level.
+- [x] The balance tests prove the pump, the extinguisher and the walk to the generator still win at 0% oxygen at every crew size.
+- [x] Every game sound is muffled more the lower the oxygen goes. The heartbeat is not muffled, grows louder and faster, obeys the mute, and stops while paused or after the mission ends.
+- [x] The room view, and only the room view, blurs and darkens at its edges by the strength, stays readable at 2% (also with the amber wash and in a blackout), and swells on each beat without stopping the shake. With reduced motion it stays steady.
+- [x] `docs/specs.md` and `AGENTS.md` describe the new behaviour.
+- [x] `npm run verify` passes, the `delta-review` skill has run, and the Chrome check is done with the console clean.

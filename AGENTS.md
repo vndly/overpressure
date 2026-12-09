@@ -10,7 +10,7 @@ src/
   assets/styles.css               design tokens, the bundled fonts' faces, the reset and shared styles: console parts (.label-plate, .push-button, .screen-title), dialogs (.dialog, .dialog-card) and rooms (.room); boxes worn with `v-worn` take their wear as inline background layers over these
   assets/fonts/                   the bundled fonts (Saira Stencil One, Saira Semi Condensed, VT323), Latin-only woff2, each with its licence
   audio/                          every sound, synthesised with the Web Audio API
-    sound_board.ts                plays them all: each mission event, the held job's loop while it gets done, and the controls' feel under the hand
+    sound_board.ts                plays them all: each mission event, the held job's loop while it gets done, and the controls' feel under the hand; short of air it muffles them all and plays a heartbeat over them
     sound_loop.ts                 a looping sound that fades in, follows a level and fades out
     samples.ts                    the ready-made stretches some sounds play: an arc's crackle and stone crunching under the arm
     sound_board_key.ts            the key the game screen hands its sound board down with, so the lever, crank wheel and wire puzzle play their own feel

@@ -143,7 +143,10 @@ function fakeParam() {
  * @param kind What the node is, recorded when it starts.
  */
 function fakeNode(kind: string) {
+  const connections: unknown[] = []
   return {
+    kind: kind,
+    connections: connections,
     type: '',
     buffer: null,
     curve: null,
@@ -152,7 +155,10 @@ function fakeNode(kind: string) {
     frequency: fakeParam(),
     gain: fakeParam(),
     Q: fakeParam(),
-    connect: (destination: unknown) => destination,
+    connect: (destination: unknown) => {
+      connections.push(destination)
+      return destination
+    },
     start: () => {
       audioLog.started.push(kind)
     },
@@ -181,6 +187,7 @@ class FakeAudioContext {
   readonly gains: ReturnType<typeof fakeNode>[] = [] // every volume control created, oldest first
   readonly oscillators: ReturnType<typeof fakeNode>[] = [] // every tone source created, oldest first
   readonly bufferSources: ReturnType<typeof fakeNode>[] = [] // every source playing a buffer created, oldest first
+  readonly filters: ReturnType<typeof fakeNode>[] = [] // every filter created, oldest first
   readonly buffers: FakeBuffer[] = [] // every buffer created, oldest first
 
   /**
@@ -212,7 +219,9 @@ class FakeAudioContext {
    * A filter.
    */
   createBiquadFilter() {
-    return fakeNode('filter')
+    const filter = fakeNode('filter')
+    this.filters.push(filter)
+    return filter
   }
 
   /**
@@ -627,6 +636,158 @@ describe('SoundBoard', () => {
 
       latestContext().currentTime = 10
       expect(sound.creak('near')).toBe(true)
+    })
+  })
+
+  describe('low oxygen', () => {
+    /**
+     * The master volume: the gain that leads to the speakers.
+     * @param context The stand-in context.
+     */
+    const masterOf = (context: FakeAudioContext): ReturnType<typeof fakeNode> => {
+      const master = context.gains.find((gain) => gain.connections.includes(context.destination))
+      if (master === undefined) {
+        throw new Error('No master volume')
+      }
+      return master
+    }
+
+    /**
+     * The muffling filter: the low-pass filter that leads into the master.
+     * @param context The stand-in context.
+     */
+    const muffleOf = (context: FakeAudioContext): ReturnType<typeof fakeNode> => {
+      const master = masterOf(context)
+      const muffle = context.filters.find((filter) => filter.connections.includes(master))
+      if (muffle === undefined) {
+        throw new Error('No muffling filter')
+      }
+      return muffle
+    }
+
+    /**
+     * The cutoff the muffling filter was last told to glide to, or its first setting if never told.
+     * @param muffle The muffling filter.
+     */
+    const cutoffOf = (muffle: ReturnType<typeof fakeNode>): number => {
+      const glide = muffle.frequency.setTargetAtTime.mock.calls.at(-1)
+      return glide === undefined ? muffle.frequency.value : Number(glide[0])
+    }
+
+    it('should leave the sounds unmuffled above the red mark and muffle them more the lower the oxygen', () => {
+      vi.stubGlobal('AudioContext', FakeAudioContext)
+      const sound = new SoundBoard()
+      sound.unlock()
+      const muffle = muffleOf(latestContext())
+
+      sound.breathe(0)
+      const open = cutoffOf(muffle)
+      sound.breathe(0.5)
+      const half = cutoffOf(muffle)
+      sound.breathe(1)
+      const shut = cutoffOf(muffle)
+      sound.breathe(0)
+
+      expect(muffle.type).toBe('lowpass')
+      expect(open).toBeGreaterThanOrEqual(18000)
+      expect(half).toBeLessThan(open)
+      expect(shut).toBeLessThan(half)
+      expect(shut).toBeLessThanOrEqual(1000)
+      expect(cutoffOf(muffle)).toBe(open)
+    })
+
+    it('should give the muffling a flat edge, its resonance set in dB as Web Audio reads a low-pass filter\'s', () => {
+      vi.stubGlobal('AudioContext', FakeAudioContext)
+      const sound = new SoundBoard()
+      sound.unlock()
+
+      // A linear 0.707 read as dB would add a bump of about 1.7 dB below the cutoff
+      expect(muffleOf(latestContext()).Q.value).toBeCloseTo(20 * Math.log10(Math.SQRT1_2), 2)
+    })
+
+    it('should send every sound through the muffling filter, the steel room\'s echo included', () => {
+      vi.stubGlobal('AudioContext', FakeAudioContext)
+      const sound = new SoundBoard()
+      sound.unlock()
+      const context = latestContext()
+      const master = masterOf(context)
+      const muffle = muffleOf(context)
+      const gainsBefore = context.gains.length
+
+      playEverything(sound)
+
+      // Only the muffling filter leads into the master, so no sound gets past it
+      const intoMaster = [
+        ...context.gains,
+        ...context.filters,
+      ].filter((node) => node.connections.includes(master))
+      expect(intoMaster).toEqual([muffle])
+      expect(context.gains.slice(gainsBefore).some((gain) => gain.connections.includes(muffle))).toBe(true)
+    })
+
+    it('should keep the heartbeat out of the muffling filter', () => {
+      vi.stubGlobal('AudioContext', FakeAudioContext)
+      const sound = new SoundBoard()
+      sound.unlock()
+      const context = latestContext()
+      const master = masterOf(context)
+      const muffle = muffleOf(context)
+      const gainsBefore = context.gains.length
+
+      expect(sound.heartbeat(1)).toBe(true)
+
+      const beat = context.gains.slice(gainsBefore)
+      expect(beat.length).toBeGreaterThan(0)
+      expect(beat.every((gain) => gain.connections.includes(master))).toBe(true)
+      expect(beat.some((gain) => gain.connections.includes(muffle))).toBe(false)
+    })
+
+    it('should not beat above the red mark, and beat faster the lower the oxygen', () => {
+      vi.stubGlobal('AudioContext', FakeAudioContext)
+      const sound = new SoundBoard()
+      sound.unlock()
+      const context = latestContext()
+
+      /**
+       * How many beats a minute the heart beats at, counted over ten seconds of frames.
+       * @param strength How breathless the crew is.
+       */
+      const beatsPerMinute = (strength: number): number => {
+        let beats = 0
+        const start = context.currentTime
+        for (let frame = 0; frame < 600; frame++) {
+          context.currentTime = start + frame / 60
+          if (sound.heartbeat(strength)) {
+            beats++
+          }
+        }
+        context.currentTime = start + 20
+        return beats * 6
+      }
+
+      expect(beatsPerMinute(0)).toBe(0)
+      expect(beatsPerMinute(0.01)).toBeGreaterThanOrEqual(54)
+      expect(beatsPerMinute(0.01)).toBeLessThanOrEqual(66)
+      expect(beatsPerMinute(1)).toBeGreaterThanOrEqual(114)
+      expect(beatsPerMinute(1)).toBeLessThanOrEqual(126)
+    })
+
+    it('should report a beat while muted, without playing it', () => {
+      vi.stubGlobal('AudioContext', FakeAudioContext)
+      const sound = new SoundBoard()
+      sound.unlock()
+      sound.muted = true
+
+      expect(sound.heartbeat(1)).toBe(true)
+      expect(sound.heartbeat(1)).toBe(false)
+      expect(audioLog.started).toEqual([])
+    })
+
+    it('should neither beat nor muffle, harmlessly, before it is unlocked', () => {
+      const sound = new SoundBoard()
+
+      expect(() => sound.breathe(1)).not.toThrow()
+      expect(sound.heartbeat(1)).toBe(false)
     })
   })
 

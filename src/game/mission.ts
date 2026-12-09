@@ -271,10 +271,15 @@ export class Mission {
     return this.balance.toolSlots
   }
 
-  /** Time to walk from one room to the next, longer with a heavy tool in hand */
+  /** Time to walk from one room to the next, longer with a heavy tool in hand and short of air */
   get walkSecondsPerRoom(): number {
     const factor = Math.max(1, ...this.crew.tools.map((tool) => TOOL_WALK_FACTORS[tool]))
-    return this.balance.walkSecondsPerRoom * factor
+    return this.balance.walkSecondsPerRoom * factor / this.lowOxygenShare(this.balance.lowOxygenWorkSpeed)
+  }
+
+  /** How much the crew feels the lack of air: 0 at or above the oxygen's red mark, rising in a straight line to 1 at 0% */
+  get breathlessness(): number {
+    return Math.min(1, Math.max(0, 1 - this.oxygen.level / this.balance.oxygenWarning))
   }
 
   /** How many wires a breaker's reset puzzle has */
@@ -729,7 +734,7 @@ export class Mission {
         this.openLeak(room, seam)
       }
     }
-    for (const room of this.fireWatch.step(seconds, this.random)) {
+    for (const room of this.fireWatch.step(seconds, this.random, this.lowOxygenShare(this.balance.lowOxygenFireGrowth))) {
       this.events.push({
         kind: 'fire',
         room: room,
@@ -832,6 +837,15 @@ export class Mission {
   }
 
   /**
+   * The share of its normal speed something runs at for how breathless the crew is: all of it above the oxygen's red
+   * mark, down to its share at 0% oxygen.
+   * @param shareAtZero Its share of normal speed at 0% oxygen.
+   */
+  private lowOxygenShare(shareAtZero: number): number {
+    return 1 - this.breathlessness * (1 - shareAtZero)
+  }
+
+  /**
    * Does one step of a held action's work.
    * @param action The action, already checked to be unblocked.
    * @param seconds The length of the step.
@@ -845,7 +859,7 @@ export class Mission {
         this.hydraulics.pump(seconds)
         return
       case 'pump':
-        this.pump(seconds)
+        this.pump(seconds * this.lowOxygenShare(this.balance.lowOxygenPumpSpeed))
         return
       case 'burn':
         if (this.reactor.feed(seconds)) {
@@ -859,7 +873,7 @@ export class Mission {
         this.dump(action.resource, seconds)
         return
       case 'weld':
-        if (this.hull.weld(action.leakId, seconds)) {
+        if (this.hull.weld(action.leakId, seconds * this.lowOxygenShare(this.balance.lowOxygenWorkSpeed))) {
           this.holding = null
           this.events.push({
             kind: 'sealed',
@@ -867,7 +881,7 @@ export class Mission {
         }
         return
       case 'extinguish':
-        if (this.fireWatch.extinguish(action.fireId, seconds)) {
+        if (this.fireWatch.extinguish(action.fireId, seconds * this.lowOxygenShare(this.balance.lowOxygenWorkSpeed))) {
           this.holding = null
           this.events.push({
             kind: 'extinguished',

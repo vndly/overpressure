@@ -523,7 +523,8 @@ describe('GameScreen', () => {
       await wait(50)
 
       const light = lightOf(wrapper)
-      expect(light.element.previousElementSibling?.classList.contains('game-room-view')).toBe(true)
+      // Over the room view and the low-oxygen layer laid on it, and last in the room
+      expect(light.element.previousElementSibling?.classList.contains('game-room-breath')).toBe(true)
       expect(light.element.nextElementSibling).toBeNull()
       expect(light.attributes('aria-hidden')).toBe('true')
       expect(wrapper.get('.room-strip').find('.game-room-light').exists()).toBe(false)
@@ -563,6 +564,104 @@ describe('GameScreen', () => {
 
       expect(mission.grid.load).toBeGreaterThan(mission.balance.thrustDraw)
       expect(lightOf(wrapper).classes()).not.toContain('is-dipping')
+    })
+  })
+
+  describe('low oxygen', () => {
+    /**
+     * The see-through layer that blurs and darkens the room short of air.
+     * @param wrapper The mounted app.
+     */
+    function breathOf(wrapper: VueWrapper) {
+      return wrapper.get('main.game-room > .game-room-breath')
+    }
+
+    /**
+     * How breathless the room shows the crew to be, from its style.
+     * @param wrapper The mounted app.
+     */
+    function breathlessnessOf(wrapper: VueWrapper): number {
+      return Number((wrapper.get('main.game-room').element as HTMLElement).style.getPropertyValue('--breathlessness'))
+    }
+
+    beforeEach(() => {
+      // The pulse ends on a timer, so this suite runs timers on the fake clock too
+      vi.useFakeTimers({
+        toFake: [
+          'requestAnimationFrame',
+          'cancelAnimationFrame',
+          'performance',
+          'setTimeout',
+          'clearTimeout',
+        ],
+      })
+    })
+
+    it('should leave the room sharp above the red mark and blur it below, the room strip untouched', async () => {
+      const breathe = vi.spyOn(SoundBoard.prototype, 'breathe')
+      const wrapper = await openMission()
+      const mission = missionOf(wrapper)
+
+      mission.oxygen.level = 40
+      await wait(50)
+      expect(breathlessnessOf(wrapper)).toBe(0)
+      expect(breathe).toHaveBeenLastCalledWith(0)
+
+      mission.oxygen.level = 10
+      await wait(50)
+      expect(breathlessnessOf(wrapper)).toBeGreaterThan(0)
+      expect(breathe.mock.calls.at(-1)?.[0]).toBeGreaterThan(0)
+      expect((wrapper.get('.room-strip').element as HTMLElement).style.getPropertyValue('--breathlessness')).toBe('')
+    })
+
+    it('should pulse the room on each heartbeat while the mission runs, and not while paused', async () => {
+      const heartbeat = vi.spyOn(SoundBoard.prototype, 'heartbeat').mockReturnValue(false)
+      const wrapper = await openMission()
+      missionOf(wrapper).oxygen.level = 10
+      await wait(50)
+      expect(heartbeat.mock.calls.at(-1)?.[0]).toBeGreaterThan(0)
+      expect(breathOf(wrapper).classes()).not.toContain('is-pulsing')
+
+      heartbeat.mockReturnValueOnce(true)
+      await wait(50)
+      expect(breathOf(wrapper).classes()).toContain('is-pulsing')
+      expect(wrapper.get('main.game-room').classes()).not.toContain('is-pulsing')
+
+      await wait(1000)
+      expect(breathOf(wrapper).classes()).not.toContain('is-pulsing')
+
+      await press('p')
+      heartbeat.mockClear()
+      await wait(500)
+      expect(heartbeat).not.toHaveBeenCalled()
+    })
+
+    it('should keep the room shaking when a heartbeat pulses during a hit', async () => {
+      const heartbeat = vi.spyOn(SoundBoard.prototype, 'heartbeat').mockReturnValue(false)
+      const wrapper = await openMission()
+      const mission = missionOf(wrapper)
+      mission.oxygen.level = 10
+      await wait(50)
+
+      vi.spyOn(mission, 'takeEvents').mockReturnValueOnce([
+        {
+          kind: 'burst',
+        },
+      ])
+      heartbeat.mockReturnValueOnce(true)
+      await wait(50)
+
+      expect(wrapper.get('main.game-room').classes()).toContain('is-shaking')
+      expect(breathOf(wrapper).classes()).toContain('is-pulsing')
+    })
+
+    it('should lay the low-oxygen layer between the room view and the light layer', async () => {
+      const wrapper = await openMission()
+
+      const breath = breathOf(wrapper)
+      expect(breath.element.previousElementSibling?.classList.contains('game-room-view')).toBe(true)
+      expect(breath.element.nextElementSibling?.classList.contains('game-room-light')).toBe(true)
+      expect(breath.attributes('aria-hidden')).toBe('true')
     })
   })
 

@@ -82,6 +82,15 @@ const VENT_MAX_VOLUME = 0.5 // the hiss at its loudest
 const VENT_RISE_SECONDS = 0.005 // how long the hiss takes to rise to what a turn feeds it, so the rise never clicks
 const STEEL_ROOM_SECONDS = 0.9 // how long the steel room's echo rings on
 const STEEL_ROOM_LEVEL = 0.55 // how loud the steel room's echo is against the sound itself
+const MUFFLE_OPEN_HZ = 20000 // the muffling filter's cutoff with air enough: every sound as it is
+const MUFFLE_SHUT_HZ = 600 // the muffling filter's cutoff with the air gone: only the low notes get through
+const MUFFLE_FLAT_Q_DB = 20 * Math.log10(Math.SQRT1_2) // a low-pass filter's resonance, which Web Audio reads in dB, for an edge with no bump
+const MUFFLE_GLIDE_SECONDS = 0.4 // how quickly the muffling follows the air
+const BREATH_STEP = 0.01 // the least change in breathlessness the muffling follows, so it isn't told every frame
+const HEARTBEAT_SLOWEST_BPM = 60 // the heartbeat's rate as the air first runs short
+const HEARTBEAT_FASTEST_BPM = 120 // the heartbeat's rate with the air gone
+const HEARTBEAT_QUIETEST = 0.12 // the heartbeat's loudness as the air first runs short
+const HEARTBEAT_LOUDEST = 0.5 // the heartbeat's loudness with the air gone
 
 /** The hull's low ringing modes, in hertz, that colour the steel room's echo */
 const HULL_MODES: readonly number[] = [
@@ -185,6 +194,15 @@ function filterNode(context: BaseAudioContext, type: BiquadFilterType, frequency
 }
 
 /**
+ * The muffling filter's cutoff for how breathless the crew is: wide open at 0, closing evenly to the ear (by octaves)
+ * down to the low notes at 1.
+ * @param strength How breathless the crew is, from 0 to 1.
+ */
+function muffleCutoff(strength: number): number {
+  return MUFFLE_OPEN_HZ * (MUFFLE_SHUT_HZ / MUFFLE_OPEN_HZ) ** strength
+}
+
+/**
  * A fixed volume control.
  * @param context The audio context.
  * @param value Its gain.
@@ -236,13 +254,17 @@ function wobble(context: BaseAudioContext, param: AudioParam, rate: number, dept
 
 /**
  * Plays a sound for each mission event (the walk's footsteps among them), the hull's creak near the depth limit, the
- * alarm klaxon, the held job getting done and the feel of the controls under the hand. Nothing plays until `unlock`
- * runs from a user gesture, as browsers require.
+ * alarm klaxon, the held job getting done, the feel of the controls under the hand and, short of air, a heartbeat over
+ * every other sound muffled. Nothing plays until `unlock` runs from a user gesture, as browsers require.
  */
 export class SoundBoard {
   private silenced = false // true silences everything
   private context: AudioContext | null = null // created on the first user gesture
   private master: GainNode | null = null // every sound goes through it
+  private muffle: BiquadFilterNode | null = null // takes the high notes off every sound but the heartbeat as the air runs short
+  private breath = 0 // how breathless the crew is, from 0 to 1, which sets the muffling
+  private nextBeatAt = 0 // context time before which the heart won't beat again
+  private beating = false // true while the heartbeat is played, which skips the muffling
   private steelRoom: GainNode | null = null // sends a sound to the master both as it is and through the steel room's echo
   private echoing = false // true while a sound being played goes through the steel room
   private noise: AudioBuffer | null = null // a second of white noise, reused by every noisy sound
@@ -289,6 +311,8 @@ export class SoundBoard {
     this.master = this.context.createGain()
     this.master.gain.value = 0.5
     this.master.connect(this.context.destination)
+    this.muffle = filterNode(this.context, 'lowpass', muffleCutoff(this.breath), MUFFLE_FLAT_Q_DB)
+    this.muffle.connect(this.master)
     const length = this.context.sampleRate
     this.noise = this.context.createBuffer(1, length, this.context.sampleRate)
     const samples = this.noise.getChannelData(0)
@@ -297,9 +321,9 @@ export class SoundBoard {
     }
     const echo = this.context.createConvolver()
     echo.buffer = steelRoomEcho(this.context)
-    echo.connect(gainNode(this.context, STEEL_ROOM_LEVEL)).connect(this.master)
+    echo.connect(gainNode(this.context, STEEL_ROOM_LEVEL)).connect(this.muffle)
     this.steelRoom = this.context.createGain()
-    this.steelRoom.connect(this.master)
+    this.steelRoom.connect(this.muffle)
     this.steelRoom.connect(echo)
   }
 
@@ -310,6 +334,7 @@ export class SoundBoard {
     void this.context?.close()
     this.context = null
     this.master = null
+    this.muffle = null
     this.steelRoom = null
     this.samples.clear()
     this.workLoop = null
@@ -484,14 +509,52 @@ export class SoundBoard {
   }
 
   /**
-   * Where sounds go: the master, or the steel room while a sound is played through it; null while muted or before the
-   * context exists.
+   * Muffles every sound but the heartbeat by how breathless the crew is: none above the oxygen's red mark, more the
+   * lower it goes. Call every frame; it glides only when the breathlessness has moved enough to hear.
+   * @param strength How breathless the crew is, from 0 to 1.
    */
-  private output(): GainNode | null {
+  breathe(strength: number): void {
+    const clamped = Math.min(1, Math.max(0, strength))
+    // Always follow it to either end, so the muffling opens fully once the air is back
+    const atEnd = clamped === 0 || clamped === 1
+    if (clamped === this.breath || (!atEnd && Math.abs(clamped - this.breath) < BREATH_STEP)) {
+      return
+    }
+    this.breath = clamped
+    if (this.context !== null && this.muffle !== null) {
+      this.muffle.frequency.setTargetAtTime(muffleCutoff(clamped), this.context.currentTime, MUFFLE_GLIDE_SECONDS)
+    }
+  }
+
+  /**
+   * Lets the heart thump, louder and faster the more breathless the crew is, unmuffled. Returns true when it beat,
+   * heard or muted, so the screen can pulse with it. Call every frame while the mission runs.
+   * @param strength How breathless the crew is, from 0 (no heartbeat) to 1.
+   */
+  heartbeat(strength: number): boolean {
+    const context = this.context
+    if (context === null || strength <= 0 || context.currentTime < this.nextBeatAt) {
+      return false
+    }
+    const clamped = Math.min(1, strength)
+    const beatsPerMinute = HEARTBEAT_SLOWEST_BPM + (HEARTBEAT_FASTEST_BPM - HEARTBEAT_SLOWEST_BPM) * clamped
+    this.nextBeatAt = context.currentTime + 60 / beatsPerMinute
+    this.lubDub(HEARTBEAT_QUIETEST + (HEARTBEAT_LOUDEST - HEARTBEAT_QUIETEST) * clamped)
+    return true
+  }
+
+  /**
+   * Where sounds go: the muffling filter, the steel room while a sound is played through it, or the master for the
+   * heartbeat; null while muted or before the context exists.
+   */
+  private output(): AudioNode | null {
     if (this.silenced) {
       return null
     }
-    return this.echoing ? this.steelRoom : this.master
+    if (this.beating) {
+      return this.master
+    }
+    return this.echoing ? this.steelRoom : this.muffle
   }
 
   /**
@@ -1257,6 +1320,26 @@ export class SoundBoard {
       attack: 0.4,
       decay: length - 0.4,
     }, 'bandpass', 4, 0, 240)
+  }
+
+  /**
+   * One heartbeat: a low double thump, the second softer, past the muffling as it is heard from inside.
+   * @param volume The first thump's loudness, 0 to 1.
+   */
+  private lubDub(volume: number): void {
+    this.beating = true
+    try {
+      this.tone(55, 'triangle', volume, {
+        attack: 0.008,
+        decay: 0.13,
+      }, 0, 38)
+      this.tone(64, 'triangle', volume * 0.65, {
+        attack: 0.008,
+        decay: 0.11,
+      }, 0.19, 44)
+    } finally {
+      this.beating = false
+    }
   }
 
   /**

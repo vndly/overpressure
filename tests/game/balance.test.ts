@@ -1,5 +1,5 @@
 import {describe, it, expect} from 'vitest'
-import {clampCrewSize, MAX_CREW, resolveBalance} from '@/game/balance'
+import {clampCrewSize, MAX_CREW, resolveBalance, TOOL_WALK_FACTORS} from '@/game/balance'
 import type {Balance} from '@/game/balance'
 
 /**
@@ -100,6 +100,36 @@ describe('balance', () => {
         const balance = resolveBalance(crewSize)
 
         expect(balance.extinguishPerSecond).toBeGreaterThan(balance.fireGrowthPerSecond)
+      }
+    })
+
+    it('should let one pump gain on the largest breach at 0% oxygen, at every crew size', () => {
+      for (let crewSize = 1; crewSize <= MAX_CREW; crewSize++) {
+        const balance = resolveBalance(crewSize)
+
+        expect(balance.pumpPerSecond * balance.lowOxygenPumpSpeed).toBeGreaterThan(balance.floodPerLeakPerSecond)
+      }
+    })
+
+    it('should let the extinguisher put out a fire faster than it grows at 0% oxygen, at every crew size', () => {
+      for (let crewSize = 1; crewSize <= MAX_CREW; crewSize++) {
+        const balance = resolveBalance(crewSize)
+
+        // The fire's full growth, as the harder case, though a starved fire grows more slowly
+        expect(balance.extinguishPerSecond * balance.lowOxygenWorkSpeed).toBeGreaterThan(balance.fireGrowthPerSecond)
+      }
+    })
+
+    it('should let the farthest walk to the oxygen generator arrive before the air runs out, at every crew size', () => {
+      const farthestRooms = 3 // from the control room to maintenance
+      const heaviestTool = Math.max(...Object.values(TOOL_WALK_FACTORS))
+      for (let crewSize = 1; crewSize <= MAX_CREW; crewSize++) {
+        const balance = resolveBalance(crewSize)
+        const slowestWalk = farthestRooms * balance.walkSecondsPerRoom * heaviestTool / balance.lowOxygenWorkSpeed
+        // From the red mark, the crew breathing and one fully grown fire burning
+        const airLeft = balance.oxygenWarning / (balance.oxygenDrainPerSecond + balance.oxygenPerFirePerSecond)
+
+        expect(slowestWalk).toBeLessThan(airLeft)
       }
     })
 

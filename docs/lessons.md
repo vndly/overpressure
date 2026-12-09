@@ -221,6 +221,12 @@ Each entry: the rule, then one line on what broke and one on what now guards it,
 - **Guard:** `tests/audio/sound_board.test.ts`, "should spin the arm's motor up so its spin-down can take over at any moment, leaving no ramp scheduled to override it".
 - **Seen:** 2026-12-06
 
+#### Give a low-pass or high-pass filter's resonance (Q) in dB: Web Audio reads it so for those two types, unlike the others
+
+- **Bug:** the low-oxygen muffling filter was given a Q of 0.707 for a flat edge, the usual linear value, but Web Audio read it as 0.707 dB, a linear Q of about 1.09, which adds a bump of about 1.7 dB below the cutoff; caught by review before it shipped. A flat edge is 20 × log10(√½), about -3 dB.
+- **Guard:** `tests/audio/sound_board.test.ts`, "should give the muffling a flat edge, its resonance set in dB as Web Audio reads a low-pass filter's".
+- **Seen:** 2026-12-09
+
 #### Never leave the frame loop alone to stop a looping sound: a hidden tab stops animation frames but not sound
 
 - **Bug:** a held job's sound would have played on in a background tab, because only the frame loop told it to stop; caught by review.
@@ -273,11 +279,11 @@ Each entry: the rule, then one line on what broke and one on what now guards it,
 - **Guard:** `docs/rejection.md`, "Teaching the player"; `tests/components/rooms/maintenance_room.test.ts`, "should show no name plate on either button, only name them for assistive technology"; `tests/game/mission.test.ts`, "should explain why a held action is blocked".
 - **Seen:** 2026-12-05, 2026-12-06, 2026-12-08
 
-#### Check every fact a doc or log line states against the code before writing it
+#### Check every fact a doc or log line, or a question to the user, states against the code before writing it
 
-- **Slip:** the rejection log's entry for the cut panel notes said the methane ice count still shows in the mining room's cargo hold; the manifest shows weight, not a count. Caught by review. Again in `docs/specs.md`: an audit against the code found eight claims it didn't bear out, among them a red flat-battery alarm no one can see (the flat battery cuts the alarm panel's power too) and a largest breach that "needs" two players, which one player handles alone in a test. Then the rewrite itself promised gaps in the chart's track where the chart had no power, while the track joins those stretches with a straight line; caught by review. Again, found by a second audit: "the richer the resource, the deeper its zone" while the map put cobalt above manganese, a depth dial that "turns red" at the limit (its red arc is fixed), and an arm camera that names only deposits within reach (it names every one in view).
+- **Slip:** the rejection log's entry for the cut panel notes said the methane ice count still shows in the mining room's cargo hold; the manifest shows weight, not a count. Caught by review. Again in `docs/specs.md`: an audit against the code found eight claims it didn't bear out, among them a red flat-battery alarm no one can see (the flat battery cuts the alarm panel's power too) and a largest breach that "needs" two players, which one player handles alone in a test. Then the rewrite itself promised gaps in the chart's track where the chart had no power, while the track joins those stretches with a straight line; caught by review. Again, found by a second audit: "the richer the resource, the deeper its zone" while the map put cobalt above manganese, a depth dial that "turns red" at the limit (its red arc is fixed), and an arm camera that names only deposits within reach (it names every one in view). Again in a question to the user on the low-oxygen layer's place in the room: it said one lighting test assertion stood in the way of one order, having read only one of the two assertions on the light layer's neighbours, so the answer had to be asked again. Read every assertion a question leans on.
 - **Guard:** this rule; `tests/game/mission_map.test.ts`, "should lay every dearer resource deeper than all of a cheaper one, …", holds the map to the spec's rule.
-- **Seen:** 2026-12-06, 2026-12-07, 2026-12-08
+- **Seen:** 2026-12-06, 2026-12-07, 2026-12-08, 2026-12-09
 
 #### When a new pick replaces an earlier one, search the logs and the spec for the old pick and fix every line that still names it
 

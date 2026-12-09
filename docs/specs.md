@@ -35,6 +35,7 @@
 ## Oxygen and hydraulics
 
 - The oxygen runs out as the crew breathes, a full crew's three times as fast as one player's, and faster while fires burn (a full crew's fires twice as fast). Holding the oxygen generator's button refills it, using more energy the emptier the supply.
+- Below the oxygen gauge's red mark the crew feels the lack of air, more the lower it goes, at its worst at 0%. Every walk, the walk to maintenance included, and welding, the extinguisher and the pump slow down, to 60% of their speed at 0%; the pump slows least for a bigger crew (to 93% for a full crew), so one pump still gains on the largest breach. Fires, starved of air, grow more slowly (to 40% at 0%), though they spread as often. Every sound is muffled, losing its high notes, while a heartbeat, unmuffled, grows louder and faster. The room view under the room strip blurs and darkens at its edges, still readable, and both swell a little on each heartbeat; the room strip stays sharp, and with reduced motion they don't swell. The oxygen generator, the hydraulic pump, the arm, burning methane and dumping cargo keep their full speed, so the air can always be won back: from the red mark, even the farthest walk to the generator, at its slowest and with a fully grown fire burning, arrives before the air runs out.
 - Hydraulic pressure lets the helm's levers move the thrust and the ballast tanks. Moving them uses pressure, and the system also leaks on its own, a full crew's five times as fast as one player's. In the gauge's red zone the thrust and the tanks move slowly; at 0 they stop. Holding the hydraulic pump's button refills it.
 
 ## Hull damage
@@ -55,7 +56,7 @@
 # Crew
 
 - From bow to stern: control room, pilot station, engine room, maintenance, mining room, damage control. A mission starts in the control room.
-- Walking takes time for each room crossed, a little more with the welder or the extinguisher in hand. Nothing can be done on the way, a walk can be turned round, and walking lets go of the job being held. A held job also stops once it's done (a leak sealed, a fire out, a deposit in the hold, a gauge full, a room pumped dry with no leak left in it), when the game pauses and when "Leave the mission?" opens.
+- Walking takes time for each room crossed, a little more with the welder or the extinguisher in hand, and more again short of air. Nothing can be done on the way, a walk can be turned round, and walking lets go of the job being held. A held job also stops once it's done (a leak sealed, a fire out, a deposit in the hold, a gauge full, a room pumped dry with no leak left in it), when the game pauses and when "Leave the mission?" opens.
 - Most jobs are done by holding a button where the job is.
 - Every player carries one tool at a time, whatever the size of the crew. Tools are taken and put back only at the tool rack in damage control, so changing tools means a walk back.
 

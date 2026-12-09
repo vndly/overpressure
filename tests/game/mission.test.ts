@@ -150,6 +150,33 @@ function holdUntilDone(mission: Mission, action: HeldAction): number {
   return time
 }
 
+/**
+ * Runs a mission for a while with its oxygen held at one level, as it would otherwise drain on its own.
+ * @param mission The mission.
+ * @param seconds How long.
+ * @param oxygen The oxygen level to hold.
+ * @param beforeStep Sets anything else the test holds still, before each step.
+ */
+function runAtOxygen(mission: Mission, seconds: number, oxygen: number, beforeStep = (): void => {}): void {
+  const steps = Math.round(seconds / Mission.STEP_SECONDS)
+  for (let i = 0; i < steps; i++) {
+    mission.oxygen.level = oxygen
+    beforeStep()
+    mission.step(Mission.STEP_SECONDS)
+  }
+}
+
+/**
+ * The share of normal speed a job runs at, at an oxygen level, from its share at 0% oxygen.
+ * @param mission The mission, for its oxygen red mark.
+ * @param oxygen The oxygen level.
+ * @param shareAtZero The job's share of normal speed at 0% oxygen.
+ */
+function speedAt(mission: Mission, oxygen: number, shareAtZero: number): number {
+  const strength = Math.max(0, 1 - oxygen / mission.balance.oxygenWarning)
+  return 1 - strength * (1 - shareAtZero)
+}
+
 describe('Mission', () => {
   afterEach(() => {
     vi.restoreAllMocks()
@@ -1221,6 +1248,194 @@ describe('Mission', () => {
 
       expect(mission.hull.leaks.map((leak) => leak.size)).toEqual([expect.closeTo(0.5)])
       expect(mission.takeEvents().some((event) => event.kind === 'leak')).toBe(true)
+    })
+  })
+
+  describe('low oxygen', () => {
+    it('should feel nothing above the red mark', () => {
+      const mission = testMission()
+
+      for (const level of [
+        100,
+        50,
+        mission.balance.oxygenWarning,
+      ]) {
+        mission.oxygen.level = level
+        expect(mission.breathlessness).toBe(0)
+      }
+    })
+
+    it('should grow from nothing at the red mark to full strength at 0%', () => {
+      const mission = testMission()
+
+      mission.oxygen.level = mission.balance.oxygenWarning / 2
+      expect(mission.breathlessness).toBeCloseTo(0.5)
+      mission.oxygen.level = 0
+      expect(mission.breathlessness).toBe(1)
+    })
+
+    it('should walk more slowly below the red mark, the walk to maintenance included', () => {
+      for (let crewSize = 1; crewSize <= MAX_CREW; crewSize++) {
+        const mission = testMission(crewSize)
+        const normal = mission.walkSecondsPerRoom
+        mission.oxygen.level = 0
+        expect(mission.walkSecondsPerRoom).toBeCloseTo(normal / mission.balance.lowOxygenWorkSpeed)
+
+        const level = mission.balance.oxygenWarning / 2
+        mission.walkTo('maintenance')
+        let time = 0
+        while (mission.here !== 'maintenance') {
+          if (time > 60) {
+            throw new Error('The player never reached maintenance')
+          }
+          runAtOxygen(mission, Mission.STEP_SECONDS, level)
+          time += Mission.STEP_SECONDS
+        }
+
+        // From the control room, 3 rooms away
+        const expected = 3 * normal / speedAt(mission, level, mission.balance.lowOxygenWorkSpeed)
+        expect(time).toBeGreaterThan(expected - 2 * Mission.STEP_SECONDS)
+        expect(time).toBeLessThan(expected + 2 * Mission.STEP_SECONDS)
+      }
+    })
+
+    it('should weld, pump and put out fires more slowly below the red mark, at every crew size', () => {
+      const level = 10
+      for (let crewSize = 1; crewSize <= MAX_CREW; crewSize++) {
+        /**
+         * How much of a breach one second of welding seals, in a dry room.
+         * @param oxygen The oxygen level held through it.
+         */
+        const welded = (oxygen: number): number => {
+          const mission = testMission(crewSize)
+          const leak = mission.hull.openLeak('engine')
+          walk(mission, 'damage')
+          mission.takeTool('welder')
+          walk(mission, 'engine')
+          mission.hold({
+            kind: 'weld',
+            leakId: leak.id,
+          })
+          runAtOxygen(mission, 1, oxygen, () => {
+            mission.hull.water.engine = 0
+          })
+          return 1 - leak.size
+        }
+        /**
+         * How much water one second of the carried pump takes out of a room.
+         * @param oxygen The oxygen level held through it.
+         */
+        const pumped = (oxygen: number): number => {
+          const mission = testMission(crewSize)
+          walk(mission, 'damage')
+          mission.takeTool('pump')
+          walk(mission, 'engine')
+          mission.hull.water.engine = 50
+          mission.hold({
+            kind: 'pump',
+          })
+          runAtOxygen(mission, 1, oxygen)
+          return 50 - mission.hull.water.engine
+        }
+        /**
+         * How much one second of the extinguisher takes off a fully grown fire, less what it grows meanwhile.
+         * @param oxygen The oxygen level held through it.
+         */
+        const putOut = (oxygen: number): number => {
+          const mission = testMission(crewSize)
+          walk(mission, 'damage')
+          mission.takeTool('extinguisher')
+          const fire = mission.fireWatch.ignite('damage')
+          fire.size = 1
+          mission.hold({
+            kind: 'extinguish',
+            fireId: fire.id,
+          })
+          runAtOxygen(mission, 1, oxygen)
+          return 1 - fire.size
+        }
+        const balance = testMission(crewSize).balance
+
+        expect(welded(level) / welded(100)).toBeCloseTo(speedAt(testMission(crewSize), level, balance.lowOxygenWorkSpeed), 3)
+        expect(pumped(level) / pumped(100)).toBeCloseTo(speedAt(testMission(crewSize), level, balance.lowOxygenPumpSpeed), 3)
+        expect(putOut(100)).toBeCloseTo(balance.extinguishPerSecond - balance.fireGrowthPerSecond, 3)
+        expect(putOut(level)).toBeCloseTo(
+          balance.extinguishPerSecond * speedAt(testMission(crewSize), level, balance.lowOxygenWorkSpeed)
+            - balance.fireGrowthPerSecond * speedAt(testMission(crewSize), level, balance.lowOxygenFireGrowth),
+          3,
+        )
+      }
+    })
+
+    it('should make oxygen at full speed however low the oxygen', () => {
+      /**
+       * How much oxygen one second at the generator adds, from a level.
+       * @param oxygen The level it starts from.
+       */
+      const made = (oxygen: number): number => {
+        const mission = testMission()
+        walk(mission, 'maintenance')
+        mission.oxygen.level = oxygen
+        mission.hold({
+          kind: 'oxygen',
+        })
+        run(mission, 1)
+        return mission.oxygen.level - oxygen
+      }
+
+      expect(made(5)).toBeCloseTo(made(60), 3)
+    })
+
+    it('should keep the hydraulic pump, the arm, burning methane and dumping cargo at full speed at low oxygen', () => {
+      const level = 5
+      /**
+       * The hydraulic pressure after one second at the pump, from 20.
+       * @param oxygen The oxygen level held through it.
+       */
+      const pressure = (oxygen: number): number => {
+        const mission = testMission()
+        walk(mission, 'maintenance')
+        mission.hydraulics.pressure = 20
+        mission.hold({
+          kind: 'hydraulics',
+        })
+        runAtOxygen(mission, 1, oxygen)
+        return mission.hydraulics.pressure
+      }
+      expect(pressure(level)).toBeCloseTo(pressure(100), 3)
+
+      const burning = testMission()
+      burning.cargo.add('methane')
+      burning.reactor.fuel = 50
+      walk(burning, 'mining')
+      burning.hold({
+        kind: 'burn',
+      })
+      runAtOxygen(burning, burning.balance.burnSecondsPerUnit + 0.1, level)
+      expect(burning.cargo.units.methane).toBe(0)
+
+      const dumping = testMission()
+      dumping.cargo.add('gold')
+      walk(dumping, 'mining')
+      dumping.hold({
+        kind: 'dump',
+        resource: 'gold',
+      })
+      runAtOxygen(dumping, dumping.balance.dumpSecondsPerUnit + 0.1, level)
+      expect(dumping.cargo.units.gold).toBe(0)
+
+      const mining = testMission()
+      const deposit = first(mining.deposits)
+      mining.body.x = deposit.x
+      mining.body.y = deposit.y - 10
+      walk(mining, 'mining')
+      mining.body.velocityX = 0
+      mining.hold({
+        kind: 'extract',
+        depositId: deposit.id,
+      })
+      runAtOxygen(mining, mining.extractTime(deposit.resource) + 0.2, level)
+      expect(deposit.extracted).toBe(true)
     })
   })
 

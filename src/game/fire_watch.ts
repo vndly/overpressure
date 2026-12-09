@@ -57,11 +57,13 @@ export class FireWatch {
    * Grows every fire for one step and lets fully grown ones spread. Returns the rooms that newly caught fire.
    * @param seconds The length of the step.
    * @param random Decides whether and where a fire spreads.
+   * @param growthShare The share of their normal growth the fires make, less when starved of air; their spread is
+   * left alone.
    */
-  step(seconds: number, random: Random): RoomId[] {
+  step(seconds: number, random: Random, growthShare = 1): RoomId[] {
     const spreadTo: RoomId[] = []
     for (const fire of [...this.fires]) {
-      fire.size = Math.min(1, fire.size + this.balance.fireGrowthPerSecond * seconds)
+      fire.size = Math.min(1, fire.size + this.balance.fireGrowthPerSecond * growthShare * seconds)
       if (fire.size < 1 || !random.chance(this.balance.fireSpreadChancePerSecond * seconds)) {
         continue
       }

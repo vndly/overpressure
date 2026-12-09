@@ -120,7 +120,10 @@ const BALANCE_TABLE = {
   oxygenDrainPerSecond: scaled(0.15, 0.45), // oxygen the crew breathes each second
   oxygenPerFirePerSecond: scaled(0.15, 0.3), // extra oxygen a fully grown fire burns each second
   oxygenFillPerSecond: 5, // oxygen the generator adds each second
-  oxygenWarning: 30, // oxygen below which the oxygen alarm lights
+  oxygenWarning: 30, // oxygen below which the oxygen alarm lights, and the crew starts to feel the lack of air
+  lowOxygenWorkSpeed: 0.6, // share of normal speed for walking, welding and the extinguisher at 0% oxygen
+  lowOxygenPumpSpeed: scaled(0.6, 0.93), // share of normal speed for the carried pump at 0% oxygen; a full crew's barely gains on the largest breach, so it slows least
+  lowOxygenFireGrowth: 0.4, // share of normal growth for fires at 0% oxygen, starved of air
 
   // ==== Hydraulics ====
   hydraulicsSteeringDrain: 2, // pressure used each second while the thrust or the ballast tanks move
