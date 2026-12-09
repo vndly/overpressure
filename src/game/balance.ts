@@ -80,6 +80,7 @@ const BALANCE_TABLE = {
   batteryWarning: 15, // energy below which the battery alarm lights
   reactorMaxOutput: 3, // energy per second at full power
   breakerLoadLimit: scaled(12.5, 11), // energy per second all systems may draw at once before a breaker trips; a ping at full thrust while the tanks blow goes over it for every crew
+  brownoutLoadShare: 0.9, // share of the breaker limit at which the lights dip
   overloadGraceSeconds: scaled(0.4, 0.2), // how long the load may stay above the limit before a breaker trips; shorter than a ping
   chartDraw: 0.04, // energy per second, always
   controlPanelDraw: 0.05, // energy per second, always

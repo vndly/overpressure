@@ -66,42 +66,42 @@ Checked 2026-12-08.
 
 The battery reports whether the emergency light is on and whether the draw is near overload, and a balance test proves only a ping can bring the draw near the limit.
 
-- [ ] **Read the rules.** Read `docs/lessons.md` (Simulation, Interface, Layout and Tests sections) and `docs/rejection.md` before writing code.
-- [ ] **Write the failing battery tests.** In `tests/game/power_grid.test.ts`, add:
+- [x] **Read the rules.** Read `docs/lessons.md` (Simulation, Interface, Layout and Tests sections) and `docs/rejection.md` before writing code.
+- [x] **Write the failing battery tests.** In `tests/game/power_grid.test.ts`, add:
   - `'should light the emergency lamps below the warning mark, and not at it'`: `battery = batteryWarning - 1` gives true, `battery = batteryWarning` gives false.
   - `'should put the emergency lamps out in a blackout'`: after a step that runs the battery flat, the reading is false.
   - `'should be near overload once the load reaches the dip share of the breaker limit'`: a step with `draw + burst` just at `brownoutLoadShare × breakerLoadLimit` gives true, just under gives false, and a blackout gives false.
   Run `npx vitest run tests/game/power_grid.test.ts` and see them fail.
-- [ ] **Write the failing balance tests.** In `tests/game/balance.test.ts`, add a `describe('lights', ...)` block looping over crew sizes 1 to `MAX_CREW`:
+- [x] **Write the failing balance tests.** In `tests/game/balance.test.ts`, add a `describe('lights', ...)` block looping over crew sizes 1 to `MAX_CREW`:
   - `'should dip the lights for a ping at full thrust, at every crew size'`: the always-on draws + `thrustDraw` + `sonarPingEnergy / sonarPingSeconds` ≥ `brownoutLoadShare × breakerLoadLimit`.
   - `'should never dip the lights for steady draws, at every crew size'`: the always-on draws + `thrustDraw` + `blowDraw` + the biggest single held job (the oxygen generator at an empty supply, `oxygenDraw × (1 + 100 × oxygenLateCostPerPercent)`, compared with `welderDraw`, `armDraw` and `hydraulicPumpDraw`) < `brownoutLoadShare × breakerLoadLimit`.
   Run them and see them fail.
-- [ ] **Add the share.** In `src/game/balance.ts`, Power section, below `breakerLoadLimit`, add `brownoutLoadShare: 0.9, // share of the breaker limit at which the lights dip`.
-- [ ] **Add the readings.** In `src/game/power_grid.ts`, add two getters, each with a JSDoc line: `emergencyLit` (not blacked out and `battery < batteryWarning`) and `nearOverload` (`load >= brownoutLoadShare × breakerLoadLimit`; `load` is already 0 in a blackout).
-- [ ] **Verify.** `npx vitest run tests/game/power_grid.test.ts tests/game/balance.test.ts` passes.
+- [x] **Add the share.** In `src/game/balance.ts`, Power section, below `breakerLoadLimit`, add `brownoutLoadShare: 0.9, // share of the breaker limit at which the lights dip`.
+- [x] **Add the readings.** In `src/game/power_grid.ts`, add two getters, each with a JSDoc line: `emergencyLit` (not blacked out and `battery < batteryWarning`) and `nearOverload` (`load >= brownoutLoadShare × breakerLoadLimit`; `load` is already 0 in a blackout).
+- [x] **Verify.** `npx vitest run tests/game/power_grid.test.ts tests/game/balance.test.ts` passes.
 
 ## Phase 2 — The light layer on the game screen
 
 The room view shows the amber wash, the blackout dark and the dip, and nothing else changes.
 
-- [ ] **Load the design skill.** Load the `frontend-design` skill before changing the UI.
-- [ ] **Write the failing screen tests.** In `tests/components/screens/game_screen.test.ts`, add a `describe('lighting', ...)` block (fake `setTimeout` and `clearTimeout` too, as the `depth shudder` suite does, and unmount as the file already does):
+- [x] **Load the design skill.** Load the `frontend-design` skill before changing the UI.
+- [x] **Write the failing screen tests.** In `tests/components/screens/game_screen.test.ts`, add a `describe('lighting', ...)` block (fake `setTimeout` and `clearTimeout` too, as the `depth shudder` suite does, and unmount as the file already does):
   - `'should wash the room in emergency light below the battery warning mark, and not at it'`: set `missionOf(wrapper).grid.battery`, `await wait(50)`, and check the light layer inside `main.game-room` carries the emergency class below the mark and no class at the mark.
   - `'should go darker with no amber in a blackout'`: set `grid.battery = 0` and `grid.blackout = true`; the layer carries the blackout class and not the emergency class.
   - `'should leave the room strip and the dialogs out of the light'`: the layer sits inside `main.game-room`, after `.game-room-view`, and the strip carries no lighting class.
   - `'should dip the lights once when the draw rises past the share, and not again while it stays there'`: drive `grid.nearOverload` through the mission (a ping at full thrust, or a `vi.spyOn` on the getter), check the dip class appears once and ends on its timer.
   - `'should not dip the lights for full thrust alone'`.
   Drive frames and timers by hand per the test lessons. Run them and see them fail.
-- [ ] **Add the colour tokens.** In `src/assets/styles.css`, on `:root`, add a "Room lighting" group with two `rgba()` tokens and end-of-line comments: the emergency amber wash (for example `--color-emergency-light`) and the blackout dark (for example `--color-blackout`).
-- [ ] **Add the layer.** In `src/components/screens/game_screen.vue`, after `.game-room-view` inside `main.game-room`, add an `aria-hidden="true"` element (for example `<div class="game-room-light">`) whose classes follow `mission.grid.emergencyLit` and `mission.grid.blackout`. Style it in the scoped block: `position: absolute; inset: 0; pointer-events: none;`, no z-index, transparent by default, the amber token when emergency lit, the blackout token in a blackout, with a short `/* ... */` purpose comment above each rule.
-- [ ] **Add the dip.** In `tick()`, while the mission runs, compare `current.grid.nearOverload` with its value on the previous frame (a plain variable in the script, like the shake's), and on a rise start the dip the way `shake()` starts the shake: record it at once, add the dip class on the next frame, remove it on a timer. The dip is a short keyframe animation on the light layer that briefly darkens it; the global reduced-motion rule cuts it. Give every new function a JSDoc block and every new variable an end-of-line comment.
-- [ ] **Verify.** `npx vitest run tests/components/screens/game_screen.test.ts` passes.
+- [x] **Add the colour tokens.** In `src/assets/styles.css`, on `:root`, add a "Room lighting" group with two `rgba()` tokens and end-of-line comments: the emergency amber wash (for example `--color-emergency-light`) and the blackout dark (for example `--color-blackout`).
+- [x] **Add the layer.** In `src/components/screens/game_screen.vue`, after `.game-room-view` inside `main.game-room`, add an `aria-hidden="true"` element (for example `<div class="game-room-light">`) whose classes follow `mission.grid.emergencyLit` and `mission.grid.blackout`. Style it in the scoped block: `position: absolute; inset: 0; pointer-events: none;`, no z-index, transparent by default, the amber token when emergency lit, the blackout token in a blackout, with a short `/* ... */` purpose comment above each rule.
+- [x] **Add the dip.** In `tick()`, while the mission runs, compare `current.grid.nearOverload` with its value on the previous frame (a plain variable in the script, like the shake's), and on a rise start the dip the way `shake()` starts the shake: record it at once, add the dip class on the next frame, remove it on a timer. The dip is a short keyframe animation on the light layer that briefly darkens it; the global reduced-motion rule cuts it. Give every new function a JSDoc block and every new variable an end-of-line comment.
+- [x] **Verify.** `npx vitest run tests/components/screens/game_screen.test.ts` passes.
 
 ## Phase 3 — Tune in the browser, update the docs, check everything
 
 The light is tuned by eye, the spec and logs describe it, and every check passes.
 
-- [ ] **Check and tune in Chrome.** Run `npm run dev` in the background and open a new tab at the dev server's address. Start a mission and use the dev drawer (backtick) to set the battery to 14, then 0, then back above 15. At each level check:
+- [x] **Check and tune in Chrome.** Run `npm run dev` in the background and open a new tab at the dev server's address. Start a mission and use the dev drawer (backtick) to set the battery to 14, then 0, then back above 15. At each level check:
   - the amber wash and the blackout dark show over the room view only, never over the strip or the Paused dialog (pause with P);
   - lit lamps keep their colours (amber warnings read apart from red alarms on the alarm panel), the sonar scope and the arm camera still read, and the "No power" plates read in the blackout;
   - clicks and drags on the controls under the wash still work;
@@ -109,8 +109,8 @@ The light is tuned by eye, the spec and logs describe it, and every check passes
   - the console has no errors;
   - repeat the battery checks in a window 360 px wide.
   Tune the two tokens' strength and the dip's length. Close the tab and stop the server.
-- [ ] **Update the spec.** In `docs/specs.md`, "Power and breakers": add that below the battery's warning mark the room view is washed in dim amber emergency light with every gauge still working, that a blackout puts it out and darkens the room view further, and that the lights dip when the draw nears the breaker limit (a ping at strong thrust). Mention that the room strip stays unlit by either.
-- [ ] **Log the passed-over reasons.** In `docs/rejection.md`, under "## Rules", add entries dated on the day they are written, each with why it was cut and what was chosen instead (the amber below the warning mark and the dip near overload):
+- [x] **Update the spec.** In `docs/specs.md`, "Power and breakers": add that below the battery's warning mark the room view is washed in dim amber emergency light with every gauge still working, that a blackout puts it out and darkens the room view further, and that the lights dip when the draw nears the breaker limit (a ping at strong thrust). Mention that the room strip stays unlit by either.
+- [x] **Log the passed-over reasons.** In `docs/rejection.md`, under "## Rules", add entries dated on the day they are written, each with why it was cut and what was chosen instead (the amber below the warning mark and the dip near overload):
   - separate emergency-light triggers for a shut-down reactor or an empty fuel tank (the low battery covers both);
   - a room's lights knocked out by a hit, with a lighting breaker per room (adds breakers, overlaps the breakers a hit trips);
   - a manual "rig for red" switch with a power draw for the lights, and phosphor screens reading better in red (the saving would be the only reason to switch, making a chore rather than a choice);
@@ -118,11 +118,11 @@ The light is tuned by eye, the spec and logs describe it, and every check passes
   - a blackout that leaves the amber on, or that brings the room back to normal (breaks the rule that nothing works without power, or makes a flat battery look brighter than a low one);
   - lamps and screens lifted above the wash, or only walls and panel faces darkened (a z-index breaks the layering lesson; per-part darkening can't spare lamps inside panels).
   Leave the existing "Other panel colours: hammertone blue, control-room teal, red night lighting" entry as it is: it is about the boat's permanent colours, which this temporary light does not change.
-- [ ] **Check `AGENTS.md`.** Fix any line the change makes untrue (expected: none, since no file is added, renamed or removed).
-- [ ] **Record lessons.** If any bug was fixed along the way, add or sharpen a rule in `docs/lessons.md` in its format.
-- [ ] **Run every check.** Run `npm run lint:fix` and fix what remains, then `npm test`, then `npm run build`.
-- [ ] **Review.** Run the `delta-review` skill on the files changed; if it applies fixes, re-run the affected tests.
-- [ ] **Verify.** `npm run verify` passes, and the browser check above is done.
+- [x] **Check `AGENTS.md`.** Fix any line the change makes untrue (expected: none, since no file is added, renamed or removed).
+- [x] **Record lessons.** If any bug was fixed along the way, add or sharpen a rule in `docs/lessons.md` in its format.
+- [x] **Run every check.** Run `npm run lint:fix` and fix what remains, then `npm test`, then `npm run build`.
+- [x] **Review.** Run the `delta-review` skill on the files changed; if it applies fixes, re-run the affected tests.
+- [x] **Verify.** `npm run verify` passes, and the browser check above is done.
 
 ## Tests
 
@@ -146,11 +146,11 @@ The light is tuned by eye, the spec and logs describe it, and every check passes
 
 ## Done when
 
-- [ ] At a battery of 15 or more the room view looks as before.
-- [ ] Below 15 and not flat, the room view under the strip shows the amber wash, with gauges, lamps and screens still working and readable.
-- [ ] In a blackout the amber is gone and the room view is darker, the "No power" plates still readable.
-- [ ] A ping at full thrust dips the lights once, at every crew size; steady draws never do; a solo player's bare ping does not.
-- [ ] With reduced motion on, the wash and dark still show and the lights never dip.
-- [ ] The room strip and the dialogs are never washed or dimmed, and controls under the wash still take clicks.
-- [ ] `docs/specs.md` describes the lighting, and `docs/rejection.md` logs the passed-over reasons.
-- [ ] `npm run verify` passes, the `delta-review` skill has run, and the Chrome check is done on desktop and at 360 px with the console clean.
+- [x] At a battery of 15 or more the room view looks as before.
+- [x] Below 15 and not flat, the room view under the strip shows the amber wash, with gauges, lamps and screens still working and readable.
+- [x] In a blackout the amber is gone and the room view is darker, the "No power" plates still readable.
+- [x] A ping at full thrust dips the lights once, at every crew size; steady draws never do; a solo player's bare ping does not.
+- [x] With reduced motion on, the wash and dark still show and the lights never dip.
+- [x] The room strip and the dialogs are never washed or dimmed, and controls under the wash still take clicks.
+- [x] `docs/specs.md` describes the lighting, and `docs/rejection.md` logs the passed-over reasons.
+- [x] `npm run verify` passes, the `delta-review` skill has run, and the Chrome check is done on desktop and at 360 px with the console clean.

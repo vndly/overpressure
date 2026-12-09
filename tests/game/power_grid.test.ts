@@ -64,6 +64,46 @@ describe('PowerGrid', () => {
     })
   })
 
+  describe('emergencyLit', () => {
+    it('should light the emergency lamps below the warning mark, and not at it', () => {
+      const grid = new PowerGrid(balance)
+
+      grid.battery = balance.batteryWarning - 1
+      expect(grid.emergencyLit).toBe(true)
+
+      grid.battery = balance.batteryWarning
+      expect(grid.emergencyLit).toBe(false)
+    })
+
+    it('should put the emergency lamps out in a blackout', () => {
+      const grid = new PowerGrid(balance)
+      grid.battery = 0.5
+
+      grid.step(1, 0, 2, 0)
+
+      expect(grid.blackout).toBe(true)
+      expect(grid.emergencyLit).toBe(false)
+    })
+  })
+
+  describe('nearOverload', () => {
+    it('should be near overload once the load reaches the dip share of the breaker limit', () => {
+      const grid = new PowerGrid(balance)
+      const share = balance.brownoutLoadShare * balance.breakerLoadLimit
+
+      grid.step(0.01, 0, 0, share)
+      expect(grid.nearOverload).toBe(true)
+
+      grid.step(0.01, 0, 0, share - 0.01)
+      expect(grid.nearOverload).toBe(false)
+
+      grid.battery = 0.01
+      grid.step(1, 0, 1, share)
+      expect(grid.blackout).toBe(true)
+      expect(grid.nearOverload).toBe(false)
+    })
+  })
+
   describe('spend', () => {
     it('should pay for a burst only when the battery holds enough', () => {
       const grid = new PowerGrid(balance)

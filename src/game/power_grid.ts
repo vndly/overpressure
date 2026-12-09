@@ -30,6 +30,16 @@ export class PowerGrid {
     return !this.blackout
   }
 
+  /** Whether the emergency lamps light the rooms: the battery is low but not flat */
+  get emergencyLit(): boolean {
+    return !this.blackout && this.battery < this.balance.batteryWarning
+  }
+
+  /** Whether the last step's load came near enough to the breaker limit to dip the lights; never in a blackout, where nothing draws */
+  get nearOverload(): boolean {
+    return this.load >= this.balance.brownoutLoadShare * this.balance.breakerLoadLimit
+  }
+
   /**
    * Charges the battery, pays for this step's steady draw and checks the load against the breaker limit.
    * Returns true when the load has stayed above the limit long enough to trip a breaker.

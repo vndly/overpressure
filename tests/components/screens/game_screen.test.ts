@@ -469,6 +469,103 @@ describe('GameScreen', () => {
     })
   })
 
+  describe('lighting', () => {
+    /**
+     * The see-through layer that lights the room.
+     * @param wrapper The mounted app.
+     */
+    function lightOf(wrapper: VueWrapper) {
+      return wrapper.get('main.game-room > .game-room-light')
+    }
+
+    beforeEach(() => {
+      // The dip ends on a timer, so this suite runs timers on the fake clock too
+      vi.useFakeTimers({
+        toFake: [
+          'requestAnimationFrame',
+          'cancelAnimationFrame',
+          'performance',
+          'setTimeout',
+          'clearTimeout',
+        ],
+      })
+    })
+
+    it('should wash the room in emergency light below the battery warning mark, and not at it', async () => {
+      const wrapper = await openMission()
+      const mission = missionOf(wrapper)
+
+      mission.grid.battery = mission.balance.batteryWarning - 1
+      await wait(50)
+      expect(lightOf(wrapper).classes()).toContain('is-emergency')
+
+      mission.grid.battery = mission.balance.batteryWarning
+      await wait(50)
+      expect(mission.grid.battery).toBeGreaterThanOrEqual(mission.balance.batteryWarning)
+      expect(lightOf(wrapper).classes()).toEqual(['game-room-light'])
+    })
+
+    it('should go darker with no amber in a blackout', async () => {
+      const wrapper = await openMission()
+      const grid = missionOf(wrapper).grid
+
+      grid.battery = 0
+      grid.blackout = true
+      await wait(50)
+
+      expect(lightOf(wrapper).classes()).toContain('is-blackout')
+      expect(lightOf(wrapper).classes()).not.toContain('is-emergency')
+    })
+
+    it('should leave the room strip and the dialogs out of the light', async () => {
+      const wrapper = await openMission()
+      missionOf(wrapper).grid.battery = 0
+      await wait(50)
+
+      const light = lightOf(wrapper)
+      expect(light.element.previousElementSibling?.classList.contains('game-room-view')).toBe(true)
+      expect(light.element.nextElementSibling).toBeNull()
+      expect(light.attributes('aria-hidden')).toBe('true')
+      expect(wrapper.get('.room-strip').find('.game-room-light').exists()).toBe(false)
+      expect(wrapper.get('.room-strip').classes()).not.toContain('is-emergency')
+      expect(wrapper.get('.room-strip').classes()).not.toContain('is-blackout')
+    })
+
+    it('should dip the lights once when the draw rises past the share, and not again while it stays there', async () => {
+      const wrapper = await openMission()
+      const mission = missionOf(wrapper)
+      mission.helm.setThrust(1)
+      mission.helm.actualThrust = 1
+      await wait(50)
+      expect(lightOf(wrapper).classes()).not.toContain('is-dipping')
+
+      expect(mission.ping()).toBe(true)
+      await wait(50)
+      expect(mission.grid.nearOverload).toBe(true)
+      expect(lightOf(wrapper).classes()).toContain('is-dipping')
+
+      await wait(350)
+      expect(mission.grid.nearOverload).toBe(true)
+      expect(lightOf(wrapper).classes()).not.toContain('is-dipping')
+
+      await wait(500)
+      expect(mission.grid.nearOverload).toBe(false)
+      expect(lightOf(wrapper).classes()).not.toContain('is-dipping')
+    })
+
+    it('should not dip the lights for full thrust alone', async () => {
+      const wrapper = await openMission()
+      const mission = missionOf(wrapper)
+
+      mission.helm.setThrust(1)
+      mission.helm.actualThrust = 1
+      await wait(500)
+
+      expect(mission.grid.load).toBeGreaterThan(mission.balance.thrustDraw)
+      expect(lightOf(wrapper).classes()).not.toContain('is-dipping')
+    })
+  })
+
   it('should keep the sound of a held job going while it gets done, and stop it while blocked or paused', async () => {
     const work = vi.spyOn(SoundBoard.prototype, 'work')
     const wrapper = await openMission()

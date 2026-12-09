@@ -532,6 +532,42 @@ Each entry: the idea, the date, why it was cut, and what was chosen instead. Gro
 - **Why cut:** passed over; like nonstop depth shaking, it would spoil the fine controls.
 - **Instead:** low oxygen blurs and darkens the room view, muffles the sound and slows hard work; fires also grow more slowly.
 
+### Emergency lighting for a shut-down reactor or an empty fuel tank
+
+- **Date:** 2026-12-09
+- **Why cut:** passed over; both soon drain the battery below its warning mark, which already lights the amber.
+- **Instead:** the room view is washed in dim amber below the battery's warning mark, and the lights dip when the draw nears the breaker limit.
+
+### A room's lights knocked out by a collision or a mine, with a lighting breaker per room
+
+- **Date:** 2026-12-09
+- **Why cut:** passed over; it adds a breaker to every room and overlaps the breakers a hit already trips.
+- **Instead:** the room view is washed in dim amber below the battery's warning mark, and the lights dip when the draw nears the breaker limit.
+
+### A manual "rig for red" switch, with a power draw for the lights and phosphor screens reading better in red
+
+- **Date:** 2026-12-09
+- **Why cut:** passed over; without its own draw the lights save nothing, and with one the saving is the only reason to switch, a chore rather than a choice.
+- **Instead:** the room view is washed in dim amber below the battery's warning mark, and the lights dip when the draw nears the breaker limit.
+
+### Red light for surfacing at night, and dark running to keep away patrolling animals
+
+- **Date:** 2026-12-09
+- **Why cut:** passed over; both wait on features that don't exist (surfacing, animals).
+- **Instead:** the room view is washed in dim amber below the battery's warning mark, and the lights dip when the draw nears the breaker limit.
+
+### A blackout that leaves the amber on, or brings the room back to normal light
+
+- **Date:** 2026-12-09
+- **Why cut:** passed over; leaving the amber on breaks the rule that nothing using energy works without power, and normal light would make a flat battery look brighter than a low one.
+- **Instead:** a blackout puts the amber out and darkens the room view further.
+
+### Lamps and screens lifted above the emergency light, or only walls and panel faces darkened
+
+- **Date:** 2026-12-09
+- **Why cut:** passed over; lifting them needs a z-index, which once put a wire puzzle over the Paused dialog, and darkening part by part touches many components and can't spare the lamps inside panels.
+- **Instead:** one see-through wash over the whole room view, under which lamps and screens dim with the room.
+
 ## Sound
 
 ### Other takes of the game's sounds and of the new footsteps

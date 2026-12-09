@@ -1,5 +1,20 @@
 import {describe, it, expect} from 'vitest'
 import {clampCrewSize, MAX_CREW, resolveBalance} from '@/game/balance'
+import type {Balance} from '@/game/balance'
+
+/**
+ * The energy per second the boat's panels draw all the time, with nothing running.
+ * @param balance The crew's balance values.
+ */
+function alwaysOnDraw(balance: Balance): number {
+  return balance.chartDraw
+    + balance.controlPanelDraw
+    + balance.alarmPanelDraw
+    + balance.pilotPanelDraw
+    + balance.damageBoardDraw
+    + 4 * balance.engineGaugeDraw
+    + balance.holdFuelGaugeDraw
+}
 
 describe('balance', () => {
   describe('resolveBalance', () => {
@@ -43,6 +58,30 @@ describe('balance', () => {
 
         expect(lift).toBeGreaterThanOrEqual(balance.cargoCapacity + (balance.floodWarning / 100) * balance.waterMassAtFull)
         expect(room).toBeGreaterThan(balance.fuelMassAtFull)
+      }
+    })
+  })
+
+  describe('lights', () => {
+    it('should dip the lights for a ping at full thrust, at every crew size', () => {
+      for (let crewSize = 1; crewSize <= MAX_CREW; crewSize++) {
+        const balance = resolveBalance(crewSize)
+
+        const load = alwaysOnDraw(balance) + balance.thrustDraw + balance.sonarPingEnergy / balance.sonarPingSeconds
+
+        expect(load).toBeGreaterThanOrEqual(balance.brownoutLoadShare * balance.breakerLoadLimit)
+      }
+    })
+
+    it('should never dip the lights for steady draws, at every crew size', () => {
+      for (let crewSize = 1; crewSize <= MAX_CREW; crewSize++) {
+        const balance = resolveBalance(crewSize)
+
+        const oxygenAtEmptySupply = balance.oxygenDraw * (1 + 100 * balance.oxygenLateCostPerPercent)
+        const biggestHeldJob = Math.max(oxygenAtEmptySupply, balance.welderDraw, balance.armDraw, balance.hydraulicPumpDraw)
+        const load = alwaysOnDraw(balance) + balance.thrustDraw + balance.blowDraw + biggestHeldJob
+
+        expect(load).toBeLessThan(balance.brownoutLoadShare * balance.breakerLoadLimit)
       }
     })
   })

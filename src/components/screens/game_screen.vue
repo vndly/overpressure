@@ -37,6 +37,7 @@ const ROOM_SCREENS: Record<RoomId, Component> = {
 const ALARM_GAP_MS = 1500 // the alarm sounds at most this often
 const SHAKE_MS = 450 // how long the room shakes after a hit or a creak below the depth limit
 const FAINTEST_SHUDDER = 0.2 // how hard a creak just below the depth limit shakes the room, where a hit's shake is 1
+const DIP_MS = 300 // how long the lights dip when the draw rises near the breaker limit
 
 /** The dev drawer, loaded only on the dev server so the production build leaves it out */
 const DevPanel = import.meta.env.DEV ? defineAsyncComponent(() => import('@/components/dev/dev_panel.vue')) : null
@@ -62,6 +63,7 @@ const muted = ref(false)
 const devOpen = ref(false) // whether the dev drawer is open; only the dev server has one
 const shaking = ref(false)
 const shakeStrength = ref(1) // how hard the room shakes, where a hit's shake is 1
+const dipping = ref(false) // whether the room's lights are dipping
 const sound = new SoundBoard()
 provide(SOUND_BOARD, sound) // the controls play their own feel under the hand on it
 let frame = 0 // the pending animation frame
@@ -69,6 +71,9 @@ let lastFrameAt = 0 // when the last frame ran, in milliseconds
 let unsimulated = 0 // seconds of real time not yet simulated
 let shakeTimer = 0 // ends the current shake
 let shakeFrame = 0 // the frame that starts the shake asked for, 0 when none is waiting
+let dipTimer = 0 // ends the current dip of the lights
+let dipFrame = 0 // the frame that starts the dip asked for, 0 when none is waiting
+let wasNearOverload = false // whether the draw was near the breaker limit on the last frame the mission ran, so the lights dip only as it rises
 let lastAlarmAt = -Infinity // when the alarm last sounded
 let knownEmergencies = new Set<string>() // emergency messages already announced
 let answerLeaving: ((leave: boolean) => void) | null = null // lets the navigation waiting on the Leave the mission? dialog go on, or stops it
@@ -146,6 +151,12 @@ function tick(now: number): void {
       shake(shudderStrength(current))
     }
     announceEmergencies(current, now)
+    // The lights dip as the draw rises near the breaker limit, not on every frame it stays there
+    const nearOverload = current.grid.nearOverload
+    if (nearOverload && !wasNearOverload) {
+      dip()
+    }
+    wasNearOverload = nearOverload
   }
   frame = requestAnimationFrame(tick)
 }
@@ -200,6 +211,22 @@ function shake(strength: number): void {
 }
 
 /**
+ * Dips the room's lights for a moment, starting the dip again if one is still going.
+ */
+function dip(): void {
+  dipping.value = false
+  window.clearTimeout(dipTimer)
+  cancelAnimationFrame(dipFrame)
+  dipFrame = requestAnimationFrame(() => {
+    dipFrame = 0
+    dipping.value = true
+    dipTimer = window.setTimeout(() => {
+      dipping.value = false
+    }, DIP_MS)
+  })
+}
+
+/**
  * Pauses or resumes the mission; does nothing for a crew bigger than one.
  */
 function togglePause(): void {
@@ -234,6 +261,7 @@ function playAgain(): void {
   missionNumber.value += 1
   paused.value = false
   knownEmergencies = new Set()
+  wasNearOverload = false
 }
 
 /**
@@ -362,6 +390,8 @@ onMounted(() => {
 onBeforeUnmount(() => {
   cancelAnimationFrame(frame)
   window.clearTimeout(shakeTimer)
+  window.clearTimeout(dipTimer)
+  cancelAnimationFrame(dipFrame)
   window.removeEventListener('keydown', onKeydown)
   window.removeEventListener('pointerdown', onPointerGesture)
   window.removeEventListener('pointerup', onPointerGesture)
@@ -392,6 +422,12 @@ onBeforeUnmount(() => {
           <p v-worn class="label-plate game-corridor-plate">Walking to {{ ROOM_IN_SENTENCE[mission.crew.destination] }}</p>
         </div>
       </div>
+      <!-- The room's light, laid over the room view by page order: amber on a low battery, dark in a blackout -->
+      <div
+        class="game-room-light"
+        :class="{'is-emergency': mission.grid.emergencyLit, 'is-blackout': mission.grid.blackout, 'is-dipping': dipping}"
+        aria-hidden="true"
+      />
     </main>
     <div v-if="pausedDialogOpen" class="dialog" role="dialog" aria-modal="true" aria-labelledby="game-paused-title">
       <div v-worn="'paused'" class="dialog-card">
@@ -458,6 +494,56 @@ onBeforeUnmount(() => {
   position: relative;
   height: 100%;
   overflow: auto;
+}
+
+/* The room's light over its view: stays put while the room scrolls, and lets every click through to the controls under it */
+.game-room-light {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+/* The emergency lamps' dim amber while the battery is low */
+.game-room-light.is-emergency {
+  background: var(--color-emergency-light);
+}
+
+/* A blackout puts the emergency lamps out too */
+.game-room-light.is-blackout {
+  background: var(--color-blackout);
+}
+
+/* The lights flicker down for a moment as the draw nears the breaker limit; at rest the dip shows nothing, so reduced
+   motion, which cuts the animation short, leaves no flash */
+.game-room-light::after {
+  position: absolute;
+  inset: 0;
+  background: var(--color-blackout);
+  opacity: 0;
+  content: '';
+}
+
+.game-room-light.is-dipping::after {
+  animation: game-light-dip 0.3s linear;
+}
+
+@keyframes game-light-dip {
+  0%,
+  100% {
+    opacity: 0;
+  }
+
+  15% {
+    opacity: 1;
+  }
+
+  35% {
+    opacity: 0.35;
+  }
+
+  55% {
+    opacity: 0.8;
+  }
 }
 
 /* A hit against the hull jolts the whole room, and below the depth limit each creak shudders it, harder the deeper */
