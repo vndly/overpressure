@@ -352,6 +352,12 @@ Each entry: the idea, the date, why it was cut, and what was chosen instead. Gro
 - **Why cut:** passed over in the panel messages review (https://claude.ai/artifact/7V8ZAi9e2eCePMNVpmp6S6); the user found words that show up and go away on a panel unrealistic, and chose lamps alone.
 - **Instead:** every note on a panel becomes a lamp with a fixed name plate, the tool in hand included (option C, "Lamps only").
 
+### A fixed damage station on every room's wall, or one that shows up whole while the room has any damage; and tool lamps on the damage plates
+
+- **Date:** 2026-12-09
+- **Why cut:** passed over in the damage plates review (https://claude.ai/artifact/7V8ZAi9e2eCePMNVpmp6S6, round 2); the user expects the plates to show up only while there is a fire, a leak or water, and had the lamps saying whether the right tool is in hand taken off.
+- **Instead:** a plate shows up for each fire, each leak and the room's water while it lasts, with its red lamp, gauge and job button, and no lamp or note about the tool; the room strip already shows the tool in hand.
+
 ## Controls
 
 ### A helm that moves the boat only while held

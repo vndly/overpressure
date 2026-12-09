@@ -255,18 +255,20 @@ const handLabel = computed(() => toolInHand.value === null ? 'Nothing in hand' :
   stroke-width: 2;
 }
 
+/* As tall as the rooms, leaving clear the strip under them where the crew figure walks */
 .room-strip-tools {
   display: flex;
-  align-items: center;
+  align-self: stretch;
+  align-items: stretch;
   gap: 0.5rem;
+  padding-bottom: 0.375rem;
 }
 
-/* The tool slot: a black bezel round a dark recess */
+/* The tool slot: a black bezel round a dark recess, as tall as the rooms */
 .room-strip-hand {
   display: block;
   flex: none;
   width: 1.875rem;
-  height: 2.5rem;
   padding: 0.125rem;
   border: 0.1875rem solid var(--color-plate);
   border-radius: 0.3125rem;
@@ -338,17 +340,9 @@ const handLabel = computed(() => toolInHand.value === null ? 'Nothing in hand' :
     display: none;
   }
 
-  /* The slot as tall as the rooms, leaving clear the strip under them where the crew figure walks */
-  .room-strip-tools {
-    align-self: stretch;
-    align-items: stretch;
-    padding-bottom: 0.375rem;
-  }
-
-  /* As wide as the drawing needs to fill the taller window */
+  /* As wide as the drawing needs to fill the taller rooms' height */
   .room-strip-hand {
     width: 2.4375rem;
-    height: auto;
     padding: 0.0625rem;
     border-width: 0.125rem;
   }
