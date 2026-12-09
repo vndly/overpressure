@@ -37,6 +37,52 @@ async function settle(): Promise<void> {
   })
 }
 
+/**
+ * The shelf's module afresh, with nothing painting.
+ */
+async function freshShelf() {
+  vi.resetModules()
+  return await import('@/components/rooms/picture_shelf')
+}
+
+/**
+ * Holds the frames back, to run one at a time.
+ * @returns Runs the frames asked for so far, as the next frame does, once the promises waiting have gone on.
+ */
+function heldFrames(): () => Promise<void> {
+  const frames: FrameRequestCallback[] = []
+  vi.spyOn(window, 'requestAnimationFrame').mockImplementation((callback: FrameRequestCallback) => {
+    frames.push(callback)
+    return frames.length
+  })
+  return async () => {
+    await settle()
+    for (const frame of frames.splice(0)) {
+      frame(0)
+    }
+    await settle()
+  }
+}
+
+/**
+ * A painting a test ends when it likes.
+ */
+function heldPainting(): {paint: () => Promise<Piece[] | null>,
+  end: () => void} {
+  let end = (): void => undefined
+  const painting = new Promise<Piece[] | null>((resolve) => {
+    end = () => {
+      resolve(null)
+    }
+  })
+  return {
+    paint: () => painting,
+    end: () => {
+      end()
+    },
+  }
+}
+
 describe('PictureShelf', () => {
   afterEach(() => {
     vi.restoreAllMocks()
@@ -125,6 +171,126 @@ describe('PictureShelf', () => {
       second.release()
       await settle()
       expect(freed).toEqual(['blob:shelf/1'])
+    })
+  })
+
+  describe('whenPaintingDone', () => {
+    it('should wait for a picture being painted until it is done, and two frames more', async () => {
+      const nextFrame = heldFrames()
+      const {
+        PictureShelf: FreshShelf,
+        whenPaintingDone,
+      } = await freshShelf()
+      const painting = heldPainting()
+      void new FreshShelf(2).hold('wall', painting.paint)
+      let done = false
+      void whenPaintingDone().then(() => {
+        done = true
+      })
+
+      for (let i = 0; i < 5; i++) {
+        await nextFrame()
+      }
+      expect(done).toBe(false)
+      painting.end()
+      await nextFrame()
+      expect(done).toBe(false)
+      await nextFrame()
+      expect(done).toBe(true)
+    })
+
+    it('should be done at once when nothing has been painted', async () => {
+      heldFrames()
+      const {
+        whenPaintingDone,
+      } = await freshShelf()
+      let done = false
+      void whenPaintingDone().then(() => {
+        done = true
+      })
+
+      await settle()
+      expect(done).toBe(true)
+    })
+
+    it('should keep waiting for a picture asked for in the frame after another is done', async () => {
+      const nextFrame = heldFrames()
+      const {
+        PictureShelf: FreshShelf,
+        whenPaintingDone,
+      } = await freshShelf()
+      const shelf = new FreshShelf(2)
+      const first = heldPainting()
+      const second = heldPainting()
+      void shelf.hold('panel', first.paint)
+      let done = false
+      void whenPaintingDone().then(() => {
+        done = true
+      })
+
+      first.end()
+      await nextFrame()
+      void shelf.hold('wall', second.paint)
+      for (let i = 0; i < 5; i++) {
+        await nextFrame()
+      }
+      expect(done).toBe(false)
+      second.end()
+      await nextFrame()
+      await nextFrame()
+      expect(done).toBe(true)
+    })
+
+    it('should be done all the same when a frame it was counting on never came, as when the frames were stopped', async () => {
+      const frames: FrameRequestCallback[] = []
+      vi.spyOn(window, 'requestAnimationFrame').mockImplementation((callback: FrameRequestCallback) => {
+        frames.push(callback)
+        return frames.length
+      })
+      const {
+        PictureShelf: FreshShelf,
+        whenPaintingDone,
+      } = await freshShelf()
+      const painting = heldPainting()
+      void new FreshShelf(2).hold('wall', painting.paint)
+      painting.end()
+      await settle()
+      // The frames asked for so far are lost
+      frames.splice(0)
+
+      let done = false
+      void whenPaintingDone().then(() => {
+        done = true
+      })
+      for (let i = 0; i < 3; i++) {
+        for (const frame of frames.splice(0)) {
+          frame(0)
+        }
+        await settle()
+      }
+
+      expect(done).toBe(true)
+    })
+
+    it('should not count a picture kept from before as painting', async () => {
+      const nextFrame = heldFrames()
+      const {
+        PictureShelf: FreshShelf,
+        whenPaintingDone,
+      } = await freshShelf()
+      const shelf = new FreshShelf(2)
+      await shelf.hold('wall', () => onePiece('blob:shelf/1'))
+      await nextFrame()
+      await nextFrame()
+
+      void shelf.hold('wall', () => onePiece('blob:shelf/2'))
+      let done = false
+      void whenPaintingDone().then(() => {
+        done = true
+      })
+
+      await settle()
+      expect(done).toBe(true)
     })
   })
 

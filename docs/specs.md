@@ -2,7 +2,7 @@
 
 - A crew takes a submarine from its start to the dock, mining the seabed on the way, and sells the cargo there. This spec calls the submarine the boat, as the game does.
 - Its rooms are 1960s analog consoles: painted steel panels, cream dials, brass wheels, bakelite knobs and phosphor screens.
-- Everything aboard is worn by damp and use. The panels and walls are in rubbed, chipped and rust-streaked wrinkle paint. Every other part wears as its material would: paint as the panels do, bakelite rubbed shiny, cream faces and cards gone yellow and spotted, black plates chipped to their white core, glass smudged, all of it grimy. Moving parts carry their wear as they turn or slide, and the needles, wires and lamp light stay clean.
+- Everything aboard is worn by damp and use. The panels and walls are in rubbed, chipped and rust-streaked wrinkle paint, lightly worn as set in the wear lab: the wrinkle shallow, the panels a little cleaner, the walls' rust and streaks half what they first were. Every other part wears as its material would: paint as the panels do, bakelite rubbed shiny, cream faces and cards gone yellow and spotted, black plates chipped to their white core, glass smudged (the screens' glass faintly), all of it grimy. Moving parts carry their wear as they turn or slide, and the needles, wires and lamp light stay clean.
 - The prototype is played by one player, who carries every task alone.
 
 # Mission
@@ -105,6 +105,7 @@ Each panel of a powered system has its breaker lamp beside its name. A tripped b
 - The game is made for desktop and for phones held upright, down to 360 px wide. On screens up to 1024 px wide a room's panels stack and the room scrolls.
 - Before anything else the game asks the player's name (at most 20 characters) and won't go on without one. The browser keeps it, and the home screen's settings change it. Nothing uses the name yet.
 - Home screen: the title, the mission's name, Start mission and Settings.
+- Starting a mission, Play again included, first shows a loading screen, "Getting the boat ready", with a lamp for each room bow to stern, named as on the room strip, lit as that room's wear is painted. The mission waits behind it and starts in the control room once all six are lit, so every room shows fully worn the moment the player walks in.
 - Game screen: one room at a time under the room strip, filling the screen on desktop. The strip shows the rooms bow to stern with a crew figure walking along it, the tool in hand at its right, before its buttons (the tool's cabinet drawing in a small dark window, or an empty brass hook), then Mute (or M) and, for a solo player, Pause. Clicking a room, or pressing its number from 1 to 6, walks there; on the way the room reads "Walking to…".
 - Only a solo player can pause (the Pause button, P or Escape, and sending the tab into the background in the built game): a crew can't stop the boat for one of them.
 - Leaving a mission under way from inside the game (the Paused dialog's Leave mission button, or the browser's back button) asks first ("Leave the mission?"): a solo mission waits while it asks, a crew's runs on. Leaving the site any other way (typing an address, closing or reloading the tab) gets only the browser's own question, and only in the built game. A finished mission leaves at once.

@@ -18,11 +18,34 @@ import {loadPlayerName, savePlayerName} from '@/settings/player_name'
 let mounted: VueWrapper | null = null // the app under test, unmounted after each test
 
 /**
- * Opens the mission in the whole app, its frames run by the fake clock.
+ * The loading screen, which may not be showing.
+ * @param wrapper The mounted app.
+ */
+function loadingScreen(wrapper: VueWrapper) {
+  return wrapper.find('[role="dialog"][aria-labelledby="loading-screen-title"]')
+}
+
+/**
+ * Runs frames on the fake clock until the loading screen has gone, once every room's wear is painted.
+ * @param wrapper The mounted app.
+ */
+async function finishLoading(wrapper: VueWrapper): Promise<void> {
+  for (let i = 0; i < 500 && loadingScreen(wrapper).exists(); i++) {
+    vi.advanceTimersByTime(16)
+    await flushPromises()
+  }
+  if (loadingScreen(wrapper).exists()) {
+    throw new Error('The loading screen never went')
+  }
+}
+
+/**
+ * Opens the mission in the whole app, its frames run by the fake clock, and waits for it to load.
  * @param query The address's query, such as '?crew=3'.
  * @param onPage Whether to put the app on the page, so it can take the keyboard.
+ * @param loaded Whether to wait for the loading screen to go.
  */
-async function openMission(query = '', onPage = false) {
+async function openMission(query = '', onPage = false, loaded = true) {
   await router.push(`/play${query}`)
   const wrapper = mount(App, {
     global: {
@@ -32,6 +55,9 @@ async function openMission(query = '', onPage = false) {
   })
   mounted = wrapper
   await flushPromises()
+  if (loaded) {
+    await finishLoading(wrapper)
+  }
   return wrapper
 }
 
@@ -184,6 +210,92 @@ describe('GameScreen', () => {
     expect(missionOf(wrapper).time).toBeLessThan(1)
     expect(pausedDialog(wrapper).exists()).toBe(false)
     expect(wrapper.findComponent(MissionReport).exists()).toBe(false)
+  })
+
+  describe('loading', () => {
+    it('should show the loading screen first, lighting each room\'s lamp bow to stern as its wear is painted', async () => {
+      const wrapper = await openMission('', false, false)
+      expect(loadingScreen(wrapper).exists()).toBe(true)
+
+      const lit: string[] = []
+      const litAtOnce = new Set<number>() // how many lamps were lit together, frame by frame
+      for (let i = 0; i < 500 && loadingScreen(wrapper).exists(); i++) {
+        const litNow = loadingScreen(wrapper).findAll('.indicator-lamp.is-on[role="img"]')
+        litAtOnce.add(litNow.length)
+        for (const lamp of litNow) {
+          const name = lamp.attributes('aria-label') ?? ''
+          if (!lit.includes(name)) {
+            lit.push(name)
+          }
+        }
+        vi.advanceTimersByTime(16)
+        await flushPromises()
+      }
+
+      expect(lit).toEqual([
+        'Control room, on',
+        'Pilot station, on',
+        'Engine room, on',
+        'Maintenance, on',
+        'Mining room, on',
+        'Damage control, on',
+      ])
+      expect([...litAtOnce].sort()).toEqual([
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+      ])
+    })
+
+    it('should show the control room once loaded, the mission only then starting', async () => {
+      const wrapper = await openMission('', false, false)
+
+      await finishLoading(wrapper)
+
+      expect(missionOf(wrapper).here).toBe('control')
+      expect(wrapper.findComponent(ControlRoom).exists()).toBe(true)
+      expect(missionOf(wrapper).time).toBeLessThan(0.1)
+      await wait(1000)
+      expect(missionOf(wrapper).time).toBeGreaterThan(0.9)
+    })
+
+    it('should hold the mission while loading', async () => {
+      const wrapper = await openMission('', false, false)
+
+      vi.advanceTimersByTime(48)
+      await flushPromises()
+
+      expect(loadingScreen(wrapper).exists()).toBe(true)
+      expect(missionOf(wrapper).time).toBe(0)
+    })
+
+    it('should not pause when the tab goes into the background while loading, in the built game', async () => {
+      vi.stubEnv('DEV', false)
+      const wrapper = await openMission('', false, false)
+
+      await hideTab()
+      expect(pausedDialog(wrapper).exists()).toBe(false)
+      await finishLoading(wrapper)
+
+      expect(pausedDialog(wrapper).exists()).toBe(false)
+    })
+
+    it('should take no room key and no pause while loading', async () => {
+      const wrapper = await openMission('', true, false)
+
+      await press('3')
+      await press('p')
+      expect(pausedDialog(wrapper).exists()).toBe(false)
+      await finishLoading(wrapper)
+
+      expect(missionOf(wrapper).here).toBe('control')
+      expect(missionOf(wrapper).crew.walking).toBe(false)
+      expect(pausedDialog(wrapper).exists()).toBe(false)
+    })
   })
 
   it('should run the mission as frames go by', async () => {
@@ -787,6 +899,8 @@ describe('GameScreen', () => {
 
     await button(wrapper, 'Play again').trigger('click')
     await flushPromises()
+    expect(loadingScreen(wrapper).exists()).toBe(true)
+    await finishLoading(wrapper)
 
     const freshMission = missionOf(wrapper)
     expect(freshMission).not.toBe(lostMission)

@@ -17,8 +17,25 @@ export const PART_FINISH = {
   rust: 0.05, // rust in the chips and streaks running down
   age: 0.3, // cream faces and cards gone yellow, with spots
   smudges: 0.4, // glass smudged and dusty
-  relief: 0.6, // how deep the painted parts' wrinkle reads, where the panels' is 0.6
+  relief: 0.18, // how deep the painted parts' wrinkle reads, laid over the panels' tile at this share of 0.6: 30% of the review's, as set for the wrinkle paint in the wear lab
 } as const
+
+/** How worn a part is, each amount from 0 to 1 */
+export type PartFinish = Record<keyof typeof PART_FINISH, number>
+
+const SCREEN_GLASS_SHARE = 0.5 // the share of the parts' wear on a screen's glass, as set for the screens' glass in the wear lab
+
+/** How worn a screen's glass is: the glass of the chart, sonar and arm camera screens and of the damage board */
+const SCREEN_GLASS_FINISH: PartFinish = {
+  edges: PART_FINISH.edges * SCREEN_GLASS_SHARE,
+  chips: PART_FINISH.chips * SCREEN_GLASS_SHARE,
+  scratches: PART_FINISH.scratches * SCREEN_GLASS_SHARE,
+  grime: PART_FINISH.grime * SCREEN_GLASS_SHARE,
+  rust: PART_FINISH.rust * SCREEN_GLASS_SHARE,
+  age: PART_FINISH.age * SCREEN_GLASS_SHARE,
+  smudges: PART_FINISH.smudges * SCREEN_GLASS_SHARE,
+  relief: PART_FINISH.relief * SCREEN_GLASS_SHARE,
+}
 
 /** What a pixel of a part is made of */
 export type Material = 'paint' | 'brass' | 'bakelite' | 'dial' | 'ink' | 'plate' | 'iron' | 'steel' | 'glass' | 'lit' | 'other'
@@ -106,6 +123,15 @@ export interface PartDrawing {
 export interface MaterialReading {
   forced?: Material // every pixel is this material, such as the glass of a screen
   remap?: Partial<Record<Material, Material>> // a material its colours read as, taken for another: the crank wheel's dark grey is cast iron, not paint
+}
+
+/**
+ * How worn a part read a given way is: a screen's glass, read as glass outright, at half the parts' amounts; every
+ * other part, a lamp lens read as glass by its colour included, at the parts' amounts.
+ * @param reading How the part's materials are read.
+ */
+export function partFinishOf(reading: MaterialReading): PartFinish {
+  return reading.forced === 'glass' ? SCREEN_GLASS_FINISH : PART_FINISH
 }
 
 /** A chip knocked out of a part, and what shows through it */
@@ -341,6 +367,7 @@ export function* partWearSteps(drawing: PartDrawing, name: string, colors: PartC
   yield
 
   const seed = seedOf(name) % 100000
+  const finish = partFinishOf(reading)
   const out = new Uint8ClampedArray(count * 4)
   const painted = new Uint8Array(count)
   const cssHeight = height / ratio
@@ -385,11 +412,11 @@ export function* partWearSteps(drawing: PartDrawing, name: string, colors: PartC
       // Grime low on the part, in its edges, smeared by hands; less on glass and lit lenses
       const cloud = fbm(x, y, 0.035, seed)
       const smear = fbm(x, y * 0.3, 0.09, seed + 5)
-      const grime = (0.08 + 0.55 * low * cloud + 0.5 * Math.exp(-reach / 4) * smear + 0.25 * cloud * cloud * smear) * PART_FINISH.grime * 0.75
+      const grime = (0.08 + 0.55 * low * cloud + 0.5 * Math.exp(-reach / 4) * smear + 0.25 * cloud * cloud * smear) * finish.grime * 0.75
       lay(colors.grime, Math.min(0.6, material === 'glass' || material === 'lit' ? grime * 0.55 : grime))
 
       // Rubbed at the edges as the panels are: the bottom most, the top edge hardly
-      const edge = Math.exp(-reach / (1.2 + 3.5 * PART_FINISH.edges))
+      const edge = Math.exp(-reach / (1.2 + 3.5 * finish.edges))
       const patchy = unit((fbm(x, y, 0.1, seed + 9) - 0.5) * 2.4 + 0.5)
       const fine = valueNoise(x * 0.7, y * 0.7, seed + 13)
       let side = 1
@@ -398,7 +425,7 @@ export function* partWearSteps(drawing: PartDrawing, name: string, colors: PartC
       } else if (y <= reach + 0.5) {
         side = 0.55
       }
-      const worn = edge * PART_FINISH.edges * side * (0.08 + 1.5 * patchy ** 3) + (fine - 0.5) * 0.12 * edge
+      const worn = edge * finish.edges * side * (0.08 + 1.5 * patchy ** 3) + (fine - 0.5) * 0.12 * edge
       switch (material) {
         case 'paint':
           painted[index] = 1
@@ -411,26 +438,26 @@ export function* partWearSteps(drawing: PartDrawing, name: string, colors: PartC
           break
         case 'bakelite':
           lay(colors.bakeliteLight, smoothstep(0.15, 0.55, worn) * 0.4)
-          lay(colors.bakeliteLight, PART_FINISH.scratches * smoothstep(0.82, 0.9, valueNoise(x * 0.9, y * 0.12, seed + 31)) * 0.3)
+          lay(colors.bakeliteLight, finish.scratches * smoothstep(0.82, 0.9, valueNoise(x * 0.9, y * 0.12, seed + 31)) * 0.3)
           break
         case 'dial': {
-          const age = PART_FINISH.age * (0.1 + 0.5 * Math.exp(-reach / 9) * (0.4 + fbm(x, y, 0.05, seed + 41)) + 0.15 * low)
+          const age = finish.age * (0.1 + 0.5 * Math.exp(-reach / 9) * (0.4 + fbm(x, y, 0.05, seed + 41)) + 0.15 * low)
           lay(colors.aged, Math.min(0.55, age * 0.7))
           const stain = fbm(x, y, 0.06, seed + 43)
-          lay(colors.aged, PART_FINISH.age * smoothstep(0.66, 0.7, stain) * 0.18 * (1 - smoothstep(0.7, 0.8, stain) * 0.5))
+          lay(colors.aged, finish.age * smoothstep(0.66, 0.7, stain) * 0.18 * (1 - smoothstep(0.7, 0.8, stain) * 0.5))
           break
         }
         case 'plate':
           lay(colors.engraving, smoothstep(0.64, 0.7, worn) * 0.7)
-          lay(colors.light, PART_FINISH.scratches * smoothstep(0.86, 0.92, valueNoise(x * 0.12, y * 0.9, seed + 51)) * 0.14)
+          lay(colors.light, finish.scratches * smoothstep(0.86, 0.92, valueNoise(x * 0.12, y * 0.9, seed + 51)) * 0.14)
           break
         case 'iron':
           lay(colors.ironLight, smoothstep(0.2, 0.6, worn) * 0.45)
           break
         case 'glass': {
           const swirl = fbm(x + fbm(x, y, 0.05, seed + 91) * 30, y, 0.07, seed + 93)
-          lay(colors.light, PART_FINISH.smudges * smoothstep(0.55, 0.85, swirl) * 0.13)
-          lay(colors.light, PART_FINISH.smudges * smoothstep(0.93, 0.97, valueNoise(x * 1.7, y * 1.7, seed + 95)) * 0.35)
+          lay(colors.light, finish.smudges * smoothstep(0.55, 0.85, swirl) * 0.13)
+          lay(colors.light, finish.smudges * smoothstep(0.93, 0.97, valueNoise(x * 1.7, y * 1.7, seed + 95)) * 0.35)
           break
         }
         default:
@@ -448,7 +475,7 @@ export function* partWearSteps(drawing: PartDrawing, name: string, colors: PartC
   return {
     pixels: out,
     painted: painted,
-    ...marksOf(drawing, name, opaque, materials, distance),
+    ...marksOf(drawing, name, finish, opaque, materials, distance),
   }
 }
 
@@ -456,11 +483,12 @@ export function* partWearSteps(drawing: PartDrawing, name: string, colors: PartC
  * The chips, scratches, spots and streaks on a part, each placed on a pixel of the material it belongs to.
  * @param drawing The part as drawn.
  * @param name Names the part.
+ * @param finish How worn it is.
  * @param opaque 1 where the part is drawn.
  * @param materials Each pixel's material, by its number.
  * @param distance Each pixel's distance from the nearest edge, in device pixels.
  */
-function marksOf(drawing: PartDrawing, name: string, opaque: Uint8Array, materials: Uint8Array, distance: Float32Array): Omit<PartWear, 'pixels' | 'painted'> {
+function marksOf(drawing: PartDrawing, name: string, finish: PartFinish, opaque: Uint8Array, materials: Uint8Array, distance: Float32Array): Omit<PartWear, 'pixels' | 'painted'> {
   const {
     width, height, ratio,
   } = drawing
@@ -501,7 +529,7 @@ function marksOf(drawing: PartDrawing, name: string, opaque: Uint8Array, materia
     'plate',
     'iron',
   ]
-  const chipCount = Math.round(PART_FINISH.chips * (1 + area / 1800))
+  const chipCount = Math.round(finish.chips * (1 + area / 1800))
   for (let i = 0; i < chipCount; i++) {
     const spot = pick((material, reach) => chippable.includes(material) && reach < 5 + random.next() * 6)
     if (spot === null) {
@@ -513,7 +541,7 @@ function marksOf(drawing: PartDrawing, name: string, opaque: Uint8Array, materia
     for (let corner = 0; corner < cornerCount; corner++) {
       corners.push(0.5 + random.next() * 0.5)
     }
-    const rusty = spot.material === 'paint' && size > 1.3 && random.next() < PART_FINISH.rust / 1.4
+    const rusty = spot.material === 'paint' && size > 1.3 && random.next() < finish.rust / 1.4
     let core: PartChip['core'] = 'steel'
     if (spot.material === 'plate') {
       core = 'core'
@@ -531,7 +559,7 @@ function marksOf(drawing: PartDrawing, name: string, opaque: Uint8Array, materia
         turn: random.next() * Math.PI,
         corners: corners,
         rusty: rusty,
-        weep: rusty ? Math.min(cssHeight - spot.y, 4 + random.next() * 14 * PART_FINISH.rust) : 0,
+        weep: rusty ? Math.min(cssHeight - spot.y, 4 + random.next() * 14 * finish.rust) : 0,
       },
       core: core,
     })
@@ -548,7 +576,7 @@ function marksOf(drawing: PartDrawing, name: string, opaque: Uint8Array, materia
     'glass',
     'dial',
   ]
-  const scratchCount = Math.round(PART_FINISH.scratches * (1 + area / 2500))
+  const scratchCount = Math.round(finish.scratches * (1 + area / 2500))
   for (let i = 0; i < scratchCount; i++) {
     const spot = pick((material) => scratchable.includes(material))
     if (spot === null) {
@@ -572,7 +600,7 @@ function marksOf(drawing: PartDrawing, name: string, opaque: Uint8Array, materia
 
   // Spots on cream faces and cards
   const spots: Spot[] = []
-  const spotCount = Math.round(PART_FINISH.age * area / 700)
+  const spotCount = Math.round(finish.age * area / 700)
   for (let i = 0; i < spotCount; i++) {
     const spot = pick((material) => material === 'dial', 12)
     if (spot !== null) {
@@ -593,7 +621,7 @@ function marksOf(drawing: PartDrawing, name: string, opaque: Uint8Array, materia
     'iron',
     'brass',
   ]
-  const streakCount = Math.round(PART_FINISH.rust * (cssWidth / 45 + 0.6))
+  const streakCount = Math.round(finish.rust * (cssWidth / 45 + 0.6))
   for (let i = 0; i < streakCount; i++) {
     const spot = pick((material) => streakable.includes(material))
     if (spot === null || spot.y > cssHeight * 0.55) {
@@ -617,7 +645,7 @@ function marksOf(drawing: PartDrawing, name: string, opaque: Uint8Array, materia
       width: 0.8 + random.next() * 1.4,
       drift: (random.next() - 0.5) * 2,
       tone: tone,
-      alpha: alpha * Math.min(1, PART_FINISH.rust + 0.2),
+      alpha: alpha * Math.min(1, finish.rust + 0.2),
     })
   }
 

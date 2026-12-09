@@ -495,6 +495,20 @@ export class Mission {
   }
 
   /**
+   * Stands the player in a room at once, letting go of whatever was held, with no walk and no arrival. For the
+   * loading screen, which stands them in every room in turn before the mission starts, so each room's wear is painted.
+   * @param room Where to stand.
+   */
+  standIn(room: RoomId): void {
+    if (this.outcome !== null) {
+      return
+    }
+    this.holding = null
+    this.crew.destination = room
+    this.crew.position = ROOMS_BOW_TO_STERN.indexOf(room)
+  }
+
+  /**
    * Starts holding a control down; it works on every step until released, whenever nothing blocks it.
    * @param action What the control does.
    */

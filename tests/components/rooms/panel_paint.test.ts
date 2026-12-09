@@ -162,6 +162,45 @@ describe('panel_paint', () => {
     })
   })
 
+  describe('breathe', () => {
+    it('should let the painting take 14 ms of each frame while painting faster, and 8 ms otherwise', async () => {
+      const frames: FrameRequestCallback[] = []
+      vi.spyOn(window, 'requestAnimationFrame').mockImplementation((callback: FrameRequestCallback) => {
+        frames.push(callback)
+        return frames.length
+      })
+      let clock = 0
+      vi.spyOn(performance, 'now').mockImplementation(() => clock)
+      const {
+        breathe,
+        inTurn,
+        paintFaster,
+      } = await freshPaint()
+      /**
+       * Whether a painting waits for the next frame once it has taken some time of its frame.
+       * @param spent Milliseconds of the frame it has taken.
+       */
+      const waitsAfter = (spent: number): Promise<boolean> => inTurn(async () => {
+        clock += spent
+        const breath = breathe()
+        const waits = frames.length > 0
+        for (const frame of frames.splice(0)) {
+          frame(clock)
+        }
+        await breath
+        return waits
+      })
+
+      expect(await waitsAfter(7)).toBe(false)
+      expect(await waitsAfter(9)).toBe(true)
+      paintFaster(true)
+      expect(await waitsAfter(13)).toBe(false)
+      expect(await waitsAfter(15)).toBe(true)
+      paintFaster(false)
+      expect(await waitsAfter(9)).toBe(true)
+    })
+  })
+
   describe('paintTexture', () => {
     it('should give no picture where the browser cannot draw, so the panel keeps its flat paint', async () => {
       vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(null)
@@ -187,6 +226,56 @@ describe('panel_paint', () => {
       expect(first).toBe('blob:panel/1')
       expect(second).toBe(first)
       expect(made).toHaveLength(1)
+    })
+
+    it('should count the wrinkle tile as painting until its picture is made', async () => {
+      enableDrawing()
+      const frames: FrameRequestCallback[] = []
+      vi.spyOn(window, 'requestAnimationFrame').mockImplementation((callback: FrameRequestCallback) => {
+        frames.push(callback)
+        return frames.length
+      })
+      let clock = 0
+      vi.spyOn(performance, 'now').mockImplementation(() => {
+        clock += 1
+        return clock
+      })
+      const {
+        paintTexture,
+      } = await freshPaint()
+      const {
+        whenPaintingDone,
+      } = await import('@/components/rooms/picture_shelf')
+      /**
+       * Lets the promises waiting go on, then runs the frames asked for so far.
+       */
+      const nextFrame = async (): Promise<void> => {
+        for (let tick = 0; tick < 20; tick++) {
+          await Promise.resolve()
+        }
+        for (const frame of frames.splice(0)) {
+          frame(clock)
+        }
+      }
+
+      let painted = false
+      void paintTexture().then(() => {
+        painted = true
+      })
+      let done = false
+      void whenPaintingDone().then(() => {
+        done = true
+      })
+      for (let i = 0; i < 2000 && !painted; i++) {
+        expect(done).toBe(false)
+        await nextFrame()
+      }
+      for (let i = 0; i < 3; i++) {
+        await nextFrame()
+      }
+
+      expect(painted).toBe(true)
+      expect(done).toBe(true)
     })
   })
 

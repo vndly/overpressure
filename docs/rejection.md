@@ -302,13 +302,25 @@ Each entry: the idea, the date, why it was cut, and what was chosen instead. Gro
 
 - **Date:** 2026-12-08
 - **Why cut:** passed over in the wear on every part review (https://claude.ai/artifact/N4BxSr72x7oX4dLoXUFqwa).
-- **Instead:** each material worn its own way: paint as the panels (wrinkle, rubbed edges, chips), bakelite rubbed shiny, cream faces and cards yellowed and spotted, black plates chipped to their white core, glass smudged, all with grime; rust and brass tarnish kept almost nil (edges 0.20, chips 0.65, scratches 0.60, grime 0.50, rust 0.05, age 0.30, smudges 0.40, relief 0.60).
+- **Instead:** each material worn its own way: paint as the panels (wrinkle, rubbed edges, chips), bakelite rubbed shiny, cream faces and cards yellowed and spotted, black plates chipped to their white core, glass smudged, all with grime; rust and brass tarnish kept almost nil (edges 0.20, chips 0.65, scratches 0.60, grime 0.50, rust 0.05, age 0.30, smudges 0.40, relief 0.60; since 2026-12-09 relief 0.18, and the screens' glass at half of every amount, as set in the wear lab).
 
 ### The room strip's hull outline: the rooms set in a steel boat with a rounded bow and a blunt stern
 
 - **Date:** 2026-12-08
 - **Why cut:** the user found it took space, above all on phones, where its bow pushed the rooms in.
 - **Instead:** the room boxes alone across the strip, each raised off it by a bevel, with the crew figure walking under them.
+
+### Painting the wear at a lower resolution to cut its painting time
+
+- **Date:** 2026-12-09
+- **Why cut:** tried in the wear lab (https://claude.ai/artifact/ExErYt9vZGANRhjZBZ1fMs); the user found it only blurred the wear.
+- **Instead:** the amount of wear set for the look (panels 90%, wall 50%, wrinkle paint 30%, screens' glass 50%, the rest as before), always drawn sharp, and a loading screen that paints it before the mission starts.
+
+### A loading screen that paints only the first room, the other five painted in the background during play
+
+- **Date:** 2026-12-09
+- **Why cut:** passed over: a quick walk to another room could still catch it half worn.
+- **Instead:** the loading screen paints all six rooms before the mission starts.
 
 ## Controls
 

@@ -10,15 +10,18 @@ import {seedOf, smoothstep, type Bloom, type Chip, type Scratch, type Streak} fr
 import type {RoomId} from '@/game/catalog'
 import {Random} from '@/game/random'
 
-/** How worn the bulkhead is, each amount from 0 to 1 */
+/**
+ * How worn the bulkhead is, each amount from 0 to 1: half the bulkhead wear review's amounts, as set for the wall in
+ * the wear lab
+ */
 const FINISH = {
-  shades: 0.25, // how differently each plate's paint has aged
-  wrinkle: 0.75, // how strongly the wrinkle paint reads
-  rust: 0.55, // rust at the rivets and seams, weeping down
-  streaks: 0.45, // water run down from the seams
-  chips: 0.4, // paint knocked off along the seams and round the rivets
-  scuffs: 0.3, // scratches and boot marks, low on the wall most
-  grime: 0.45, // dirt in the seams and gathered at the foot of the wall
+  shades: 0.125, // how differently each plate's paint has aged
+  wrinkle: 0.225, // how strongly the wrinkle paint reads: 30% of the review's, as set for the wrinkle paint in the wear lab
+  rust: 0.275, // rust at the rivets and seams, weeping down
+  streaks: 0.225, // water run down from the seams
+  chips: 0.2, // paint knocked off along the seams and round the rivets
+  scuffs: 0.15, // scratches and boot marks, low on the wall most
+  grime: 0.225, // dirt in the seams and gathered at the foot of the wall
 } as const
 
 export const PLATE_WIDTH = 256 // a plate's width in CSS pixels, as the plain bulkhead lays them

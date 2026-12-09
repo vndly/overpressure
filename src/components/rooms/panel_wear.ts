@@ -7,15 +7,18 @@
  */
 import {Random} from '@/game/random'
 
-/** How worn the panels are, each amount from 0 to 1 */
+/**
+ * How worn the panels are, each amount from 0 to 1: 90% of the panel finish review's amounts, as set for the panels
+ * in the wear lab
+ */
 const FINISH = {
-  relief: 0.6, // how deep the wrinkle reads
-  edges: 0.5, // paint rubbed off the edges and corners
-  chips: 0.3, // flakes knocked out of the paint
-  scratches: 0.3, // scratches, round the controls most
-  polish: 0.4, // paint rubbed thin round the controls
-  grime: 0.4, // dirt and grease, low on the panel and in its corners
-  rust: 0.8, // rust weeping from rivets and chips, water streaks
+  relief: 0.18, // how deep the wrinkle reads: 30% of the review's, as set for the wrinkle paint in the wear lab
+  edges: 0.45, // paint rubbed off the edges and corners
+  chips: 0.27, // flakes knocked out of the paint
+  scratches: 0.27, // scratches, round the controls most
+  polish: 0.36, // paint rubbed thin round the controls
+  grime: 0.36, // dirt and grease, low on the panel and in its corners
+  rust: 0.72, // rust weeping from rivets and chips, water streaks
 } as const
 
 export const TEXTURE_TILE_SIZE = 256 // the wrinkle tile's size on the page, in CSS pixels

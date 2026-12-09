@@ -46,6 +46,18 @@ Each entry: the rule, then one line on what broke and one on what now guards it,
 
 ### Interface
 
+#### A new state that holds the game must be checked against every way the other holds are set, not only the keys
+
+- **Bug:** the loading screen blocked P and Escape, but hiding the tab while loading still paused the built game, opening the Paused dialog over the loading screen with the keys that close it blocked. Caught by review.
+- **Guard:** `tests/components/screens/game_screen.test.ts`, "should not pause when the tab goes into the background while loading, in the built game".
+- **Seen:** 2026-12-09
+
+#### Give a worn drawing CSS corners that match its shape, as a worn box round it cuts it out by them
+
+- **Bug:** each lamp on the loading screen's cream card sat in a pale square: the card's wear leaves out every worn drawing inside it by the drawing's box and corners, and the round lamp's drawing had square ones.
+- **Guard:** the lamp's drawing has round corners (`indicator_lamp.vue`); checked in Chrome, no automated test (happy-dom lays out no CSS).
+- **Seen:** 2026-12-09
+
 #### Key each row of a list by something only that row has, never by text two rows can share
 
 - **Bug:** the status panel keyed its emergencies by their message, so two leaks in one room (a mine opens two from a crew of three) shared a key, and when the list changed at both ends at once it showed a third leak row; caught by review.
@@ -290,6 +302,12 @@ Each entry: the rule, then one line on what broke and one on what now guards it,
 - **Slip:** the rejection log still said the 1960s underwater TV won the arm camera's look, and that the tool cabinet held two tools, after later reviews swapped the TV for the vector monitor and added the pump. Caught on a read-through of the log.
 - **Guard:** this rule; no automated test.
 - **Seen:** 2026-12-08
+
+#### Log a design idea the user turns down in `docs/rejection.md` in the same turn, an artifact's options included
+
+- **Slip:** the wear lab's lower-resolution option was turned down by the user (it only blurred the wear) and not logged until the plan that followed.
+- **Guard:** this rule.
+- **Seen:** 2026-12-09
 
 #### No `!` assertions, tests included: handle the miss instead
 

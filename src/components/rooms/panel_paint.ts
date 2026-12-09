@@ -5,7 +5,7 @@
  */
 import {colorChannels, colorWithAlpha, tokenColor} from '@/components/displays/canvas_support'
 import {panelWear, TEXTURE_TILE_SIZE, wornSpans, wrinkleTileSteps, type Chip, type ControlSpot, type PaintSurface, type PanelWear, type Scratch, type Streak} from '@/components/rooms/panel_wear'
-import {freePieces, PictureShelf, type Piece, type WearHold} from '@/components/rooms/picture_shelf'
+import {countPainting, freePieces, PictureShelf, type Piece, type WearHold} from '@/components/rooms/picture_shelf'
 
 export const WEAR_PICTURES_KEPT = 48 // wear pictures kept once no panel shows them, the most recently used first
 const MOST_PIXELS_PER_CSS_PIXEL = 1 // sharper screens get the wear at this density: twice as fine took four times as long to paint
@@ -13,6 +13,7 @@ const GRIME_STEP = 4 // CSS pixels between grime samples: grime is soft, so it i
 const SURFACE_PIXELS_PER_CSS_PIXEL = 1 // the rubbed and worn paint is soft, so it is worked out at most this finely
 const PIECE_SIZE = 192 // CSS pixels a side, at most, of each piece a wear picture is cut into: making one big picture stalls a frame
 const FRAME_SHARE_MS = 8 // the most painting takes of a frame before it waits for the next, so the game never stalls
+const FASTER_FRAME_SHARE_MS = 14 // the most it takes while painting faster: nothing is played behind the loading screen
 
 /** Each kind of control the panels hold, by the class of the element that holds it */
 const CONTROL_KINDS: [string, ControlSpot['kind']][] = [
@@ -68,6 +69,7 @@ let line: Promise<unknown> = Promise.resolve() // the paintings, one after anoth
 let lesserLine: Promise<unknown> = Promise.resolve() // the lesser paintings, one after another, each joining the line once it stands empty
 let emptyLineWaits: (() => void)[] = [] // lesser paintings waiting for the line to stand empty
 let sliceStart = 0 // when the painting's share of the current frame began
+let frameShare = FRAME_SHARE_MS // the most painting takes of a frame now
 
 /**
  * Paints in turn, one picture after another, sharing each frame's slice of time between them.
@@ -111,10 +113,19 @@ export function inLesserTurn<T>(work: () => Promise<T>): Promise<T> {
 }
 
 /**
+ * Lets the painting take more of each frame, while nothing is played, so it finishes sooner; or back to its usual
+ * share, which keeps the game smooth.
+ * @param on Whether to paint faster.
+ */
+export function paintFaster(on: boolean): void {
+  frameShare = on ? FASTER_FRAME_SHARE_MS : FRAME_SHARE_MS
+}
+
+/**
  * Waits for the next frame once the painting has used its slice of this one.
  */
 export async function breathe(): Promise<void> {
-  if (performance.now() - sliceStart < FRAME_SHARE_MS) {
+  if (performance.now() - sliceStart < frameShare) {
     return
   }
   await new Promise<void>((resolve) => {
@@ -225,7 +236,7 @@ export function paintTextureTile(): Promise<HTMLCanvasElement | null> {
   const ratio = pixelRatio()
   let tile = textureTiles.get(ratio)
   if (tile === undefined) {
-    tile = inTurn(() => drawTexture(ratio))
+    tile = countPainting(inTurn(() => drawTexture(ratio)))
     textureTiles.set(ratio, tile)
     // Where it couldn't be painted, a later panel tries again
     void tile.then((canvas) => {
@@ -245,7 +256,7 @@ export function paintTexture(): Promise<string | null> {
   const ratio = pixelRatio()
   let picture = texturePictures.get(ratio)
   if (picture === undefined) {
-    picture = paintTextureTile().then((tile) => tile === null ? null : pictureOf(tile))
+    picture = countPainting(paintTextureTile().then((tile) => tile === null ? null : pictureOf(tile)))
     texturePictures.set(ratio, picture)
     // Where it couldn't be painted, a later panel tries again
     void picture.then((url) => {

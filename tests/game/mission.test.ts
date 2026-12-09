@@ -277,6 +277,35 @@ describe('Mission', () => {
     })
   })
 
+  describe('standIn', () => {
+    it('should stand the player in a room at once, with no walk under way and nothing held', () => {
+      const mission = testMission()
+      mission.hold({
+        kind: 'oxygen',
+      })
+
+      mission.standIn('mining')
+
+      expect(mission.here).toBe('mining')
+      expect(mission.crew.walking).toBe(false)
+      expect(mission.holding).toBeNull()
+      run(mission, 1)
+      expect(mission.takeEvents().filter((event) => event.kind === 'arrived' || event.kind === 'footstep')).toEqual([])
+    })
+
+    it('should leave the player where they are once the mission has ended', () => {
+      const mission = testMission()
+      mission.end({
+        kind: 'lost',
+        cause: 'flooded',
+      })
+
+      mission.standIn('mining')
+
+      expect(mission.here).toBe('control')
+    })
+  })
+
   describe('walkSecondsPerRoom', () => {
     it('should walk slower with the welder or the extinguisher in hand, and at the usual pace with the pump or empty hands, at every crew size', () => {
       for (let crewSize = 1; crewSize <= MAX_CREW; crewSize++) {

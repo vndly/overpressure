@@ -267,6 +267,7 @@ function wrinkleOf(wear: PartWear, tile: HTMLCanvasElement, width: number, heigh
   }
   // Each part shows its own stretch of the tile
   const shift = seedOf(name) % 256 * ratio
+  // Over the panels' tile, at the share of the review's relief (0.6) the parts are set to, as the wear lab laid it
   wrinkle.ctx.globalAlpha = Math.min(1, PART_FINISH.relief / 0.6)
   wrinkle.ctx.fillStyle = pattern
   wrinkle.ctx.translate(-shift, -shift)

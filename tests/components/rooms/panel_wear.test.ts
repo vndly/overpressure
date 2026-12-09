@@ -105,8 +105,9 @@ describe('panel_wear', () => {
       const second = wrinkleTile(256)
 
       expect([...first]).toEqual([...second])
-      expect(first.some((tone) => tone > 0.05)).toBe(true)
-      expect(first.some((tone) => tone < -0.05)).toBe(true)
+      // The tile is as deep as the panels' relief, 30% of the review's since the wear lab: 0.05 at the review's depth
+      expect(first.some((tone) => tone > 0.015)).toBe(true)
+      expect(first.some((tone) => tone < -0.015)).toBe(true)
     })
   })
 

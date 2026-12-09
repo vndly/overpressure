@@ -1,5 +1,5 @@
 import {describe, it, expect} from 'vitest'
-import {edgeDistances, materialOf, MATERIALS, partWearSteps, type Channels, type Material, type PartColors, type PartDrawing, type PartWear} from '@/components/rooms/part_wear'
+import {edgeDistances, materialOf, MATERIALS, PART_FINISH, partFinishOf, partWearSteps, type Channels, type Material, type PartColors, type PartDrawing, type PartWear} from '@/components/rooms/part_wear'
 
 const PAINT: Channels = [
   108,
@@ -159,6 +159,18 @@ function meanOf(pixels: Uint8ClampedArray, channel: number): number {
     }
   }
   return count === 0 ? 0 : sum / count
+}
+
+/**
+ * How much of a part its wear covers, summed over its pixels, each from 0 to 1.
+ * @param wear The part's wear.
+ */
+function coverageOf(wear: PartWear | null): number {
+  let sum = 0
+  for (let index = 3; index < (wear?.pixels.length ?? 0); index += 4) {
+    sum += (wear?.pixels[index] ?? 0) / 255
+  }
+  return sum
 }
 
 describe('part_wear', () => {
@@ -338,6 +350,38 @@ describe('part_wear', () => {
       expect(sharp?.chips.every(({
         chip,
       }) => chip.x <= 60 && chip.y <= 40)).toBe(true)
+    })
+
+    it('should wear a screen\'s glass, read as glass outright, about half as much as glass read by its colour', () => {
+      const lens = wearOf(solidPart(GLASS, 160, 120), 'Glass')
+      const screen = wearOf(solidPart(GLASS, 160, 120), 'Glass', 'glass')
+      const share = coverageOf(screen) / coverageOf(lens)
+
+      expect(share).toBeGreaterThan(0.4)
+      expect(share).toBeLessThan(0.6)
+      expect(screen?.scratches.length).toBeLessThan(lens?.scratches.length ?? 0)
+    })
+  })
+
+  describe('partFinishOf', () => {
+    it('should halve every amount for a part read as glass outright, as a screen is', () => {
+      const finish = partFinishOf({
+        forced: 'glass',
+      })
+
+      for (const [
+        key,
+        amount,
+      ] of Object.entries(PART_FINISH)) {
+        expect(finish[key as keyof typeof PART_FINISH]).toBeCloseTo(amount / 2)
+      }
+    })
+
+    it('should keep every amount for a part read by its colours, a lamp lens\'s glass included, or forced to another material', () => {
+      expect(partFinishOf({})).toEqual(PART_FINISH)
+      expect(partFinishOf({
+        forced: 'paint',
+      })).toEqual(PART_FINISH)
     })
   })
 })

@@ -108,11 +108,13 @@ watch([
   max-width: 100%;
 }
 
+/* Round like the bezel, so a worn box round the lamp cuts a round hole in its wear for the lamp's own */
 .indicator-lamp-drawing {
   display: block;
   flex: none;
   width: var(--lamp-size, 1.75rem);
   height: auto;
+  border-radius: 50%;
 }
 
 .indicator-lamp-bezel {

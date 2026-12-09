@@ -4,6 +4,7 @@ import {computed, defineAsyncComponent, markRaw, nextTick, onBeforeUnmount, onMo
 import {onBeforeRouteLeave, onBeforeRouteUpdate, useRoute, useRouter} from 'vue-router'
 import {SoundBoard} from '@/audio/sound_board'
 import {SOUND_BOARD} from '@/audio/sound_board_key'
+import LoadingScreen from '@/components/hud/loading_screen.vue'
 import MissionReport from '@/components/hud/mission_report.vue'
 import RoomStrip from '@/components/hud/room_strip.vue'
 import Bulkhead from '@/components/rooms/bulkhead.vue'
@@ -12,7 +13,9 @@ import DamageControl from '@/components/rooms/damage_control.vue'
 import EngineRoom from '@/components/rooms/engine_room.vue'
 import MaintenanceRoom from '@/components/rooms/maintenance_room.vue'
 import MiningRoom from '@/components/rooms/mining_room.vue'
+import {paintFaster} from '@/components/rooms/panel_paint'
 import {vWorn} from '@/components/rooms/part_paint'
+import {whenPaintingDone} from '@/components/rooms/picture_shelf'
 import PilotStation from '@/components/rooms/pilot_station.vue'
 import {ROOM_IN_SENTENCE, ROOMS_BOW_TO_STERN, type RoomId} from '@/game/catalog'
 import {crewSizeFromQuery} from '@/game/crew_query'
@@ -59,6 +62,8 @@ function newMission(): Mission {
 const mission = shallowRef(newMission())
 const missionNumber = ref(1) // counts restarts, so a new mission remounts the room and starts its views afresh
 const paused = ref(false)
+const loading = ref(true) // whether every room's wear is still being painted, before the mission starts
+const roomsReady = ref<RoomId[]>([]) // the rooms whose wear is painted, while loading
 const askingToLeave = ref(false) // whether the Leave the mission? dialog is open
 const muted = ref(false)
 const devOpen = ref(false) // whether the dev drawer is open; only the dev server has one
@@ -81,15 +86,19 @@ let wasNearOverload = false // whether the draw was near the breaker limit on th
 let lastAlarmAt = -Infinity // when the alarm last sounded
 let knownEmergencies = new Set<string>() // emergency messages already announced
 let answerLeaving: ((leave: boolean) => void) | null = null // lets the navigation waiting on the Leave the mission? dialog go on, or stops it
+let loadingRun = 0 // numbers each loading, so one overtaken by a new mission or the screen going stops
 
 const resumeButton = ref<HTMLButtonElement | null>(null)
 const stayButton = ref<HTMLButtonElement | null>(null)
 
-/** Whether a dialog covers the game, so nothing behind it can be reached */
-const covered = computed(() => paused.value || askingToLeave.value || mission.value.outcome !== null)
+/** Whether a dialog or the loading screen covers the game, so nothing behind it can be reached */
+const covered = computed(() => loading.value || paused.value || askingToLeave.value || mission.value.outcome !== null)
 
-/** Whether the mission waits: while paused, and while a solo player is asked whether to leave (a crew can't stop) */
-const halted = computed(() => paused.value || (askingToLeave.value && pausable))
+/**
+ * Whether the mission waits: while loading, while paused, and while a solo player is asked whether to leave (a crew
+ * can't stop)
+ */
+const halted = computed(() => loading.value || paused.value || (askingToLeave.value && pausable))
 
 // A mission that ends while paused (the dev drawer can end it), or while the player is asked whether to leave, closes
 // that dialog, so the report is the only one; the player stays to read it
@@ -280,7 +289,54 @@ function toggleDev(): void {
 }
 
 /**
- * Starts the mission over.
+ * Waits for the next frame.
+ */
+function nextFrame(): Promise<void> {
+  return new Promise((resolve) => {
+    requestAnimationFrame(() => {
+      resolve()
+    })
+  })
+}
+
+/**
+ * Paints every room's wear before the mission starts, behind the loading screen: stands the crew in each room bow to
+ * stern, lighting its lamp once its wear is painted, then in the control room, where the mission starts. The painting
+ * takes more of each frame meanwhile, as nothing is played.
+ */
+async function load(): Promise<void> {
+  const run = ++loadingRun
+  loading.value = true
+  roomsReady.value = []
+  paintFaster(true)
+  // Every room, then back to the control room, whose kept pictures show at once
+  const rooms: RoomId[] = [
+    ...ROOMS_BOW_TO_STERN,
+    'control',
+  ]
+  for (const room of rooms) {
+    mission.value.standIn(room)
+    // The room's parts ask for their wear on the frame after they are laid out, so the wait starts once they have
+    await nextTick()
+    await nextFrame()
+    await nextFrame()
+    await whenPaintingDone()
+    if (run !== loadingRun) {
+      return
+    }
+    if (!roomsReady.value.includes(room)) {
+      roomsReady.value = [
+        ...roomsReady.value,
+        room,
+      ]
+    }
+  }
+  paintFaster(false)
+  loading.value = false
+}
+
+/**
+ * Starts the mission over, after loading again.
  */
 function playAgain(): void {
   mission.value = newMission()
@@ -288,6 +344,7 @@ function playAgain(): void {
   paused.value = false
   knownEmergencies = new Set()
   wasNearOverload = false
+  void load()
 }
 
 /**
@@ -342,8 +399,8 @@ onBeforeRouteUpdate(() => {
 
 /**
  * Keyboard shortcuts: 1–6 walk to a room, P or Escape pauses (a solo player only), M mutes, and on the dev
- * server ` (backtick) opens or shuts the dev drawer. While the player is asked whether to leave, rooms and pausing
- * wait, and Escape stays.
+ * server ` (backtick) opens or shuts the dev drawer. While loading, and while the player is asked whether to leave,
+ * rooms and pausing wait; while asked, Escape stays.
  * @param event The key press.
  */
 function onKeydown(event: KeyboardEvent): void {
@@ -352,11 +409,11 @@ function onKeydown(event: KeyboardEvent): void {
     return
   }
   const room = ROOMS_BOW_TO_STERN[Number(event.key) - 1]
-  if (/^[1-6]$/.test(event.key) && room !== undefined && !paused.value && !askingToLeave.value) {
+  if (/^[1-6]$/.test(event.key) && room !== undefined && !loading.value && !paused.value && !askingToLeave.value) {
     mission.value.walkTo(room)
   } else if (event.key === 'Escape' && askingToLeave.value) {
     stay()
-  } else if ((event.key === 'p' || event.key === 'P' || event.key === 'Escape') && !askingToLeave.value) {
+  } else if ((event.key === 'p' || event.key === 'P' || event.key === 'Escape') && !loading.value && !askingToLeave.value) {
     togglePause()
   } else if (event.key === 'm' || event.key === 'M') {
     toggleMute()
@@ -374,8 +431,8 @@ function onPointerGesture(): void {
 }
 
 /**
- * Pauses when the tab goes into the background, except for a crew bigger than one, which can't pause, and on the
- * dev server. Neither opens the Paused dialog: the browser stops the frames while the tab is hidden, so the
+ * Pauses when the tab goes into the background, except for a crew bigger than one, which can't pause, on the dev
+ * server, and while loading, when the mission waits anyway. None of these opens the Paused dialog: the browser stops the frames while the tab is hidden, so the
  * mission waits there and goes on when the tab is back. Either way the held job's sound stops, and the frames start
  * it again when the tab is back.
  */
@@ -384,7 +441,7 @@ function onVisibilityChange(): void {
   if (document.hidden) {
     sound.work(null)
   }
-  if (pausable && document.hidden && mission.value.outcome === null && !import.meta.env.DEV) {
+  if (pausable && document.hidden && !loading.value && mission.value.outcome === null && !import.meta.env.DEV) {
     mission.value.release()
     paused.value = true
   }
@@ -406,6 +463,7 @@ function onBeforeUnload(event: BeforeUnloadEvent): void {
 onMounted(() => {
   lastFrameAt = performance.now()
   frame = requestAnimationFrame(tick)
+  void load()
   window.addEventListener('keydown', onKeydown)
   window.addEventListener('pointerdown', onPointerGesture)
   window.addEventListener('pointerup', onPointerGesture)
@@ -414,6 +472,8 @@ onMounted(() => {
 })
 
 onBeforeUnmount(() => {
+  loadingRun++
+  paintFaster(false)
   cancelAnimationFrame(frame)
   window.clearTimeout(shakeTimer)
   window.clearTimeout(dipTimer)
@@ -463,6 +523,7 @@ onBeforeUnmount(() => {
         aria-hidden="true"
       />
     </main>
+    <LoadingScreen v-if="loading" :ready="roomsReady" />
     <div v-if="pausedDialogOpen" class="dialog" role="dialog" aria-modal="true" aria-labelledby="game-paused-title">
       <div v-worn="'paused'" class="dialog-card">
         <h2 id="game-paused-title" class="dialog-title">Paused</h2>

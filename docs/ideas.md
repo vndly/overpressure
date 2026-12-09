@@ -7,7 +7,6 @@ Apply real red light
 - replace all the texts that can appear and disappear by either:
   - a light
   - a message in a etam screen
-- in the debug mode, show the FPS
 
 ---
 
@@ -28,6 +27,7 @@ Apply real red light
 - how to make the rooms more balanced so there is the same amount of work to do in each of them
 - translate the game to spanish and french
 - show in which room each player is and what they are doing (e.g. holding button for the oxygen generator)
+- sync all players when they all finish the load the game (new loading screen) and then make all show the rooms at the same time
 
 ---
 

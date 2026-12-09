@@ -27,6 +27,80 @@ interface KeptPicture {
   wants: (() => boolean)[] // whether each hold taken on it still wants it, asked while it is painted
 }
 
+const QUIET_FRAMES = 2 // frames with nothing painting or asked for after which the painting is done
+
+let underWay = 0 // pictures being painted
+let quietFrames = QUIET_FRAMES // frames gone by since the last picture was painted, with none asked for since
+let quietCount = 0 // numbers each count of the quiet frames: an older count, overtaken, stops
+let doneWaits: (() => void)[] = [] // what waits for the painting to be done
+
+/**
+ * Counts the quiet frames afresh from the next frame, overtaking any count under way: a count whose frame never
+ * came, as when the frames are stopped, can't hold the painting back from being done.
+ */
+function countQuietFrames(): void {
+  const count = ++quietCount
+  requestAnimationFrame(() => {
+    countQuietFrame(count)
+  })
+}
+
+/**
+ * Counts a quiet frame, one a frame, until the painting is done, then lets go whatever waited for it; stops while a
+ * picture is being painted, as its end counts afresh.
+ * @param count Which count this is.
+ */
+function countQuietFrame(count: number): void {
+  if (count !== quietCount || underWay > 0) {
+    return
+  }
+  quietFrames++
+  if (quietFrames < QUIET_FRAMES) {
+    requestAnimationFrame(() => {
+      countQuietFrame(count)
+    })
+    return
+  }
+  const waits = doneWaits
+  doneWaits = []
+  for (const wait of waits) {
+    wait()
+  }
+}
+
+/**
+ * Counts a picture as being painted until its painting ends, however it ends.
+ * @param painting The painting.
+ */
+export function countPainting<T>(painting: Promise<T>): Promise<T> {
+  underWay++
+  quietFrames = 0
+  const ended = (): void => {
+    underWay--
+    quietFrames = 0
+    countQuietFrames()
+  }
+  void painting.then(ended, ended)
+  return painting
+}
+
+/**
+ * Resolves once no picture is being painted and none has been asked for for two frames: what the rooms on screen
+ * asked for is painted. At once when nothing has been painted lately.
+ */
+export function whenPaintingDone(): Promise<void> {
+  if (underWay === 0 && quietFrames >= QUIET_FRAMES) {
+    return Promise.resolve()
+  }
+  const done = new Promise<void>((resolve) => {
+    doneWaits.push(resolve)
+  })
+  if (underWay === 0) {
+    countQuietFrames()
+  }
+  return done
+}
+
 /**
  * Frees the pieces of a picture.
  * @param pieces The pieces, or null when there are none.
@@ -65,7 +139,7 @@ export class PictureShelf {
     if (kept === undefined) {
       const wants: (() => boolean)[] = []
       kept = {
-        pieces: paint(() => wants.some((want) => want())),
+        pieces: countPainting(paint(() => wants.some((want) => want()))),
         users: 0,
         wants: wants,
       }
