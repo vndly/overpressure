@@ -1,32 +1,14 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64">
-  <!-- Source of public/favicon.png: a submarine in the app's light text colour, outlined in its background grey
-       so it reads on light and dark tab bars alike, on a transparent background -->
-  <defs>
-    <g id="submarine">
-      <!-- Periscope -->
-      <rect x="35" y="11" width="2.5" height="10"/>
-      <rect x="35" y="11" width="6" height="2.5" rx="1"/>
-      <!-- Sail -->
-      <path d="M27 31 L28.5 22 Q29 20 31 20 L38 20 Q40 20 40 22 L40 31 Z"/>
-      <!-- Stern fin -->
-      <path d="M11 34 L9 27 L13 27 L18 32 Z"/>
-      <!-- Hull, bow to the right -->
-      <path d="M8 38 C8 33 14 30 22 30 L48 30 C53 30 57 34 57 38 C57 42 53 46 48 46 L22 46 C14 46 8 43 8 38 Z"/>
-      <!-- Propeller and its shaft -->
-      <rect x="5" y="37" width="4" height="2"/>
-      <rect x="3" y="32" width="3" height="12" rx="1.5"/>
-    </g>
-  </defs>
-  <!-- Shifted to centre the drawing on the canvas -->
-  <g transform="translate(2 3)">
-    <!-- Outline: the whole shape stroked underneath, so only its outer edge shows past the fill -->
-    <use href="#submarine" fill="rgb(32,34,37)" stroke="rgb(32,34,37)" stroke-width="5" stroke-linejoin="round"/>
-    <use href="#submarine" fill="rgb(226,230,235)"/>
-    <!-- Portholes, in the outline's colour -->
-    <g fill="rgb(32,34,37)">
-      <circle cx="31" cy="38" r="2.5"/>
-      <circle cx="39" cy="38" r="2.5"/>
-      <circle cx="47" cy="38" r="2.5"/>
-    </g>
-  </g>
+  <!-- Source of public/favicon.png: the sonar scope in its phosphor green, a sweep line trailed by its fading wedge,
+       on a dark disc outlined in the app's background grey so it reads on light and dark tab bars alike,
+       on a transparent background -->
+  <!-- Scope face -->
+  <circle cx="32" cy="32" r="31" fill="rgb(12,20,15)" stroke="rgb(32,34,37)" stroke-width="2"/>
+  <!-- Range ring -->
+  <circle cx="32" cy="32" r="24" fill="none" stroke="rgb(178,214,96)" stroke-width="5"/>
+  <!-- Trail behind the sweep, from 130° to 45° above the horizontal -->
+  <path d="M32 32 L17.86 15.15 A22 22 0 0 1 47.56 16.44 Z" fill="rgb(178,214,96)" opacity="0.45"/>
+  <!-- Sweep line and its hub -->
+  <line x1="32" y1="32" x2="48" y2="16" stroke="rgb(178,214,96)" stroke-width="5" stroke-linecap="round"/>
+  <circle cx="32" cy="32" r="4" fill="rgb(178,214,96)"/>
 </svg>

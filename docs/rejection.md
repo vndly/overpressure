@@ -431,6 +431,24 @@ Each entry: the idea, the date, why it was cut, and what was chosen instead. Gro
 - **Why cut:** passed over in the title look review (https://claude.ai/artifact/JuJvrN8UfZnfWZcndqH6Ug), which matched a picture the user brought of a serif stencil title in worn paint.
 - **Instead:** option C: "Under Pressure" in Stardos Stencil Bold capitals, cream paint dulled by grey patches, drips, scratches and grain, with a dark edge and a dark glow.
 
+### A dark oval band behind the game title, and the title left at the bold's own weight
+
+- **Date:** 2026-12-10
+- **Why cut:** passed over in the title look review's second round (https://claude.ai/artifact/JuJvrN8UfZnfWZcndqH6Ug).
+- **Instead:** option C, tuned in its mixer: the bold thickened by a 0.02em outline in the paint's colour, the edge, drop and glow shadows at full strength, and a soft black blur 0.5em wide behind the whole word.
+
+### Other ways to group the map and Start mission on the home screen: a riveted steel plate holding the name plate and Start, a selector switch (a bakelite knob beside a cream window naming the map)
+
+- **Date:** 2026-12-10
+- **Why cut:** passed over in the map selector review (https://claude.ai/artifact/MrWcgci63Rw5M8xDSzCxJc).
+- **Instead:** option C, the chart card: the chosen map's chart above its name plate and Start mission, in one dark card rimmed in dark brass; the chart and the plate open the map selector.
+
+### Other map selectors: a cream list card like Settings (a small chart, the name and a green lamp per row), one chart at a time with arrows, position lamps and a "Choose this map" button
+
+- **Date:** 2026-12-10
+- **Why cut:** passed over in the map selector review (https://claude.ai/artifact/MrWcgci63Rw5M8xDSzCxJc).
+- **Instead:** option F, the chart table: every map's chart at once over a dark shade, the chosen one ringed in brass; a click on a chart chooses it and closes the table.
+
 ## Controls
 
 ### A helm that moves the boat only while held
@@ -834,4 +852,10 @@ Each entry: the idea, the date, why it was cut, and what was chosen instead. Gro
 
 - **Date:** 2026-12-10
 - **Why cut:** passed over in the favicon review's second round (https://claude.ai/artifact/6shnAaS7qpM44x7pMK5n5k); the user chose the sweep with its trail.
-- **Instead:** option D, "Sweep trail": a dark scope disc with a phosphor ring, a sweep line from the centre to the upper right and a faint wedge trailing it.
+- **Instead:** option D, "Sweep trail": a dark scope disc with a phosphor ring, a sweep line from the centre to the upper right and a faint wedge trailing it. Since the third round (2026-12-10), option C, "Range rings", replaces it.
+
+### Other realistic sonar favicons: a glowing sweep alone, range rings with echoes in the afterglow, a cast-iron bezel with bearing ticks, a full scope with bezel, rings and echoes
+
+- **Date:** 2026-12-10
+- **Why cut:** passed over in the favicon review's third round (https://claude.ai/artifact/6shnAaS7qpM44x7pMK5n5k), which asked for a more realistic sonar circle; the user chose the range rings.
+- **Instead:** option C, "Range rings": a shaded scope face with a bright phosphor rim, two faint range rings and a crosshair, and a glowing sweep line whose trail fades smoothly behind it.

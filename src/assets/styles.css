@@ -79,7 +79,7 @@
   /* The photograph of the control room behind the home and name screens, dimmed so the title and buttons read over it */
   --color-photo-shade: rgba(12, 14, 16, 0.6); /* laid evenly over the whole photograph */
   --color-photo-corners: rgba(0, 0, 0, 0.6); /* the dark the corners fall off to */
-  --color-photo-title-shadow: rgba(0, 0, 0, 0.75); /* the glow of dark round the title */
+  --color-photo-title-shadow: rgba(0, 0, 0, 1); /* the glow of dark round the title */
   --color-photo-button-fill: rgba(12, 14, 16, 0.5); /* behind the Settings button's letters */
 
   /* The game's name, stencilled in cream paint gone dull and scratched */
@@ -88,6 +88,7 @@
   --color-title-paint-dark: rgba(200, 197, 188, 1); /* the paint at the letters' feet */
   --color-title-edge: rgba(0, 0, 0, 0.9); /* the thin dark line round each letter */
   --color-title-drop: rgba(0, 0, 0, 0.7); /* the short shadow under each letter */
+  --color-title-cloud: rgba(0, 0, 0, 1); /* the soft dark blur behind the whole word */
 
   /* Room lighting, laid over the room strip and the room view */
   --color-emergency-light: rgba(255, 17, 0, 1); /* the emergency lamps' red, multiplied into the strip and the room while the battery is low */
@@ -285,7 +286,9 @@ a {
   filter:
     drop-shadow(0 0 1px var(--color-title-edge))
     drop-shadow(0 0.04em 0.03em var(--color-title-drop))
-    drop-shadow(0 0.1em 0.2em var(--color-photo-title-shadow));
+    drop-shadow(0 0.1em 0.2em var(--color-photo-title-shadow))
+    drop-shadow(0 0 0.5em var(--color-title-cloud));
+  -webkit-text-stroke: 0.02em var(--color-title-paint); /* thickens the bold, which is the face's heaviest weight */
   font-family: var(--font-title);
   font-size: clamp(1.75rem, 9.5vw, 5.5rem);
   font-weight: 700;
