@@ -39,28 +39,20 @@ const ALARMS: {kind: EmergencyKind,
     label: 'Flooding',
   },
   {
-    kind: 'depth',
-    label: 'Depth',
+    kind: 'breaker',
+    label: 'Breaker',
   },
   {
-    kind: 'pressure',
-    label: 'Steam',
+    kind: 'depth',
+    label: 'Depth',
   },
   {
     kind: 'shutdown',
     label: 'Reactor',
   },
   {
-    kind: 'oxygen',
-    label: 'Oxygen',
-  },
-  {
-    kind: 'hydraulics',
-    label: 'Hydraulics',
-  },
-  {
-    kind: 'breaker',
-    label: 'Breaker',
+    kind: 'pressure',
+    label: 'Steam',
   },
   {
     kind: 'battery',
@@ -69,6 +61,14 @@ const ALARMS: {kind: EmergencyKind,
   {
     kind: 'fuel',
     label: 'Fuel',
+  },
+  {
+    kind: 'oxygen',
+    label: 'Oxygen',
+  },
+  {
+    kind: 'hydraulics',
+    label: 'Hydraulics',
   },
 ]
 
@@ -285,7 +285,7 @@ function toggleAuto(): void {
     'sonar alarms'
     'status status'
     'chart chart';
-  grid-template-columns: minmax(0, 1.5fr) minmax(16rem, 1fr);
+  grid-template-columns: minmax(0, 1fr) 15rem;
 }
 
 .control-chart {
@@ -336,7 +336,7 @@ function toggleAuto(): void {
 
 .control-gauges {
   display: grid;
-  grid-template-columns: repeat(8, minmax(0, 7.5rem));
+  grid-template-columns: repeat(8, minmax(0, 8.5rem));
   justify-content: space-between;
   gap: 0.5rem 0.75rem;
 }
@@ -344,14 +344,14 @@ function toggleAuto(): void {
 /* A status panel too narrow for eight gauges with whole name plates sets them in two rows of four */
 @container (max-width: 60rem) {
   .control-gauges {
-    grid-template-columns: repeat(4, minmax(0, 7.5rem));
+    grid-template-columns: repeat(4, minmax(0, 8.5rem));
   }
 }
 
-/* The alarm lamps, each with its name plate, in two columns down the panel */
+/* The alarm lamps, each with its name plate, in one column down the panel */
 .control-alarms {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: minmax(0, 1fr);
   gap: 0.75rem 0.625rem;
   --lamp-size: 1.375rem;
 }

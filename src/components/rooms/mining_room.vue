@@ -207,13 +207,14 @@ function startExtract(): void {
   --lamp-size: 1.25rem;
 }
 
-/* The fuel gauge beside the burn button */
+/* The fuel gauge beside the burn button, whose face is as big as Extract's */
 .mining-fuel-layout {
   display: grid;
-  grid-template-columns: minmax(0, 9rem) 7rem;
+  grid-template-columns: minmax(0, 9rem) 7.5rem;
   align-items: center;
   justify-content: center;
   gap: 2rem;
+  --hold-button-size: 6rem;
 }
 
 /* The load beside a gauge for each resource, each over the button that dumps it */

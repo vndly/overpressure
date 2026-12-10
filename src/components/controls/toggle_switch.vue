@@ -1,7 +1,8 @@
 <!-- A bat-handle toggle switch: a chrome handle through a threaded bushing on a hex nut, its name plate under it. The
      handle thrown up is on, down is off; it flips through the bushing as it is thrown. -->
 <script setup lang="ts">
-import {useId, useTemplateRef} from 'vue'
+import {inject, useId, useTemplateRef} from 'vue'
+import {SOUND_BOARD} from '@/audio/sound_board_key'
 import {useDrawingWear, vWorn} from '@/components/rooms/part_paint'
 import WearPieces from '@/components/rooms/wear_pieces.vue'
 
@@ -13,6 +14,16 @@ defineProps<{
 const emit = defineEmits<{
   toggle: [] // the handle was thrown
 }>()
+
+const sound = inject(SOUND_BOARD, null) // plays the handle snapping over; none on screens that hand down no board
+
+/**
+ * Throws the handle: it snaps over under the hand, and its owner is asked to change its position.
+ */
+function toggle(): void {
+  sound?.touch('snap')
+  emit('toggle')
+}
 
 const drawing = useTemplateRef<SVGSVGElement>('drawing')
 // The handle carries its own wear, so it flips with it; its shadow is left alone
@@ -44,7 +55,7 @@ const HANDLE = 'M27.5 47 L24.5 13 Q30 7 35.5 13 L32.5 47 Z' // the bat handle th
       :class="{'is-on': on}"
       :aria-checked="on"
       :aria-label="label"
-      @click="emit('toggle')"
+      @click="toggle"
     >
       <svg ref="drawing" class="toggle-switch-drawing" viewBox="0 0 60 90" aria-hidden="true">
         <defs>

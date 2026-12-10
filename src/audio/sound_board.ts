@@ -7,7 +7,7 @@ import type {ToolId} from '@/game/catalog'
 import type {HeldAction, MissionEvent} from '@/game/mission'
 
 /** A control's feel under the hand: a lever's notch or a named setting, the power valve's ratchet, a wire going in or refused */
-export type ControlFeel = 'notch' | 'stop' | 'ratchet' | 'seated' | 'refused'
+export type ControlFeel = 'notch' | 'stop' | 'ratchet' | 'seated' | 'refused' | 'snap'
 
 /** A held job with a sound of its own for as long as it gets done */
 type WorkSound = 'weld' | 'extinguish' | 'extract' | 'oxygen' | 'hydraulics'
@@ -74,6 +74,7 @@ const TOUCH_GAPS: Record<ControlFeel, number> = {
   ratchet: 0.025,
   seated: 0,
   refused: 0.1,
+  snap: 0.05,
 }
 
 const VENT_FADE_SECONDS = 0.15 // how quickly the vent's hiss dies away once the valve stops letting steam out
@@ -465,6 +466,15 @@ export class SoundBoard {
         this.buzz(95, 0.07, 0.2)
         this.crack(5200, 0.12, 0.008)
         this.crack(4300, 0.1, 0.01, 0.05)
+        return
+      case 'snap':
+        // A toggle's spring going over centre: a hard click, the handle landing on its stop, and the bushing's ring
+        this.crack(4600, 0.32, 0.006, 0, 3)
+        this.crack(2100, 0.26, 0.02, 0.012, 2)
+        this.tone(1800, 'sine', 0.035, {
+          attack: 0.001,
+          decay: 0.05,
+        }, 0.012)
     }
   }
 

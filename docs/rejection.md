@@ -799,3 +799,9 @@ Each entry: the idea, the date, why it was cut, and what was chosen instead. Gro
 - **Date:** 2026-12-08
 - **Why cut:** passed over; the label runs over the ridge's lines and its corner mark meets the Cobalt basin's, but it reads well.
 - **Instead:** the zone's box stays as drawn, its label above its top-left corner; since the resources changed (2026-12-08), the chart calls these the Lithium ridge and the Gold basin.
+
+### Other panel titles: stencilled on the steel, a screwed brass plate, a black strip across the panel's top, red embossed label tape
+
+- **Date:** 2026-12-10
+- **Why cut:** passed over in the panel titles review (https://claude.ai/artifact/7dYdVDc5ZWD2X1A3VgFM6g); the user chose a larger black plate with the breaker lamp set into it.
+- **Instead:** option F, "Lamp in the plate": each panel's name on a larger black plate, its breaker lamp set into the plate's left end; a panel with no breaker shows the plate alone.

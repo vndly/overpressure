@@ -299,14 +299,14 @@ describe('ControlRoom', () => {
       'Fire, clear',
       'Leak, clear',
       'Flooding, clear',
-      'Depth, clear',
-      'Steam, clear',
-      'Reactor, clear',
-      'Oxygen, clear',
-      'Hydraulics, clear',
       'Breaker, clear',
+      'Depth, clear',
+      'Reactor, clear',
+      'Steam, clear',
       'Battery, clear',
       'Fuel, clear',
+      'Oxygen, clear',
+      'Hydraulics, clear',
     ])
   })
 
@@ -369,8 +369,8 @@ describe('ControlRoom', () => {
     expect(wrapper.get('section[aria-label="Indicators"]').classes()).toContain('is-dark')
     expect(soundingAlarms(wrapper)).toEqual([
       'Fire, alarm',
-      'Oxygen, warning',
       'Breaker, alarm',
+      'Oxygen, warning',
     ])
     expect(wrapper.get('section[aria-label="Alarms"]').classes()).not.toContain('is-dark')
   })

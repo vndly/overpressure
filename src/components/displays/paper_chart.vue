@@ -27,6 +27,8 @@ const MARGIN = 55 // metres of paper round the section, for the neat line and th
 const KEY_STEP = 25 // metres an arrow key moves the mark; a cell of the map
 const SHIFT_KEY_STEP = 100 // metres an arrow key moves the mark with Shift held
 const LETTERING = 13 // the lettering's pixel size, whatever the sheet's width, so no desktop window shrinks it
+const TITLE_SIZE = 1.9 // the title's size as a share of the lettering's
+const TITLE_INSET = 12 // pixels between the neat line and the title, across and down
 const GRAIN_SPECKS = 900 // specks of grain in the paper
 const SEA_TINTS = [
   0.6,
@@ -277,7 +279,7 @@ function drawMarkings(sheet: Sheet): void {
 
 /**
  * Prints the depth every 100 m in the left margin, the neat line round the map with a scale of bars every 100 m
- * between its two rules, and the title in the open water.
+ * between its two rules, and the title in the map's top left corner.
  * @param sheet The sheet.
  */
 function drawFrame(sheet: Sheet): void {
@@ -314,13 +316,10 @@ function drawFrame(sheet: Sheet): void {
     ctx.fillRect(right, onSheet(sheet, depth), gap, barHeight)
   }
 
-  // The title, two-thirds of the way across, where the water near the surface is open
-  ctx.textAlign = 'center'
-  const titleX = onSheet(sheet, map.width * 0.675)
-  const titleY = onSheet(sheet, 38)
-  letter(sheet, 1.9, 700)
-  ctx.fillText(map.name.toUpperCase(), titleX, titleY)
+  // The title in the map's top left corner, its capitals' tops a little below the neat line
   ctx.textAlign = 'left'
+  letter(sheet, TITLE_SIZE, 700)
+  ctx.fillText(map.name.toUpperCase(), left + TITLE_INSET, top + TITLE_INSET + LETTERING * TITLE_SIZE * 0.75)
 }
 
 /**

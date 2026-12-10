@@ -2026,14 +2026,16 @@ describe('Mission', () => {
         run(mission, 1)
         mission.oxygen.level = 100
         mission.reactor.pressure = 20
-        // Thread between the three mines guarding the dock, then drop into it, slowing ahead for the dives. Like a
-        // pilot, touch the ballast lever only when it is clearly off, as each move of the tanks costs hydraulic pressure
+        // Climb clear of the uncharted rock ahead of the start before going ahead, thread between the three mines
+        // guarding the dock, then drop into it, slowing ahead for the dives. Like a pilot, touch the ballast lever only
+        // when it is clearly off, as each move of the tanks costs hydraulic pressure
         const diveTarget = mission.body.x < 1650 ? 75 : mission.body.x < 1840 ? 170 : 250
         const ballast = ballastFor(mission, Math.max(-1.5, Math.min(1.5, (diveTarget - mission.body.y) / 30)))
         if (Math.abs(ballast - mission.helm.ballast) > 0.02) {
           mission.helm.setBallast(ballast)
         }
-        mission.helm.setThrust(mission.body.x < 1640 ? 1 : 0.4)
+        const climbing = mission.body.x < 200 && mission.body.y > 170
+        mission.helm.setThrust(climbing ? 0 : mission.body.x < 1640 ? 1 : 0.4)
       }
 
       expect(mission.outcome).toEqual({

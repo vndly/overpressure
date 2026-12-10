@@ -24,6 +24,7 @@ const FEELS: ControlFeel[] = [
   'ratchet',
   'seated',
   'refused',
+  'snap',
 ]
 
 /** One of every mission event, each with the sound it should make */

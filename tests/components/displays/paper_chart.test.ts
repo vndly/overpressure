@@ -151,6 +151,24 @@ describe('PaperChart', () => {
     ]))
   })
 
+  it('should print the title from the map\'s top left corner, a little in from the neat line', () => {
+    const calls = enableDrawing()
+    const mission = reactiveMission()
+    mountChart(mission)
+
+    drawFrame(calls)
+
+    const titleIndex = calls.findIndex((call) => call.method === 'fillText' && call.args[0] === 'KESTREL TRENCH')
+    const title = calls[titleIndex]
+    const alignment = calls.slice(0, titleIndex).filter((call) => call.method === 'set textAlign').pop()
+    const corner = MARGIN * sheetScale(mission)
+    expect(alignment?.args[0]).toBe('left')
+    expect(title?.args[1]).toBeGreaterThan(corner + 5)
+    expect(title?.args[1]).toBeLessThan(corner + 25)
+    expect(title?.args[2]).toBeGreaterThan(corner + 20)
+    expect(title?.args[2]).toBeLessThan(corner + 50)
+  })
+
   it('should letter at one size, however wide the sheet', () => {
     /**
      * Every font the sheet letters with at a width.
