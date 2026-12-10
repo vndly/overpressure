@@ -66,12 +66,14 @@ function mountPanel(mission: Mission, system: SystemId, options: {dark?: boolean
 }
 
 describe('SystemPanel', () => {
-  it('should show its controls under its name plate, with a green breaker lamp beside it', () => {
+  it('should show its controls under its name plate, with a green breaker lamp set into the plate left of the name', () => {
     const wrapper = mountPanel(reactiveMission(), 'sonar')
+    const plate = wrapper.get('.station-panel-head .label-plate')
 
-    expect(wrapper.get('.station-panel-head').text()).toBe('Scope')
-    expect(wrapper.find('.station-panel-head [aria-label="Sonar breaker, on"]').classes()).toContain('is-on')
-    expect(wrapper.find('.station-panel-head .label-plate').text()).toBe('Scope')
+    expect(plate.text()).toBe('Scope')
+    expect(plate.element.firstElementChild?.getAttribute('aria-label')).toBe('Sonar breaker, on')
+    expect(plate.get('[aria-label="Sonar breaker, on"]').classes()).toContain('is-on')
+    expect(plate.get('h2').text()).toBe('Scope')
     expect(wrapper.find('.station-panel-body button.stand-in').exists()).toBe(true)
     expect(wrapper.findComponent(WirePuzzle).exists()).toBe(false)
   })

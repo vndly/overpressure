@@ -56,7 +56,7 @@ Each entry: the idea, the date, why it was cut, and what was chosen instead. Gro
 
 - **Date:** 2026-12-06
 - **Why cut:** the user wanted each system's breaker lamp on that system's own panel, and panels in a row the same height.
-- **Instead:** the lamp sits beside each panel's name plate, and the wires appear on the tripped panel.
+- **Instead:** the lamp sits beside each panel's name plate, and the wires appear on the tripped panel; since 2026-12-10 the lamp is set into a larger name plate, left of the name.
 
 ### Wires shown in a pop-up opened from the breaker lamp, or under every panel's controls
 
@@ -123,6 +123,12 @@ Each entry: the idea, the date, why it was cut, and what was chosen instead. Gro
 - **Date:** 2026-12-06
 - **Why cut:** passed over in the look review (https://claude.ai/artifact/L4D4BZMCFUY3eC8tcggMUo).
 - **Instead:** a small crew figure that walks along the strip, facing where it is going.
+
+### Other ways to show how far a walk has got: keeping the strip's walking figure, brass filling the "Walking to…" plate behind darkened letters, the loading screen's phosphor blocks set into the plate, the plate's letters lighting up left to right
+
+- **Date:** 2026-12-10
+- **Why cut:** passed over in the walk progress review (https://claude.ai/artifact/KyTeotRQ8A1nfzDnRz2aL1, round 1).
+- **Instead:** a thin brass rule that grows along the foot of the "Walking to…" plate, with more padding round the words (amount picked in round 2).
 
 ### Other hold buttons: a mushroom head, a ring of lamps that fills with the job, a telegraph key
 

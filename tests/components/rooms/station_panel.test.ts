@@ -94,6 +94,33 @@ describe('StationPanel', () => {
     expect(wrapper.get('section').attributes('aria-label')).toBe('Bilge pump')
   })
 
+  it('should show its name plate alone when it has no breaker lamp to set into it', () => {
+    const wrapper = mountPanel()
+    const plate = wrapper.get('.station-panel-head .label-plate')
+
+    expect(plate.text()).toBe('Bilge pump')
+    expect([...plate.element.children].map((child) => child.tagName)).toEqual(['H2'])
+  })
+
+  it('should set what it is given for the plate into the name plate, left of the name', () => {
+    const wrapper = mount(StationPanel, {
+      props: {
+        title: 'Bilge pump',
+      },
+      slots: {
+        plate: '<span class="stand-in-lamp" role="img" aria-label="Bilge pump breaker, on"></span>',
+      },
+    })
+    const plate = wrapper.get('.station-panel-head .label-plate')
+
+    expect([...plate.element.children].map((child) => child.tagName)).toEqual([
+      'SPAN',
+      'H2',
+    ])
+    expect(plate.get('span').classes()).toContain('stand-in-lamp')
+    expect(plate.get('h2').text()).toBe('Bilge pump')
+  })
+
   it('should hold the controls it is given', () => {
     const wrapper = mountPanel()
 

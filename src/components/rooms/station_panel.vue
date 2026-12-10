@@ -1,4 +1,4 @@
-<!-- A console panel bolted to the bulkhead: steel in worn wrinkle paint with an engraved name plate, holding one station's controls; dimmed, with no words, while its system has no power -->
+<!-- A console panel bolted to the bulkhead: steel in worn wrinkle paint with an engraved name plate (its breaker lamp, if any, set into the plate), holding one station's controls; dimmed, with no words, while its system has no power -->
 <script setup lang="ts">
 import {onBeforeUnmount, onMounted, ref} from 'vue'
 import {controlSpots, holdWear, paintTexture} from '@/components/rooms/panel_paint'
@@ -13,7 +13,7 @@ const props = defineProps<{
 
 defineSlots<{
   default(): unknown // the station's controls
-  plate?(): unknown // beside the name plate, such as the panel's breaker lamp
+  plate?(): unknown // set into the name plate, left of the name, such as the panel's breaker lamp
   cover?(): unknown // laid over the controls, centred, such as a tripped breaker's wires
   foot?(): unknown // under the controls, centred
 }>()
@@ -102,8 +102,10 @@ onBeforeUnmount(() => {
 <template>
   <section ref="panel" class="station-panel" :class="{'is-dark': dark}" :style="finish" :aria-label="title">
     <div class="station-panel-head">
-      <h2 v-worn class="label-plate station-panel-title">{{ title }}</h2>
-      <slot name="plate" />
+      <div v-worn class="label-plate station-panel-plate">
+        <slot name="plate" />
+        <h2 class="station-panel-title">{{ title }}</h2>
+      </div>
     </div>
     <div class="station-panel-stage">
       <div class="station-panel-body" :inert="$slots.cover !== undefined">
@@ -144,19 +146,41 @@ onBeforeUnmount(() => {
     0 0.25rem 0.75rem var(--color-shadow);
 }
 
-/* The name plate, with anything that belongs to it close beside */
+/* The name plate's row */
 .station-panel-head {
   display: flex;
-  flex-wrap: wrap;
+  min-width: 0;
+}
+
+/* A larger plate than a control's, its breaker lamp set into its left end in a bakelite ring */
+.station-panel-plate {
+  display: inline-flex;
   align-items: center;
   gap: 0.5rem;
   min-width: 0;
-  --lamp-size: 1.125rem;
+  padding: 0.25rem 0.75rem;
+  border-radius: 0.1875rem;
+  box-shadow:
+    inset 0 0 0 1px var(--color-bakelite),
+    0 1px 0 var(--color-panel-highlight);
+  font-size: 1rem;
+  line-height: 1.2;
+  letter-spacing: 0.05em;
+  --lamp-size: 1.25rem;
 }
 
+/* The lamp sits closer to the plate's edge than the name would */
+.station-panel-plate:has(> :not(.station-panel-title)) {
+  padding-left: 0.3125rem;
+}
+
+/* Cut short on one line as the plate is, or wrapped with it on phones */
 .station-panel-title {
-  font-size: 0.875rem;
+  min-width: 0;
+  overflow: hidden;
+  font-size: inherit;
   font-weight: 400;
+  text-overflow: ellipsis;
 }
 
 /* The controls and their cover share one cell, so a cover bigger than the controls grows the panel */

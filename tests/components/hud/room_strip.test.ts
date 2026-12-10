@@ -52,44 +52,44 @@ describe('RoomStrip', () => {
     vi.restoreAllMocks()
   })
 
-  it('should number the six rooms from the bow, matching their keys', () => {
+  it('should list the six rooms from the bow, each walked to by its number key without showing it', () => {
     const wrapper = mountStrip(reactiveMission())
 
     const rooms = wrapper.findAll('button.room-strip-room').map((button) => [
-      button.get('.room-strip-key').text(),
       button.get('.room-strip-name').text(),
       button.attributes('aria-keyshortcuts'),
+      /\d/.test(button.text()),
     ])
     expect(rooms).toEqual([
       [
-        '1',
         'Control room',
         '1',
+        false,
       ],
       [
-        '2',
         'Pilot station',
         '2',
+        false,
       ],
       [
-        '3',
         'Engine room',
         '3',
+        false,
       ],
       [
-        '4',
         'Maintenance',
         '4',
+        false,
       ],
       [
-        '5',
         'Mining room',
         '5',
+        false,
       ],
       [
-        '6',
         'Damage control',
         '6',
+        false,
       ],
     ])
   })

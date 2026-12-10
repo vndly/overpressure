@@ -1,4 +1,4 @@
-<!-- A console panel for one powered system: its breaker lamp beside the name plate (dark in a blackout) and, while the breaker is tripped, the wires to match to reset it -->
+<!-- A console panel for one powered system: its breaker lamp set into the name plate (dark in a blackout) and, while the breaker is tripped, the wires to match to reset it -->
 <script setup lang="ts">
 import {computed} from 'vue'
 import IndicatorLamp from '@/components/controls/indicator_lamp.vue'

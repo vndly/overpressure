@@ -43,7 +43,7 @@ const FIGURE_LIMBS: Record<FigurePose, string[]> = {
   ],
 }
 
-/** Rooms as the strip shows them: bow on the left, stern on the right, numbered for the keyboard */
+/** Rooms as the strip shows them: bow on the left, stern on the right, each with the number key that walks there */
 const rooms = computed(() => ROOMS_BOW_TO_STERN.map((room, index) => ({
   room: room,
   key: index + 1,
@@ -94,7 +94,6 @@ const handLabel = computed(() => toolInHand.value === null ? 'Nothing in hand' :
             :aria-keyshortcuts="String(entry.key)"
             @click="mission.walkTo(entry.room)"
           >
-            <span class="room-strip-key">{{ entry.key }}</span>
             <span class="room-strip-name">{{ ROOM_NAMES[entry.room] }}</span>
             <span class="room-strip-short" aria-hidden="true">{{ ROOM_SHORT_NAMES[entry.room] }}</span>
             <IndicatorLamp
@@ -199,11 +198,6 @@ const handLabel = computed(() => toolInHand.value === null ? 'Nothing in hand' :
 .room-strip-room.is-destination {
   border-color: var(--color-brass);
   border-style: dashed;
-}
-
-.room-strip-key {
-  color: var(--color-brass);
-  font-variant-numeric: tabular-nums;
 }
 
 .room-strip-name {
@@ -320,7 +314,7 @@ const handLabel = computed(() => toolInHand.value === null ? 'Nothing in hand' :
   }
 }
 
-/* Phones: names stacked over their lamps, no key numbers */
+/* Phones: names stacked over their lamps */
 @media (max-width: 40rem) {
   .room-strip-rooms {
     gap: 0.125rem;
@@ -334,10 +328,6 @@ const handLabel = computed(() => toolInHand.value === null ? 'Nothing in hand' :
     padding: 0.375rem 0.125rem;
     font-size: 0.8125rem;
     text-align: center;
-  }
-
-  .room-strip-key {
-    display: none;
   }
 
   /* As wide as the drawing needs to fill the taller rooms' height */
