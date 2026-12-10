@@ -98,7 +98,7 @@ const HYDRAULICS: HeldAction = {
 
 .maintenance-pair {
   display: grid;
-  grid-template-columns: minmax(0, 15rem) 9rem;
+  grid-template-columns: minmax(0, 15rem) 7.5rem;
   align-items: center;
   justify-content: center;
   gap: 1.5rem;
@@ -123,7 +123,7 @@ const HYDRAULICS: HeldAction = {
 /* Phones: a smaller button beside the dial */
 @media (max-width: 30rem) {
   .maintenance-pair {
-    grid-template-columns: minmax(0, 9rem) 5.5rem;
+    grid-template-columns: minmax(0, 9rem) 4.75rem;
     gap: 0.75rem;
   }
 }

@@ -50,31 +50,32 @@ function reading(system: SystemId, value: number): number {
       :dark="!mission.isPowered('reactorGauges')"
       hand-controls
     >
-      <div class="engine-pair">
+      <div class="engine-pair engine-reactor-pair">
         <div class="engine-valve">
           <CrankWheel label="Power valve" @turn="mission.turnPowerValve($event)" />
         </div>
         <AnalogDial
+          class="engine-power"
           :value="reading('reactorGauges', mission.reactor.power * 100)"
           :min="0"
           :max="100"
           label="Power"
           unit="%"
         />
-      </div>
-      <div class="engine-lamps">
-        <IndicatorLamp
-          class="engine-lamp"
-          :state="gaugesLive && mission.reactor.running ? 'on' : 'off'"
-          color="green"
-          label="Running"
-        />
-        <IndicatorLamp
-          class="engine-lamp"
-          :state="gaugesLive && mission.reactor.shutdownSeconds > 0 ? 'blink' : 'off'"
-          color="red"
-          label="Shut down"
-        />
+        <div class="engine-lamps">
+          <IndicatorLamp
+            class="engine-lamp"
+            :state="gaugesLive && mission.reactor.running ? 'on' : 'off'"
+            color="green"
+            label="Running"
+          />
+          <IndicatorLamp
+            class="engine-lamp"
+            :state="gaugesLive && mission.reactor.shutdownSeconds > 0 ? 'blink' : 'off'"
+            color="red"
+            label="Shut down"
+          />
+        </div>
       </div>
     </SystemPanel>
     <SystemPanel
@@ -185,12 +186,17 @@ function reading(system: SystemId, value: number): number {
   grid-template-columns: minmax(0, 12rem);
 }
 
-/* The reactor's Running and Shut down lamps, side by side under its valve and dial; both dark while it is stopped */
+/* The reactor's valve and dial, its Running and Shut down lamps one over the other right of the dial */
+.engine-reactor-pair {
+  grid-template-columns: repeat(2, minmax(0, 12rem)) auto;
+}
+
+/* The lamps level with the dial's face: a bottom margin as tall as the name plate under the face, and the gap above it;
+   both dark while the reactor is stopped */
 .engine-lamps {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: 0.5rem 1.25rem;
+  display: grid;
+  gap: 0.5rem;
+  margin-bottom: calc(0.375rem + 0.8125rem * 1.25 + 0.1875rem + 2px);
   --lamp-size: 1.25rem;
 }
 
@@ -208,6 +214,26 @@ function reading(system: SystemId, value: number): number {
   .engine-fuel .engine-pair {
     grid-template-columns: minmax(0, 10rem);
     gap: 0.5rem;
+  }
+
+  /* The valve over the dial, the lamps right of the dial */
+  .engine-reactor-pair {
+    grid-template-columns: minmax(0, 10rem) auto;
+    grid-template-areas:
+      'valve .'
+      'power lamps';
+  }
+
+  .engine-reactor-pair .engine-valve {
+    grid-area: valve;
+  }
+
+  .engine-power {
+    grid-area: power;
+  }
+
+  .engine-lamps {
+    grid-area: lamps;
   }
 }
 
@@ -246,6 +272,19 @@ function reading(system: SystemId, value: number): number {
   .engine-pair,
   .engine-fuel .engine-pair {
     grid-template-columns: minmax(0, 6.75rem);
+  }
+
+  /* Too narrow for the lamps beside the dial: they go under it, still one over the other */
+  .engine-reactor-pair {
+    grid-template-columns: minmax(0, 6.75rem);
+    grid-template-areas:
+      'valve'
+      'power'
+      'lamps';
+  }
+
+  .engine-lamps {
+    margin-bottom: 0;
   }
 
   .engine-battery .engine-pair {

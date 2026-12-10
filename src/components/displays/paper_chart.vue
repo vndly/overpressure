@@ -320,8 +320,6 @@ function drawFrame(sheet: Sheet): void {
   const titleY = onSheet(sheet, 38)
   letter(sheet, 1.9, 700)
   ctx.fillText(map.name.toUpperCase(), titleX, titleY)
-  letter(sheet, 0.95, 400, true)
-  ctx.fillText('Section along the passage, depths in metres', titleX, titleY + LETTERING * 1.6)
   ctx.textAlign = 'left'
 }
 

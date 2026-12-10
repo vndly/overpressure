@@ -2,7 +2,7 @@
      shows the boat's weight part by part, for testing -->
 <script setup lang="ts">
 import {computed, ref} from 'vue'
-import {RESOURCE_NAMES, RESOURCES, ROOM_IN_SENTENCE, ROOM_NAMES, ROOMS_BOW_TO_STERN, SYSTEM_NAMES, SYSTEMS} from '@/game/catalog'
+import {RESOURCE_NAMES, RESOURCES, ROOM_IN_SENTENCE, ROOM_NAMES, ROOMS_BOW_TO_STERN, SYSTEM_NAMES, SYSTEM_ROOMS, SYSTEMS, type SystemId} from '@/game/catalog'
 import type {LossCause, Mission} from '@/game/mission'
 
 const props = defineProps<{
@@ -41,6 +41,31 @@ const LOSS_CAUSES: Record<LossCause, string> = {
 }
 
 const lossCause = ref<LossCause>('hull') // the cause "Lose now" ends the mission with
+
+/**
+ * Whether another system shares this one's name, as both rooms' Indicators panels do, so its chip needs its room.
+ * @param system The system.
+ */
+function nameShared(system: SystemId): boolean {
+  return SYSTEMS.some((other) => other !== system && SYSTEM_NAMES[other] === SYSTEM_NAMES[system])
+}
+
+/**
+ * A breaker chip's text: the system's name, with its room when another system shares the name.
+ * @param system The system.
+ */
+function chipText(system: SystemId): string {
+  return nameShared(system) ? `${SYSTEM_NAMES[system]} (${ROOM_NAMES[SYSTEM_ROOMS[system]]})` : SYSTEM_NAMES[system]
+}
+
+/**
+ * A breaker chip's accessible name, with the system's room when another system shares its name.
+ * @param system The system.
+ */
+function chipLabel(system: SystemId): string {
+  const room = nameShared(system) ? ` in ${ROOM_IN_SENTENCE[SYSTEM_ROOMS[system]]}` : ''
+  return `Trip the ${SYSTEM_NAMES[system]} breaker${room}`
+}
 
 /** Every level the sliders set, read live from the mission */
 const levels = computed<Level[]>(() => {
@@ -320,10 +345,10 @@ function loseNow(): void {
             class="dev-panel-button"
             :class="{'is-tripped': !mission.breakers.isOn(system)}"
             :disabled="!mission.breakers.isOn(system)"
-            :aria-label="`Trip the ${SYSTEM_NAMES[system]} breaker`"
+            :aria-label="chipLabel(system)"
             @click="mission.tripBreaker(system)"
           >
-            {{ SYSTEM_NAMES[system] }}
+            {{ chipText(system) }}
           </button>
         </div>
         <div class="dev-panel-chips">

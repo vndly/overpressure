@@ -90,7 +90,7 @@ let pulseTimer = 0 // ends the current pulse of the room's blur and dark edges
 let pulseFrame = 0 // the frame that starts the pulse asked for, 0 when none is waiting
 let wasNearOverload = false // whether the draw was near the breaker limit on the last frame the mission ran, so the lights dip only as it rises
 let lastAlarmAt = -Infinity // when the alarm last sounded
-let knownEmergencies = new Set<string>() // emergency messages already announced
+let knownEmergencies = new Set<string>() // emergencies already announced, each by its room and message
 let answerLeaving: ((leave: boolean) => void) | null = null // lets the navigation waiting on the Leave the mission? dialog go on, or stops it
 let loadingRun = 0 // numbers each loading, so one overtaken by a new mission or the screen going stops
 let barFull = false // whether the loading screen's bar has run out to the end, this loading
@@ -198,9 +198,10 @@ function tick(now: number): void {
  * @param now The frame's timestamp in milliseconds.
  */
 function announceEmergencies(current: Mission, now: number): void {
-  const messages = new Set(current.emergencies.filter((emergency) => emergency.kind !== 'depth').map((emergency) => emergency.message))
-  const fresh = [...messages].some((message) => !knownEmergencies.has(message))
-  knownEmergencies = messages
+  // Two rooms' systems can share a name, so their breakers' messages too: the room tells them apart
+  const emergencies = new Set(current.emergencies.filter((emergency) => emergency.kind !== 'depth').map((emergency) => `${emergency.room}: ${emergency.message}`))
+  const fresh = [...emergencies].some((emergency) => !knownEmergencies.has(emergency))
+  knownEmergencies = emergencies
   if (fresh && now - lastAlarmAt >= ALARM_GAP_MS) {
     lastAlarmAt = now
     sound.alarm()

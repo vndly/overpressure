@@ -185,7 +185,7 @@ describe('ControlRoom', () => {
 
     expect(wrapper.get('section[aria-label="Chart"]').find('[aria-label$="breaker, on"]').exists()).toBe(false)
     expect(wrapper.find('section[aria-label="Sonar"] [aria-label="Sonar breaker, on"]').exists()).toBe(true)
-    expect(wrapper.find('section[aria-label="Panel"] [aria-label="Panel breaker, on"]').exists()).toBe(true)
+    expect(wrapper.find('section[aria-label="Indicators"] [aria-label="Indicators breaker, on"]').exists()).toBe(true)
     expect(wrapper.find('section[aria-label="Alarms"] [aria-label="Alarms breaker, on"]').exists()).toBe(true)
   })
 
@@ -350,7 +350,7 @@ describe('ControlRoom', () => {
       'Oxygen, warning',
       'Hydraulics, warning',
     ])
-    const panel = wrapper.get('section[aria-label="Panel"]')
+    const panel = wrapper.get('section[aria-label="Indicators"]')
     expect(panel.findAll('li')).toHaveLength(0)
     expect(panel.text()).not.toContain('Oxygen low')
     expect(panel.text()).not.toContain('Reactor shut down')
@@ -366,7 +366,7 @@ describe('ControlRoom', () => {
     await wrapper.vm.$nextTick()
 
     expect(dialReading(wrapper, 'Battery')).toBe(0)
-    expect(wrapper.get('section[aria-label="Panel"]').classes()).toContain('is-dark')
+    expect(wrapper.get('section[aria-label="Indicators"]').classes()).toContain('is-dark')
     expect(soundingAlarms(wrapper)).toEqual([
       'Fire, alarm',
       'Oxygen, warning',
@@ -393,10 +393,10 @@ describe('ControlRoom', () => {
     expect(dialReading(wrapper, 'Battery')).toBeGreaterThan(0)
   })
 
-  it('should not offer a ping the battery cannot pay for, and light the Low charge lamp', async () => {
+  it('should not offer a ping the battery cannot pay for', async () => {
     const mission = reactiveMission()
     const wrapper = mountRoom(mission)
-    expect(wrapper.get('[aria-label="Low charge, off"]').classes()).toContain('is-off')
+    expect(pingButton(wrapper).attributes('disabled')).toBeUndefined()
 
     mission.grid.battery = mission.balance.sonarPingEnergy - 1
     await wrapper.vm.$nextTick()
@@ -404,18 +404,7 @@ describe('ControlRoom', () => {
     expect(pingButton(wrapper).attributes('disabled')).toBeDefined()
     expect(litPingLamps(wrapper)).toBe(0)
     const sonar = wrapper.get('section[aria-label="Sonar"]')
-    expect(sonar.get('[aria-label="Low charge, on"]').classes()).toContain('is-on')
+    expect(sonar.find('[aria-label^="Low charge"]').exists()).toBe(false)
     expect(sonar.text()).not.toContain('Not enough charge')
-  })
-
-  it('should keep the Low charge lamp dark while the sonar has no power, low as the battery is', async () => {
-    const mission = reactiveMission()
-    const wrapper = mountRoom(mission)
-
-    mission.grid.battery = mission.balance.sonarPingEnergy - 1
-    trip(mission, 'sonar')
-    await wrapper.vm.$nextTick()
-
-    expect(wrapper.find('[aria-label="Low charge, off"]').exists()).toBe(true)
   })
 })

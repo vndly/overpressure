@@ -255,13 +255,13 @@ Each entry: the idea, the date, why it was cut, and what was chosen instead. Gro
 
 - **Date:** 2026-12-08
 - **Why cut:** the user found the gauge above each dump button already says so, reading 0.
-- **Instead:** a dump button with nothing to dump is simply disabled under its empty gauge; a note shows under it only for another reason, such as "Only from the mining room". Since 2026-12-09 no note shows under it for any reason; the Tanks full lamp says why Burn methane is dead with full tanks.
+- **Instead:** a dump button with nothing to dump is simply disabled under its empty gauge; a note shows under it only for another reason, such as "Only from the mining room". Since 2026-12-09 no note shows under it for any reason; the Tanks full lamp said why Burn methane was dead with full tanks until the user had it taken off (2026-12-10).
 
 ### "No methane in the hold" under the burn button
 
 - **Date:** 2026-12-08
 - **Why cut:** the user found the cargo hold's methane gauge already says so, reading 0.
-- **Instead:** Burn methane with an empty hold is simply disabled; a note shows under it only for another reason, such as "The tanks are full". Since 2026-12-09 no note shows under it for any reason; the Tanks full lamp says why Burn methane is dead with full tanks.
+- **Instead:** Burn methane with an empty hold is simply disabled; a note shows under it only for another reason, such as "The tanks are full". Since 2026-12-09 no note shows under it for any reason; the Tanks full lamp said why Burn methane was dead with full tanks until the user had it taken off (2026-12-10).
 
 ### The resource's name on each dump button's plate ("Dump lithium")
 
@@ -400,6 +400,18 @@ Each entry: the idea, the date, why it was cut, and what was chosen instead. Gro
 - **Date:** 2026-12-10
 - **Why cut:** passed over in the blind rooms review (https://claude.ai/artifact/5B8LMJy3Nf444tfkdwWMZp, round 2).
 - **Instead:** option B: a printed hydrographic chart (buff rock, blue shallows, magenta zones, folds and a coffee ring) and a scope that lights the terrain the way the chart draws it, uncharted rock included.
+
+### A Low charge lamp under the Ping button and a Tanks full lamp under Burn methane
+
+- **Date:** 2026-12-10
+- **Why cut:** the user had both lamps taken off the panels.
+- **Instead:** Ping with too little charge and Burn methane with full tanks are simply disabled, with no lamp to say why; the battery and fuel gauges show it.
+
+### A "Section along the passage, depths in metres" line under the chart's title
+
+- **Date:** 2026-12-10
+- **Why cut:** the user had it taken off the chart.
+- **Instead:** the chart carries its title alone.
 
 ## Controls
 

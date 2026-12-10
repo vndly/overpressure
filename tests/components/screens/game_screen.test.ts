@@ -804,6 +804,20 @@ describe('GameScreen', () => {
     })
   })
 
+  it('should sound the alarm for a breaker tripping in another room, though its system shares the name of one already out', async () => {
+    const alarm = vi.spyOn(SoundBoard.prototype, 'alarm')
+    const wrapper = await openMission()
+    const mission = missionOf(wrapper)
+    mission.tripBreaker('pilotPanel')
+    await wait(2000)
+    const sounded = alarm.mock.calls.length
+
+    mission.tripBreaker('controlPanel')
+    await wait(100)
+
+    expect(alarm.mock.calls.length).toBe(sounded + 1)
+  })
+
   it('should keep the sound of a held job going while it gets done, and stop it while blocked or paused', async () => {
     const work = vi.spyOn(SoundBoard.prototype, 'work')
     const wrapper = await openMission()

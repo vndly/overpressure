@@ -347,11 +347,10 @@ describe('MiningRoom', () => {
 
     expect(holdButton(wrapper, 'Burn methane').props('disabled')).toBe(true)
     expect(dialReading(wrapper, 'Methane')).toBe(0)
-    expect(wrapper.get('[aria-label^="Tanks full"]').attributes('aria-label')).toBe('Tanks full, off')
     expect(wrapper.text()).not.toMatch(/\d+ methane in the hold/)
   })
 
-  it('should not burn methane while the tanks are full, and light the Tanks full lamp', () => {
+  it('should not burn methane while the tanks are full, with no lamp or note to say why', () => {
     const mission = reactiveMission()
     placePlayer(mission, 'mining')
     mission.cargo.units.methane = 1
@@ -359,38 +358,22 @@ describe('MiningRoom', () => {
     const wrapper = mountRoom(mission)
 
     expect(holdButton(wrapper, 'Burn methane').props('disabled')).toBe(true)
-    expect(wrapper.get('[aria-label^="Tanks full"]').attributes('aria-label')).toBe('Tanks full, on')
+    expect(wrapper.find('[aria-label^="Tanks full"]').exists()).toBe(false)
     expect(wrapper.find('.room-note').exists()).toBe(false)
   })
 
-  it('should put the Tanks full lamp out once methane can be burned', async () => {
+  it('should offer to burn methane once the tanks have room', async () => {
     const mission = reactiveMission()
     placePlayer(mission, 'mining')
     mission.cargo.units.methane = 1
     mission.reactor.fuel = mission.balance.fuelCapacity
     const wrapper = mountRoom(mission)
-    expect(wrapper.get('[aria-label^="Tanks full"]').attributes('aria-label')).toBe('Tanks full, on')
+    expect(holdButton(wrapper, 'Burn methane').props('disabled')).toBe(true)
 
     mission.reactor.fuel = 50
     await wrapper.vm.$nextTick()
 
     expect(holdButton(wrapper, 'Burn methane').props('disabled')).toBe(false)
-    expect(wrapper.get('[aria-label^="Tanks full"]').attributes('aria-label')).toBe('Tanks full, off')
-  })
-
-  it('should put the Tanks full lamp out while the fuel panel has no power, full as the tanks are', async () => {
-    const mission = reactiveMission()
-    placePlayer(mission, 'mining')
-    mission.reactor.fuel = mission.balance.fuelCapacity
-    const wrapper = mountRoom(mission)
-
-    mission.breakers.tripped.push({
-      system: 'holdFuelGauge',
-      puzzleSeed: 1,
-    })
-    await wrapper.vm.$nextTick()
-
-    expect(wrapper.get('[aria-label^="Tanks full"]').attributes('aria-label')).toBe('Tanks full, off')
   })
 
   it('should feed methane into the reactor while held, the fuel gauge rising, then let go once the hold is empty', async () => {

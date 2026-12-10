@@ -1,5 +1,4 @@
 - what each element in the sonar represents? what is a mine?
-- every element in the mining room should have its own button to "mine"
 
 ---
 

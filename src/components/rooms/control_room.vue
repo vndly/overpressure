@@ -224,22 +224,22 @@ function toggleAuto(): void {
             @press="ping"
           />
           <div class="control-auto">
-            <IndicatorLamp :state="autoLit ? 'on' : 'off'" color="green" label="Auto" bare />
+            <IndicatorLamp
+              :state="autoLit ? 'on' : 'off'"
+              color="green"
+              label="Auto"
+              bare
+              class="control-auto-lamp"
+            />
             <ToggleSwitch :on="mission.sonar.auto" label="Auto" @toggle="toggleAuto" />
           </div>
-          <IndicatorLamp
-            :state="mission.isPowered('sonar') && lowCharge ? 'on' : 'off'"
-            color="amber"
-            label="Low charge"
-            class="control-low-charge"
-          />
         </div>
       </div>
     </SystemPanel>
     <SystemPanel
       :mission="mission"
       system="controlPanel"
-      title="Panel"
+      title="Indicators"
       class="control-status"
       :dark="!panelLive"
     >
@@ -313,25 +313,25 @@ function toggleAuto(): void {
   box-shadow: inset 0 0.125rem 0.375rem var(--color-shadow), 0 1px 0 var(--color-panel-highlight);
 }
 
-/* The ping button with the Auto switch and its lamp beside it, the Low charge lamp under both */
+/* The ping button with the Auto switch under it */
 .control-ping {
   display: grid;
-  grid-template-columns: auto auto;
-  align-items: center;
   justify-items: center;
-  gap: 0.75rem 1.25rem;
+  gap: 1rem;
   --lamp-size: 1.25rem;
 }
 
-/* The Auto lamp beside the switch, level with the handle */
+/* The switch centred under the button, its lamp just left of its name plate and level with it */
 .control-auto {
-  display: flex;
-  align-items: center;
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: end;
   gap: 0.5rem;
 }
 
-.control-low-charge {
-  grid-column: 1 / -1;
+.control-auto-lamp {
+  justify-self: end;
+  margin-bottom: calc((0.8125rem * 1.25 + 0.1875rem + 2px - var(--lamp-size)) / 2);
 }
 
 .control-gauges {
@@ -356,7 +356,7 @@ function toggleAuto(): void {
   --lamp-size: 1.375rem;
 }
 
-/* The big scope, the ping button and the Auto switch to its right */
+/* The big scope, the ping button and the Auto switch under it to its right */
 .control-sonar-layout {
   --ping-size: 6.5rem;
   display: grid;

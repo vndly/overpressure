@@ -46,9 +46,6 @@ const holdFull = computed(() => {
   return target !== null && !props.mission.cargo.fits(target.resource, props.mission.balance.cargoCapacity)
 })
 
-/** Whether the tanks are full, so no methane can be burned, while the fuel panel has power to say so */
-const tanksFull = computed(() => props.mission.isPowered('holdFuelGauge') && props.mission.reactor.fuel >= props.mission.balance.fuelCapacity)
-
 /** Every resource the hold carries, cheapest first, each with the job of dumping it */
 const stowages: readonly Stowage[] = RESOURCES.map((resource): Stowage => ({
   resource: resource,
@@ -112,16 +109,13 @@ function startExtract(): void {
           label="Fuel"
           :danger-below="mission.balance.fuelWarning"
         />
-        <div class="mining-burn">
-          <HoldButton
-            label="Burn methane"
-            :disabled="mission.blocker(BURN) !== null"
-            :lit="mission.isHolding(BURN)"
-            @hold-start="mission.hold(BURN)"
-            @hold-end="mission.release()"
-          />
-          <IndicatorLamp :state="tanksFull ? 'on' : 'off'" color="amber" label="Tanks full" />
-        </div>
+        <HoldButton
+          label="Burn methane"
+          :disabled="mission.blocker(BURN) !== null"
+          :lit="mission.isHolding(BURN)"
+          @hold-start="mission.hold(BURN)"
+          @hold-end="mission.release()"
+        />
       </div>
     </SystemPanel>
     <StationPanel title="Cargo hold" class="mining-cargo">
@@ -205,9 +199,11 @@ function startExtract(): void {
   --hold-button-size: 6rem;
 }
 
+/* The lamps level with the button's face: a bottom margin as tall as the name plate under the face, and the gap above it */
 .mining-status {
   display: grid;
   gap: 0.5rem;
+  margin-bottom: calc(0.375rem + 0.8125rem * 1.25 + 0.1875rem + 2px);
   --lamp-size: 1.25rem;
 }
 
@@ -218,14 +214,6 @@ function startExtract(): void {
   align-items: center;
   justify-content: center;
   gap: 2rem;
-}
-
-/* The burn button, with its Tanks full lamp under it */
-.mining-burn {
-  display: grid;
-  justify-items: center;
-  gap: 0.5rem;
-  --lamp-size: 1.25rem;
 }
 
 /* The load beside a gauge for each resource, each over the button that dumps it */

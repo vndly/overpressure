@@ -105,7 +105,7 @@ export const SYSTEM_ROOMS: Record<SystemId, RoomId> = {
 /** What each system is called on breaker labels and alarms */
 export const SYSTEM_NAMES: Record<SystemId, string> = {
   sonar: 'Sonar',
-  controlPanel: 'Panel',
+  controlPanel: 'Indicators',
   alarmPanel: 'Alarms',
   helm: 'Helm',
   pilotPanel: 'Indicators',

@@ -68,6 +68,16 @@ describe('DevPanel', () => {
     expect(mission.breakers.tripped).toEqual([])
   })
 
+  it('should tell apart two breakers whose systems share a name by their rooms', async () => {
+    const mission = reactiveMission()
+    const wrapper = mountPanel(mission)
+
+    await button(wrapper, 'Trip the Indicators breaker in the control room').trigger('click')
+    expect(mission.breakers.isOn('controlPanel')).toBe(false)
+    expect(mission.breakers.isOn('pilotPanel')).toBe(true)
+    expect(button(wrapper, 'Trip the Indicators breaker in the pilot station').text()).toBe('Indicators (Pilot station)')
+  })
+
   it('should start a fire and open a leak in a room, then put them out and seal them', async () => {
     const mission = reactiveMission()
     const wrapper = mountPanel(mission)
