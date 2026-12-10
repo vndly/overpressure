@@ -33,7 +33,7 @@ docs/specs.md                     the game design and the decisions taken on it
 docs/future.md                    design ideas postponed for later
 docs/rejection.md                 design ideas the user cut or passed over, so they aren't proposed again
 docs/lessons.md                   a rule for every bug fixed and every slip, so the same mistake isn't made twice
-art/favicon.svg                   source of the favicon: the sonar scope, a phosphor ring and sweep line trailed by a faint wedge on a dark disc outlined in the app's background grey, on a transparent background
+art/favicon.svg                   source of the favicon: the sonar scope, a glowing sweep line over faint range rings with its trail fading behind it (stacked faint wedges), on a dark round screen with a phosphor rim, outlined in the app's background grey, on a transparent background
 public/favicon.png                the favicon, exported from art/favicon.svg
 art/home_background.png          source of the home and name screens' photograph
 art/title_wear.py, title_wear.png the wear laid over the game's name: the script that paints the tile, and the tile it paints
