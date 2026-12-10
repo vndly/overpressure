@@ -21,13 +21,14 @@ import PilotStation from '@/components/rooms/pilot_station.vue'
 import {ROOM_IN_SENTENCE, ROOMS_BOW_TO_STERN, type RoomId} from '@/game/catalog'
 import {crewSizeFromQuery} from '@/game/crew_query'
 import {FrameStats} from '@/game/frame_stats'
-import {KESTREL_TRENCH} from '@/game/kestrel_trench_layout'
+import {MAP_LAYOUTS, mapIdFromQuery} from '@/game/map_catalog'
 import {Mission} from '@/game/mission'
 
 const route = useRoute()
 const router = useRouter()
 const crewSize = crewSizeFromQuery(route.query.crew)
 const pausable = crewSize === 1 // only a solo player can pause: a crew can't stop the boat for one of them
+const layout = MAP_LAYOUTS[mapIdFromQuery(route.query.map)] // the map the address names, Kestrel trench by default
 
 /** The screen of each room */
 const ROOM_SCREENS: Record<RoomId, Component> = {
@@ -58,7 +59,7 @@ const performanceView = useTemplateRef<PerformanceViewHandle>('performanceView')
  */
 function newMission(): Mission {
   const mission = new Mission({
-    layout: KESTREL_TRENCH,
+    layout: layout,
     crewSize: crewSize,
     seed: Math.floor(Math.random() * 1_000_000_000),
   })

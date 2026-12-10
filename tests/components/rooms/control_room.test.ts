@@ -115,7 +115,10 @@ describe('ControlRoom', () => {
     const mission = reactiveMission()
     const wrapper = mountRoom(mission)
 
-    expect(wrapper.getComponent(PaperChart).props('mission')).toBe(mission)
+    const chart = wrapper.getComponent(PaperChart)
+    expect(chart.props('map')).toBe(mission.map)
+    expect(chart.props('depthLimit')).toBe(mission.balance.depthLimit)
+    expect(chart.props('mark')).toEqual(mission.chartMark)
     expect(wrapper.getComponent(SonarScope).props('mission')).toBe(mission)
   })
 

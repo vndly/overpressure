@@ -15,7 +15,8 @@ const router = createRouter({
       component: HomeScreen,
     },
     {
-      // ?crew=N (1 to 4) plays the mission balanced for a bigger, harder-pressed crew
+      // ?map= names the map (Kestrel trench when missing); ?crew=N (1 to 4) plays the mission balanced for a bigger,
+      // harder-pressed crew
       path: '/play',
       name: 'play',
       component: GameScreen,

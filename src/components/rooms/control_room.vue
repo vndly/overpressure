@@ -272,7 +272,7 @@ function toggleAuto(): void {
       </ul>
     </SystemPanel>
     <StationPanel title="Chart" class="control-chart">
-      <PaperChart :mission="mission" />
+      <PaperChart :map="mission.map" :depth-limit="mission.balance.depthLimit" :mark="mission.chartMark" @move-mark="mission.moveChartMark($event)" />
     </StationPanel>
   </div>
 </template>

@@ -122,6 +122,16 @@ export class SubmarineBody {
   }
 
   /**
+   * Whether the hull, its centre at a position, would be clear of rock.
+   * @param x The centre's distance from the left edge.
+   * @param y The centre's depth.
+   * @param map The seabed.
+   */
+  static fitsAt(x: number, y: number, map: MissionMap): boolean {
+    return SubmarineBody.hullPointsInRock(x, y, map).length === 0
+  }
+
+  /**
    * The hull points, relative to the centre, that would be inside rock with the centre at a position.
    * @param x The centre's distance from the left edge.
    * @param y The centre's depth.

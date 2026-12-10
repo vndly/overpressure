@@ -6,6 +6,7 @@ import GameScreen from '@/components/screens/game_screen.vue'
 import HomeScreen from '@/components/screens/home_screen.vue'
 import NameScreen from '@/components/screens/name_screen.vue'
 import router from '@/router'
+import {chooseMap, chosenMap, loadChosenMap} from '@/settings/chosen_map'
 import {loadPlayerName, playerName, savePlayerName} from '@/settings/player_name'
 
 /**
@@ -28,6 +29,7 @@ describe('App', () => {
   beforeEach(() => {
     window.localStorage.clear()
     loadPlayerName()
+    loadChosenMap()
     savePlayerName('Ada')
   })
 
@@ -35,6 +37,7 @@ describe('App', () => {
     vi.restoreAllMocks()
     window.localStorage.clear()
     loadPlayerName()
+    loadChosenMap()
   })
 
   it('should open on a home screen with the app name as its heading and a start button', async () => {
@@ -48,12 +51,12 @@ describe('App', () => {
 
     const homeScreen = wrapper.findComponent(HomeScreen)
     expect(homeScreen.exists()).toBe(true)
-    expect(homeScreen.get('main').element.childElementCount).toBe(4)
+    expect(homeScreen.get('main').element.childElementCount).toBe(3)
     expect(homeScreen.get('h1').text()).toBe('Under Pressure')
-    expect(homeScreen.get('p').text()).toBe('Kestrel trench')
-    expect(homeScreen.get('a').text()).toBe('Start mission')
-    expect(homeScreen.get('a').attributes('href')).toBe('/play')
-    expect(homeScreen.get('main button').text()).toBe('Settings')
+    expect(homeScreen.get('.home-card .home-mission').text()).toBe('Kestrel trench')
+    expect(homeScreen.get('.home-card a').text()).toBe('Start mission')
+    expect(homeScreen.get('.home-card a').attributes('href')).toBe('/play?map=kestrel')
+    expect(homeScreen.get('main > button').text()).toBe('Settings')
   })
 
   it('should carry a bigger crew from the address to the start button', async () => {
@@ -66,7 +69,7 @@ describe('App', () => {
     await flushPromises()
 
     expect(wrapper.text()).toContain('balanced for a crew of 3')
-    expect(wrapper.get('a').attributes('href')).toBe('/play?crew=3')
+    expect(wrapper.get('a').attributes('href')).toBe('/play?map=kestrel&crew=3')
   })
 
   it('should start the mission in the control room when the start button is pressed', async () => {
@@ -234,6 +237,95 @@ describe('App', () => {
 
       expect(playerName.value).toBe('Ada')
       expect(wrapper.find('[role="dialog"]').exists()).toBe(false)
+      wrapper.unmount()
+    })
+  })
+
+  describe('map selector', () => {
+    /**
+     * Opens the home screen, attached to the page so the keyboard can move about it.
+     * @param address Where to open it.
+     */
+    async function openHome(address = '/') {
+      await router.push(address)
+      const wrapper = mount(App, {
+        global: {
+          plugins: [router],
+        },
+        attachTo: document.body,
+      })
+      await flushPromises()
+      return wrapper
+    }
+
+    it('should open from the chart card with every map\'s chart, the keyboard on the chosen one and the screen behind out of reach', async () => {
+      const wrapper = await openHome()
+
+      await wrapper.get('.home-map').trigger('click')
+
+      const dialog = wrapper.get('[role="dialog"]')
+      expect(dialog.get('h2').text()).toBe('Choose a map')
+      expect(dialog.findAll('.map-selector-sheet').map((sheet) => sheet.attributes('aria-label'))).toEqual([
+        'Kestrel trench',
+        'Petrel grotto',
+        'Harrier warren',
+      ])
+      expect(wrapper.get('main').attributes('inert')).toBeDefined()
+      expect(document.activeElement).toBe(dialog.get('[aria-label="Kestrel trench"]').element)
+      wrapper.unmount()
+    })
+
+    it('should choose the map clicked, remember it and start its mission, handing the keyboard back to the chart card', async () => {
+      const wrapper = await openHome('/?crew=3')
+
+      await wrapper.get('.home-map').trigger('click')
+      await wrapper.get('[role="dialog"] [aria-label="Petrel grotto"]').trigger('click')
+      await flushPromises()
+
+      expect(wrapper.find('[role="dialog"]').exists()).toBe(false)
+      expect(chosenMap.value).toBe('petrel')
+      expect(wrapper.get('.home-mission').text()).toBe('Petrel grotto, balanced for a crew of 3')
+      expect(wrapper.get('.home-card a').attributes('href')).toBe('/play?map=petrel&crew=3')
+      expect(document.activeElement).toBe(wrapper.get('.home-map').element)
+
+      await wrapper.get('.home-card a').trigger('click')
+      await flushPromises()
+      expect(wrapper.findComponent(GameScreen).exists()).toBe(true)
+      expect(router.currentRoute.value.query.map).toBe('petrel')
+      wrapper.unmount()
+    })
+
+    it.each([
+      'Cancel',
+      'Escape',
+    ])('should close on %s, keeping the map chosen before', async (way) => {
+      chooseMap('harrier')
+      const wrapper = await openHome()
+
+      await wrapper.get('.home-map').trigger('click')
+      if (way === 'Cancel') {
+        await button(wrapper, 'Cancel').trigger('click')
+      } else {
+        window.dispatchEvent(new KeyboardEvent('keydown', {
+          key: 'Escape',
+        }))
+      }
+      await flushPromises()
+
+      expect(wrapper.find('[role="dialog"]').exists()).toBe(false)
+      expect(chosenMap.value).toBe('harrier')
+      expect(wrapper.get('.home-mission').text()).toBe('Harrier warren')
+      expect(document.activeElement).toBe(wrapper.get('.home-map').element)
+      wrapper.unmount()
+    })
+
+    it('should show the map chosen on an earlier visit', async () => {
+      window.localStorage.setItem('underpressure.map', 'harrier')
+      loadChosenMap()
+      const wrapper = await openHome()
+
+      expect(wrapper.get('.home-mission').text()).toBe('Harrier warren')
+      expect(wrapper.get('.home-card a').attributes('href')).toBe('/play?map=harrier')
       wrapper.unmount()
     })
   })

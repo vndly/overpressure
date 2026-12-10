@@ -2,16 +2,24 @@
      Shallow water is tinted blue and fades to white paper with depth, the charted rock is printed buff with brown contour
      lines, the zones and the depth limit are in magenta, and a neat line with a scale of bars every 100 m frames it all.
      The sheet is folded, yellowed at its edges and ringed by a mug. The player's grease-pencil mark, kept by the mission,
-     is moved by dragging or tapping on the chart, or with the arrow keys. -->
+     is moved by dragging or tapping on the chart, or with the arrow keys. Without a mark the sheet is a still picture,
+     as the map selector shows it: drawn as on a desktop sheet, then shrunk to its box, lettering and all. -->
 <script setup lang="ts">
-import {onMounted, ref} from 'vue'
+import {computed, onMounted, ref} from 'vue'
 import {colorWithAlpha, prepareCanvas, tokenColor, useAnimationFrame} from '@/components/displays/canvas_support'
 import {COASTLINE_LEVEL, contourLines, type ContourLine} from '@/components/displays/chart_contours'
-import type {Mission} from '@/game/mission'
-import type {Point} from '@/game/mission_map'
+import type {MissionMap, Point} from '@/game/mission_map'
 
-const props = defineProps<{
-  mission: Mission // the mission whose chart this is
+const props = withDefaults(defineProps<{
+  map: MissionMap // the seabed the chart is of
+  depthLimit: number // metres: the depth limit it prints
+  mark?: Point | null // the player's pencil mark; none makes the sheet a still picture
+}>(), {
+  mark: null,
+})
+
+const emit = defineEmits<{
+  moveMark: [point: Point] // the player moved the pencil mark here, in metres
 }>()
 
 /** What every part of the sheet is drawn with */
@@ -29,6 +37,7 @@ const SHIFT_KEY_STEP = 100 // metres an arrow key moves the mark with Shift held
 const LETTERING = 13 // the lettering's pixel size, whatever the sheet's width, so no desktop window shrinks it
 const TITLE_SIZE = 1.9 // the title's size as a share of the lettering's
 const TITLE_INSET = 12 // pixels between the neat line and the title, across and down
+const STILL_WIDTH = 1200 // CSS pixels a still picture's sheet is drawn across before it is shrunk to its box
 const GRAIN_SPECKS = 900 // specks of grain in the paper
 const SEA_TINTS = [
   0.6,
@@ -57,6 +66,9 @@ const canvas = ref<HTMLCanvasElement | null>(null)
 const dragging = ref(false) // whether a press on the chart is moving the mark
 let drawn = '' // the size, picture size and mark the sheet was last drawn for, so it is drawn again only when one changes
 let fingerDown = false // a finger is on the chart: the mark waits for it to lift, as the touch may pan the chart instead
+
+/** Whether the sheet is a still picture, with no mark to move */
+const still = computed(() => props.mark === null)
 
 /**
  * A repeatable number from 0 to 1 for a seed, so the paper's grain and stains stay put.
@@ -116,7 +128,7 @@ function traceLines(sheet: Sheet, lines: ContourLine[], closeAll: boolean): void
  * @param sheet The sheet.
  */
 function clipToMap(sheet: Sheet): void {
-  const map = props.mission.map
+  const map = props.map
   sheet.ctx.beginPath()
   sheet.ctx.rect(onSheet(sheet, 0), onSheet(sheet, 0), map.width * sheet.scale, map.height * sheet.scale)
   sheet.ctx.clip()
@@ -130,7 +142,7 @@ function drawSea(sheet: Sheet): void {
   const {
     ctx, scale,
   } = sheet
-  const map = props.mission.map
+  const map = props.map
   const sea = tokenColor('--color-chart-sea')
   SEA_TINTS.forEach((alpha, band) => {
     ctx.fillStyle = colorWithAlpha(sea, alpha)
@@ -146,8 +158,8 @@ function hatchBelowLimit(sheet: Sheet): void {
   const {
     ctx,
   } = sheet
-  const map = props.mission.map
-  const limit = onSheet(sheet, props.mission.balance.depthLimit)
+  const map = props.map
+  const limit = onSheet(sheet, props.depthLimit)
   const bottom = onSheet(sheet, map.height)
   ctx.save()
   ctx.beginPath()
@@ -173,7 +185,7 @@ function drawRock(sheet: Sheet): void {
   const {
     ctx,
   } = sheet
-  const map = props.mission.map
+  const map = props.map
   const ink = tokenColor('--color-chart-ink')
   const coastline = contourLines(map, COASTLINE_LEVEL)
   ctx.beginPath()
@@ -206,8 +218,8 @@ function drawDepthLimit(sheet: Sheet): void {
   const {
     ctx, scale,
   } = sheet
-  const map = props.mission.map
-  const depthLimit = props.mission.balance.depthLimit
+  const map = props.map
+  const depthLimit = props.depthLimit
   const limit = onSheet(sheet, depthLimit)
   const magenta = tokenColor('--color-chart-magenta')
   ctx.strokeStyle = magenta
@@ -238,7 +250,7 @@ function drawMarkings(sheet: Sheet): void {
   const {
     ctx, scale,
   } = sheet
-  const map = props.mission.map
+  const map = props.map
   const ink = tokenColor('--color-chart-ink')
   const magenta = tokenColor('--color-chart-magenta')
   ctx.strokeStyle = magenta
@@ -286,7 +298,7 @@ function drawFrame(sheet: Sheet): void {
   const {
     ctx, scale,
   } = sheet
-  const map = props.mission.map
+  const map = props.map
   const ink = tokenColor('--color-chart-ink')
   ctx.fillStyle = ink
   ctx.strokeStyle = ink
@@ -425,8 +437,9 @@ function drawMark(sheet: Sheet, mark: Point): void {
 }
 
 /**
- * Draws the whole sheet, only when its size, its picture's size or the mark has changed since it was last drawn: the
- * picture is cleared whenever it is resized to a new pixel density, though the sheet keeps its size on the page.
+ * Draws the whole sheet, only when its map, its size, its picture's size or the mark has changed since it was last
+ * drawn: the picture is cleared whenever it is resized to a new pixel density, though the sheet keeps its size on the
+ * page.
  */
 function draw(): void {
   if (canvas.value === null) {
@@ -439,23 +452,28 @@ function draw(): void {
   const {
     ctx, width, height,
   } = surface
-  const mission = props.mission
-  const mark = mission.chartMark
-  const state = `${width} ${height} ${canvas.value.width} ${canvas.value.height} ${mark.x} ${mark.y}`
+  const map = props.map
+  const mark = props.mark
+  const state = `${map.name} ${props.depthLimit} ${width} ${height} ${canvas.value.width} ${canvas.value.height} ${mark === null ? 'still' : `${mark.x} ${mark.y}`}`
   if (width <= 0 || height <= 0 || state === drawn) {
     return
   }
   drawn = state
+  // A still picture is laid out on a desktop-sized sheet and shrunk to its box, so its lettering shrinks with it
+  const shrink = mark === null ? width / STILL_WIDTH : 1
+  ctx.scale(shrink, shrink)
+  const sheetWidth = width / shrink
+  const sheetHeight = height / shrink
   const sheet: Sheet = {
     ctx: ctx,
-    width: width,
-    height: height,
-    scale: width / (mission.map.width + MARGIN * 2),
+    width: sheetWidth,
+    height: sheetHeight,
+    scale: sheetWidth / (map.width + MARGIN * 2),
     font: getComputedStyle(canvas.value).getPropertyValue('--font-label'),
   }
 
   ctx.fillStyle = tokenColor('--color-chart-paper')
-  ctx.fillRect(0, 0, width, height)
+  ctx.fillRect(0, 0, sheetWidth, sheetHeight)
   ctx.save()
   clipToMap(sheet)
   drawSea(sheet)
@@ -466,7 +484,9 @@ function draw(): void {
   drawMarkings(sheet)
   drawFrame(sheet)
   agePaper(sheet)
-  drawMark(sheet, mark)
+  if (mark !== null) {
+    drawMark(sheet, mark)
+  }
 }
 
 /**
@@ -474,16 +494,16 @@ function draw(): void {
  * @param event The pointer event.
  */
 function markAt(event: PointerEvent): void {
-  if (canvas.value === null) {
+  if (canvas.value === null || still.value) {
     return
   }
   const box = canvas.value.getBoundingClientRect()
-  const map = props.mission.map
+  const map = props.map
   const scale = box.width / (map.width + MARGIN * 2)
   if (scale <= 0) {
     return
   }
-  props.mission.moveChartMark({
+  emit('moveMark', {
     x: (event.clientX - box.left) / scale - MARGIN,
     y: (event.clientY - box.top) / scale - MARGIN,
   })
@@ -495,6 +515,9 @@ function markAt(event: PointerEvent): void {
  * @param event The pointer event.
  */
 function onPointerDown(event: PointerEvent): void {
+  if (still.value) {
+    return
+  }
   if (event.pointerType === 'touch') {
     fingerDown = true
     return
@@ -559,12 +582,12 @@ function onKeydown(event: KeyboardEvent): void {
     },
   }
   const move = moves[event.key]
-  if (move === undefined) {
+  const mark = props.mark
+  if (move === undefined || mark === null) {
     return
   }
   event.preventDefault()
-  const mark = props.mission.chartMark
-  props.mission.moveChartMark({
+  emit('moveMark', {
     x: mark.x + move.x,
     y: mark.y + move.y,
   })
@@ -592,11 +615,12 @@ useAnimationFrame(draw)
     <canvas
       ref="canvas"
       class="paper-chart-sheet"
-      tabindex="0"
+      :class="{'is-still': still}"
+      :tabindex="still ? undefined : 0"
       role="img"
-      :aria-label="`Chart of ${mission.map.name}, with your mark`"
-      aria-keyshortcuts="ArrowLeft ArrowRight ArrowUp ArrowDown"
-      :style="{aspectRatio: `${mission.map.width + MARGIN * 2} / ${mission.map.height + MARGIN * 2}`}"
+      :aria-label="still ? `Chart of ${map.name}` : `Chart of ${map.name}, with your mark`"
+      :aria-keyshortcuts="still ? undefined : 'ArrowLeft ArrowRight ArrowUp ArrowDown'"
+      :style="{aspectRatio: `${map.width + MARGIN * 2} / ${map.height + MARGIN * 2}`}"
       @pointerdown="onPointerDown"
       @pointermove="onPointerMove"
       @pointerup="onPointerUp"
@@ -625,13 +649,19 @@ useAnimationFrame(draw)
   outline-offset: 0.1875rem;
 }
 
+/* A still picture shows no mark to place, and leaves a swipe on it to scroll the page round it */
+.paper-chart-sheet.is-still {
+  cursor: inherit;
+  touch-action: auto;
+}
+
 /* Narrow screens: the sheet keeps a readable size and pans sideways; a tap places the mark, a swipe pans */
 @media (max-width: 64rem) {
-  .paper-chart {
+  .paper-chart:has(.paper-chart-sheet:not(.is-still)) {
     overflow-x: auto;
   }
 
-  .paper-chart-sheet {
+  .paper-chart-sheet:not(.is-still) {
     width: 60rem;
     max-width: none;
     touch-action: pan-x;

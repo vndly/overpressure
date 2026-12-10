@@ -155,6 +155,12 @@ Each entry: the rule, then one line on what broke and one on what now guards it,
 - **Guard:** a finger places the mark only where it lifts, and a cancelled touch leaves it alone (`src/components/displays/paper_chart.vue`); `tests/components/displays/paper_chart.test.ts`, "should place the mark where a finger lifts, but leave it where it was when the finger pans the chart instead".
 - **Seen:** 2026-12-10
 
+#### Block the browser's touch gestures only on the form of a part that takes them: a still picture lets a swipe scroll the page
+
+- **Bug:** the paper chart's `touch-action: none` stayed on its still pictures in the map selector and on the home screen's card, so a swipe that started on a chart could not scroll a page too tall for the screen; caught by review before it shipped.
+- **Guard:** `.paper-chart-sheet.is-still` sets `touch-action: auto` (`src/components/displays/paper_chart.vue`); no automated test (happy-dom applies no touch gestures).
+- **Seen:** 2026-12-10
+
 ### Layout
 
 #### Gate any narrow-screen adjustment on the same breakpoint as the layout (64rem), so desktop never changes
@@ -197,6 +203,12 @@ Each entry: the rule, then one line on what broke and one on what now guards it,
 
 - **Bug:** the mining room capped its width at 76rem on its scoped root, which outranks the shared `.room` rule's 40rem on narrow screens, so on tablets the mining room alone spread past every other room's column; caught by review.
 - **Guard:** the mining room's narrow-screen block sets its width back to 40rem (`src/components/rooms/mining_room.vue`); checked in Chrome, no automated test (happy-dom lays out no CSS).
+- **Seen:** 2026-12-10
+
+#### Centre a screen's contents in its full-height box with `safe center`, so contents taller than the window spill downwards, where they scroll
+
+- **Bug:** the home screen's chart card made its contents about 530 px tall, and `place-content: center` in its full-height grid spilled them above the top of shorter desktop windows (or zoomed ones), where the title could not be scrolled to; caught by review before it shipped.
+- **Guard:** `.home-main` uses `place-content: safe center` (`src/components/screens/home_screen.vue`); no automated test (happy-dom lays out no CSS).
 - **Seen:** 2026-12-10
 
 ### Displays

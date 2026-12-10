@@ -325,6 +325,42 @@ describe('GameScreen', () => {
 
   it.each([
     [
+      '?map=petrel&crew=3',
+      'Petrel grotto',
+    ],
+    [
+      '?map=harrier',
+      'Harrier warren',
+    ],
+    [
+      '',
+      'Kestrel trench',
+    ],
+    [
+      '?map=atlantis',
+      'Kestrel trench',
+    ],
+  ])('should play the map the address names (%s), and Kestrel trench when it names none it knows', async (query, name) => {
+    const wrapper = await openMission(query)
+
+    expect(missionOf(wrapper).map.name).toBe(name)
+  })
+
+  it('should play the same map again after Play again', async () => {
+    const wrapper = await openMission('?map=harrier')
+    const lostMission = missionOf(wrapper)
+    await loseTheBoat(wrapper)
+
+    await button(wrapper, 'Play again').trigger('click')
+    await flushPromises()
+    await finishLoading(wrapper)
+
+    expect(missionOf(wrapper)).not.toBe(lostMission)
+    expect(missionOf(wrapper).map.name).toBe('Harrier warren')
+  })
+
+  it.each([
+    [
       '2',
       'the pilot station',
     ],

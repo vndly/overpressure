@@ -1,9 +1,12 @@
 import {describe, it, expect, vi, afterEach, beforeEach} from 'vitest'
-import {reactive} from 'vue'
+import {defineComponent, h, nextTick, reactive} from 'vue'
 import {enableAutoUnmount, mount} from '@vue/test-utils'
 import PaperChart from '@/components/displays/paper_chart.vue'
+import {resolveBalance} from '@/game/balance'
+import {catalogMap} from '@/game/map_catalog'
 import {KESTREL_TRENCH} from '@/game/kestrel_trench_layout'
 import {Mission} from '@/game/mission'
+import type {Point} from '@/game/mission_map'
 
 /** A call made on the drawing context */
 interface CanvasCall {
@@ -62,13 +65,29 @@ function enableDrawing(height = 100): CanvasCall[] {
 }
 
 /**
- * Mounts the chart of a mission.
+ * Mounts the chart of a mission, as the control room shows it: the mission's map and pencil mark, the mark moved in
+ * the mission.
  * @param mission The mission whose chart it is.
  */
 function mountChart(mission: Mission) {
+  return mount(defineComponent({
+    render: () => h(PaperChart, {
+      map: mission.map,
+      depthLimit: mission.balance.depthLimit,
+      mark: mission.chartMark,
+      onMoveMark: (point: Point) => mission.moveChartMark(point),
+    }),
+  }))
+}
+
+/**
+ * Mounts a still picture of a map's chart, as the map selector shows it.
+ */
+function mountStillChart() {
   return mount(PaperChart, {
     props: {
-      mission: mission,
+      map: catalogMap('petrel'),
+      depthLimit: resolveBalance(1).depthLimit,
     },
   })
 }
@@ -219,7 +238,7 @@ describe('PaperChart', () => {
     expect(calls.some((call) => call.method === 'bezierCurveTo')).toBe(false)
   })
 
-  it('should draw again only once its size or the mark has changed', () => {
+  it('should draw again only once its size or the mark has changed', async () => {
     const calls = enableDrawing()
     const mission = reactiveMission()
     mountChart(mission)
@@ -232,6 +251,7 @@ describe('PaperChart', () => {
       x: 700,
       y: 200,
     })
+    await nextTick()
     drawFrame(calls)
     expect(lettering(calls)).not.toEqual([])
   })
@@ -246,6 +266,61 @@ describe('PaperChart', () => {
     drawFrame(calls)
 
     expect(lettering(calls)).not.toEqual([])
+  })
+
+  describe('as a still picture, with no mark', () => {
+    it('should be an image named after the map alone, that the keyboard passes by', () => {
+      const canvas = mountStillChart().get('canvas')
+
+      expect(canvas.attributes('aria-label')).toBe('Chart of Petrel grotto')
+      expect(canvas.attributes('tabindex')).toBeUndefined()
+      expect(canvas.attributes('aria-keyshortcuts')).toBeUndefined()
+    })
+
+    it('should lay the sheet out 1200 pixels across and shrink it to its box, lettering and all, with no mark', () => {
+      const calls = enableDrawing()
+      mountStillChart()
+
+      drawFrame(calls)
+
+      const shrink = calls.find((call) => call.method === 'scale')
+      expect(shrink?.args).toEqual([
+        WIDTH / 1200,
+        WIDTH / 1200,
+      ])
+      expect(lettering(calls)).toContain('PETREL GROTTO')
+      expect(calls.some((call) => call.method === 'arc' && call.args[2] === 13)).toBe(false)
+    })
+
+    it('should draw again once it shows another map', async () => {
+      const calls = enableDrawing()
+      const wrapper = mountStillChart()
+      drawFrame(calls)
+
+      await wrapper.setProps({
+        map: catalogMap('harrier'),
+      })
+      drawFrame(calls)
+
+      expect(lettering(calls)).toContain('HARRIER WARREN')
+    })
+
+    it('should move no mark under a press or a key', async () => {
+      const wrapper = mountStillChart()
+      const canvas = wrapper.get('canvas')
+
+      await canvas.trigger('pointerdown', {
+        pointerType: 'mouse',
+      })
+      await canvas.trigger('pointerup', {
+        pointerType: 'mouse',
+      })
+      await canvas.trigger('keydown', {
+        key: 'ArrowRight',
+      })
+
+      expect(wrapper.emitted('moveMark')).toBeUndefined()
+    })
   })
 
   it('should move the mark a cell with each arrow key, and four cells with Shift held', async () => {

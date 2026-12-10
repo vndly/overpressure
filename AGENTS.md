@@ -6,7 +6,7 @@ Under Pressure (Vite + Vue 3, TypeScript, Composition API with `<script setup>`,
 
 ```
 src/
-  main.ts, app.vue, router.ts     entry, root component (the name screen until the player gives a name, then the routes), routes (/ home, /play the mission; ?crew=N tries a bigger crew's balance)
+  main.ts, app.vue, router.ts     entry, root component (the name screen until the player gives a name, then the routes), routes (/ home, /play the mission; ?map= names its map, ?crew=N tries a bigger crew's balance)
   assets/styles.css               design tokens, the bundled fonts' faces, the reset and shared styles: console parts (.label-plate, .push-button, .screen-title, the game's name in worn stencil paint), the photograph behind the home and name screens (.photo-screen), dialogs (.dialog, .dialog-card) and rooms (.room); boxes worn with `v-worn` take their wear as inline background layers over these
   assets/fonts/                   the bundled fonts (Stardos Stencil, Saira Stencil One, Saira Semi Condensed, VT323), Latin-only woff2, each with its licence
   assets/images/                  pictures: the home and name screens' photograph of a submarine's control room, a WebP exported from art/home_background.png, and the wear on the game's name, a WebP exported from art/title_wear.png
@@ -16,18 +16,23 @@ src/
     samples.ts                    the ready-made stretches some sounds play: an arc's crackle and stone crunching under the arm
     sound_board_key.ts            the key the game screen hands its sound board down with, so the lever, crank wheel, toggle switch and wire puzzle play their own feel
   settings/player_name.ts         the player's name (at most 20 characters), kept in the browser's storage
+  settings/chosen_map.ts          the map last chosen on the home screen, kept in the browser's storage
   game/                           the simulation, free of Vue: Mission ties the systems together and steps at a fixed rate
     balance.ts                    every balancing value, scaled from one player (forgiving) to a full crew (demanding)
     catalog.ts                    rooms, systems, tools and resources
     frame_stats.ts                dev server only: measures the game screen's frame loop for the dev readout
-    kestrel_trench_layout.ts      the hand-drawn map of the first mission
+    kestrel_trench_layout.ts      the hand-drawn map of the first mission: open water across, the rock all seabed
+    petrel_grotto_layout.ts       the second map: a hollow massif whose caves hold the riches, the dock in a sea cave
+    harrier_warren_layout.ts      the third map: two reefs up to the surface, crossed only through tunnels
+    map_catalog.ts                the maps by id, the one ?map= names, and each map's seabed parsed once for its chart pictures
   components/
     screens/                      one component per route (home and game screens), and the name screen that stands in for them until the player gives a name
     settings/                     the name form (on the name screen and in settings) and the settings dialog the home screen opens
     hud/                          the room strip across the top (with the tool in hand at its right; P, Escape or the browser's back button pause, as there is no Pause button, and sound always plays), the loading screen that covers a new mission while every room's wear is painted (a phosphor bar that glides to the end, and the maths of its glide), and the end-of-mission report
     rooms/                        one view per room, plus the parts they share: the panel and its worn wrinkle paint (the wear worked out per panel from its size, controls and name, then painted into pictures laid under its rivets), the panel of a powered system (its breaker lamp and the wires that reset it), the fire, leak and water plates, and the riveted bulkhead behind every room in the same worn paint (each room's wall worn its own way, plate by plate, then painted in pieces into pictures laid over its plain plates); every other part's wear (worked out per material from the part as drawn, in `part_wear.ts`; painted and kept in `part_paint.ts`, which gives drawings their wear as images inside them, a moving part's in its own group, boxes such as plates, buttons and cards theirs through the `v-worn` directive, and screens theirs to draw over their picture) and the component that lays a drawing's wear pieces; the shelf that keeps the panels', walls' and parts' pictures while shown and a while after, and tells when no painting is left under way; damage control's glass tool cabinet and its welder, extinguisher and pump drawings
     controls/                     analog console controls: dial, valve wheel and crank wheel (sharing their turning code), lever, hold button, ping button, toggle switch, wire puzzle (and its seeded layout), lamp
-    displays/                     canvas displays: the paper chart with the player's pencil mark, the sonar scope, the contour maths both draw the rock with, and the helpers they share
+    maps/                         the map selector the home screen's chart card opens: every map's chart at once, a click choosing one
+    displays/                     canvas displays: the paper chart with the player's pencil mark (or, with none, a still picture of a map's chart, shrunk lettering and all), the sonar scope, the contour maths both draw the rock with, and the helpers they share
     dev/                          dev server only: the dev drawer (backtick or the corner's bug button) that sets off events and sets levels at once, and shows the boat's weight part by part, and, pinned to the bottom left corner, the bug button and the frame loop's readout (frames per second, time between frames, mission step time and heap); left out of the production build
 docs/specs.md                     the game design and the decisions taken on it
 docs/future.md                    design ideas postponed for later
