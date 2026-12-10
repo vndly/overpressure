@@ -104,7 +104,7 @@ Each entry: the idea, the date, why it was cut, and what was chosen instead. Gro
 
 - **Date:** 2026-12-06
 - **Why cut:** passed over in the look review (https://claude.ai/artifact/L4D4BZMCFUY3eC8tcggMUo).
-- **Instead:** Saira Stencil One for titles and Saira Semi Condensed for plates, bundled with the game.
+- **Instead:** Saira Stencil One for titles and Saira Semi Condensed for plates, bundled with the game. Since 2026-12-10 the game's name is in Stardos Stencil Bold (see "Other game title looks").
 
 ### Other panel colours: hammertone blue, control-room teal, red night lighting
 
@@ -424,6 +424,12 @@ Each entry: the idea, the date, why it was cut, and what was chosen instead. Gro
 - **Date:** 2026-12-10
 - **Why cut:** passed over in the home screen background review (https://claude.ai/artifact/NLXdd7M8uMB4vysuF6WZys).
 - **Instead:** option B, tuned in its mixer: the photograph fills the screen behind today's centred title and buttons, shaded to 60%, its corners falling off to 60% black, its colour at 85%, cropped 30% from the left.
+
+### Other game title looks: Saira Stencil One in plain cream, Stardos Stencil in clean paint, Stardos Stencil worn and chipped
+
+- **Date:** 2026-12-10
+- **Why cut:** passed over in the title look review (https://claude.ai/artifact/JuJvrN8UfZnfWZcndqH6Ug), which matched a picture the user brought of a serif stencil title in worn paint.
+- **Instead:** option C: "Under Pressure" in Stardos Stencil Bold capitals, cream paint dulled by grey patches, drips, scratches and grain, with a dark edge and a dark glow.
 
 ## Controls
 
@@ -817,3 +823,15 @@ Each entry: the idea, the date, why it was cut, and what was chosen instead. Gro
 - **Date:** 2026-12-10
 - **Why cut:** passed over in the panel titles review (https://claude.ai/artifact/7dYdVDc5ZWD2X1A3VgFM6g); the user chose a larger black plate with the breaker lamp set into it.
 - **Instead:** option F, "Lamp in the plate": each panel's name on a larger black plate, its breaker lamp set into the plate's left end; a panel with no breaker shows the plate alone.
+
+### Simpler submarine favicons: a bare hull-and-sail silhouette, with a periscope, on a dark badge, in phosphor on the scope, with one porthole
+
+- **Date:** 2026-12-10
+- **Why cut:** passed over in the favicon review (https://claude.ai/artifact/6shnAaS7qpM44x7pMK5n5k); the user wanted a green sonar circle in place of a submarine.
+- **Instead:** a green sonar circle, option D "Sweep trail" of the second round.
+
+### Other sonar favicons: ring and sweep line alone, two rings and a centre dot, a sweep with a bright contact, a crosshair with a contact, a dark sweep on a lit green disc
+
+- **Date:** 2026-12-10
+- **Why cut:** passed over in the favicon review's second round (https://claude.ai/artifact/6shnAaS7qpM44x7pMK5n5k); the user chose the sweep with its trail.
+- **Instead:** option D, "Sweep trail": a dark scope disc with a phosphor ring, a sweep line from the centre to the upper right and a faint wedge trailing it.

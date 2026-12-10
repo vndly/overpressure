@@ -132,6 +132,22 @@ describe('App', () => {
       }
     })
 
+    it('should lay the home screen\'s photograph behind the name screen too', async () => {
+      await router.push('/')
+      const wrapper = mount(App, {
+        global: {
+          plugins: [router],
+        },
+      })
+      await flushPromises()
+
+      expect(wrapper.findComponent(NameScreen).classes()).toContain('photo-screen')
+      await wrapper.get('input').setValue('Ada Lovelace')
+      await wrapper.get('form').trigger('submit')
+      expect(wrapper.findComponent(HomeScreen).classes()).toContain('photo-screen')
+      wrapper.unmount()
+    })
+
     it('should go on to the screen asked for once a name is given, and not ask again', async () => {
       await router.push('/?crew=3')
       const wrapper = mount(App, {

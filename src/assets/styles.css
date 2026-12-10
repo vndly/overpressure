@@ -7,8 +7,10 @@
   --color-text: rgba(226, 230, 235, 1);
   --font-body: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
 
-  /* Console type, bundled from src/assets/fonts: a stencil for titles, like hull markings; a squarish semi-condensed
-     face for engraved plates, dial numerals and the paper chart's lettering; a terminal face for the sonar's names */
+  /* Console type, bundled from src/assets/fonts: a serif stencil for the game's name, painted like a hull marking; a
+     stencil for other titles; a squarish semi-condensed face for engraved plates, dial numerals and the paper chart's
+     lettering; a terminal face for the sonar's names */
+  --font-title: 'Stardos Stencil', 'Stencil', serif;
   --font-display: 'Saira Stencil One', 'Arial Narrow', sans-serif;
   --font-label: 'Saira Semi Condensed', 'Arial Narrow', sans-serif;
   --font-screen: 'VT323', monospace;
@@ -74,11 +76,18 @@
   --color-scrim: rgba(12, 14, 16, 0.75);
   --color-shadow: rgba(0, 0, 0, 0.4);
 
-  /* The home screen's photograph of the control room, dimmed so the title and buttons read over it */
+  /* The photograph of the control room behind the home and name screens, dimmed so the title and buttons read over it */
   --color-photo-shade: rgba(12, 14, 16, 0.6); /* laid evenly over the whole photograph */
   --color-photo-corners: rgba(0, 0, 0, 0.6); /* the dark the corners fall off to */
-  --color-photo-title-shadow: rgba(0, 0, 0, 0.8); /* the glow of dark round the title */
+  --color-photo-title-shadow: rgba(0, 0, 0, 0.75); /* the glow of dark round the title */
   --color-photo-button-fill: rgba(12, 14, 16, 0.5); /* behind the Settings button's letters */
+
+  /* The game's name, stencilled in cream paint gone dull and scratched */
+  --color-title-paint-light: rgba(248, 246, 240, 1); /* the paint at the letters' tops */
+  --color-title-paint: rgba(226, 223, 214, 1);
+  --color-title-paint-dark: rgba(200, 197, 188, 1); /* the paint at the letters' feet */
+  --color-title-edge: rgba(0, 0, 0, 0.9); /* the thin dark line round each letter */
+  --color-title-drop: rgba(0, 0, 0, 0.7); /* the short shadow under each letter */
 
   /* Room lighting, laid over the room strip and the room view */
   --color-emergency-light: rgba(255, 17, 0, 1); /* the emergency lamps' red, multiplied into the strip and the room while the battery is low */
@@ -114,6 +123,14 @@
    ============================================ */
 
 /* Latin-only woff2 files from Fontsource, licensed under the SIL Open Font License (texts beside them) */
+@font-face {
+  font-family: 'Stardos Stencil';
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url('@/assets/fonts/stardos_stencil_latin_700.woff2') format('woff2');
+}
+
 @font-face {
   font-family: 'Saira Stencil One';
   font-style: normal;
@@ -255,14 +272,54 @@ a {
   }
 }
 
-/* Sized to the viewport so the game's name stays on one line down to a 320px phone */
+/* The game's name, stencilled in cream paint; sized to the viewport so it stays on one line down to a 320px phone */
 .screen-title {
-  font-family: var(--font-display);
-  font-size: clamp(2rem, 11vw, 5.5rem);
-  font-weight: 400; /* the stencil face has one weight; a bold would be faked */
+  background-image:
+    url('@/assets/images/title_wear.webp'),
+    linear-gradient(var(--color-title-paint-light), var(--color-title-paint) 55%, var(--color-title-paint-dark));
+  background-size: 6em 6em, 100% 100%; /* the wear's tile scales with the letters */
+  background-repeat: repeat, no-repeat;
+  -webkit-background-clip: text; /* Safari clips to the letters only by this name */
+  background-clip: text;
+  color: transparent;
+  filter:
+    drop-shadow(0 0 1px var(--color-title-edge))
+    drop-shadow(0 0.04em 0.03em var(--color-title-drop))
+    drop-shadow(0 0.1em 0.2em var(--color-photo-title-shadow));
+  font-family: var(--font-title);
+  font-size: clamp(1.75rem, 9.5vw, 5.5rem);
+  font-weight: 700;
   line-height: 1;
-  letter-spacing: -0.02em;
+  letter-spacing: 0.02em;
   text-align: center;
+  text-transform: uppercase;
+}
+
+/* ============================================
+   The photograph of the control room behind the home and name screens
+   ============================================ */
+
+.photo-screen {
+  position: relative;
+  height: 100%;
+}
+
+/* The photograph, a little drained of colour, its crop kept left of centre */
+.photo-screen::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: url('@/assets/images/home_background.webp') 30% 50% / cover no-repeat;
+  filter: saturate(85%);
+}
+
+/* The screen's contents, laid over the photograph by page order: an even shade, and corners falling off to dark */
+.photo-screen-main {
+  position: relative;
+  height: 100%;
+  background:
+    radial-gradient(ellipse at 50% 50%, transparent 40%, var(--color-photo-corners) 100%),
+    var(--color-photo-shade);
 }
 
 /* A bakelite push button in a brass rim */

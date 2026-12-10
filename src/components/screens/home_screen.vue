@@ -35,8 +35,8 @@ async function closeSettings(): Promise<void> {
 </script>
 
 <template>
-  <div class="home-screen">
-    <main class="home-main" :inert="settingsOpen">
+  <div class="home-screen photo-screen">
+    <main class="home-main photo-screen-main" :inert="settingsOpen">
       <h1 class="screen-title">Under Pressure</h1>
       <p v-worn="'home-mission'" class="label-plate home-mission">
         {{ KESTREL_TRENCH.name }}<template v-if="crewSize > 1">, balanced for a crew of {{ crewSize }}</template>
@@ -50,44 +50,15 @@ async function closeSettings(): Promise<void> {
 
 <style scoped>
 /* ============================================
-   The photograph of the control room behind everything
+   Title and controls, over the photograph of the control room
    ============================================ */
 
-.home-screen {
-  position: relative;
-  height: 100%;
-}
-
-/* The photograph, a little drained of colour, its crop kept left of centre */
-.home-screen::before {
-  content: '';
-  position: absolute;
-  inset: 0;
-  background: url('@/assets/images/home_background.webp') 30% 50% / cover no-repeat;
-  filter: saturate(85%);
-}
-
-/* ============================================
-   Title and controls
-   ============================================ */
-
-/* Laid over the photograph by page order: an even shade, and corners falling off to dark */
 .home-main {
-  position: relative;
   display: grid;
   place-content: center;
   justify-items: center;
   gap: 1.5rem;
-  height: 100%;
   padding: 1rem;
-  background:
-    radial-gradient(ellipse at 50% 50%, transparent 40%, var(--color-photo-corners) 100%),
-    var(--color-photo-shade);
-}
-
-/* A shadow keeps the title clear of the pipes and lamps behind it */
-.home-main .screen-title {
-  text-shadow: 0 0.125rem 1rem var(--color-photo-title-shadow);
 }
 
 .home-mission {

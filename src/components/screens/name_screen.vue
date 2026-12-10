@@ -5,19 +5,21 @@ import {savePlayerName} from '@/settings/player_name'
 </script>
 
 <template>
-  <main class="name-screen">
-    <h1 class="screen-title">Under Pressure</h1>
-    <NameForm class="name-screen-form" label="What's your name?" submit-label="Continue" @save="savePlayerName" />
-  </main>
+  <div class="name-screen photo-screen">
+    <main class="name-screen-main photo-screen-main">
+      <h1 class="screen-title">Under Pressure</h1>
+      <NameForm class="name-screen-form" label="What's your name?" submit-label="Continue" @save="savePlayerName" />
+    </main>
+  </div>
 </template>
 
 <style scoped>
-.name-screen {
+/* Over the home screen's photograph of the control room */
+.name-screen-main {
   display: grid;
   place-content: center;
   justify-items: center;
   gap: 2.5rem;
-  height: 100%;
   padding: 1rem;
 }
 
