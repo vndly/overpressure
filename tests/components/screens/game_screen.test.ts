@@ -351,7 +351,22 @@ describe('GameScreen', () => {
 
     expect(wrapper.findComponent(ControlRoom).exists()).toBe(false)
     expect(wrapper.get('.game-corridor-plate').text()).toBe(`Walking to ${room}`)
-    expect(wrapper.get('.game-corridor').findAll('*')).toHaveLength(1)
+    expect(wrapper.get('.game-corridor').findAll('*')).toHaveLength(2)
+    expect(wrapper.find('.game-corridor-plate .game-corridor-rule').exists()).toBe(true)
+  })
+
+  it('should grow the brass rule under the walking plate as the walk goes on', async () => {
+    const wrapper = await openMission()
+
+    /** How far the rule reaches along the plate, as a share of its width */
+    const reach = () => Number((wrapper.get('.game-corridor-rule').element as HTMLElement).style.getPropertyValue('--walk-progress'))
+
+    await press('4')
+    expect(reach()).toBeLessThan(0.1)
+
+    await wait(900)
+    expect(reach()).toBeGreaterThan(0.3)
+    expect(reach()).toBeLessThan(0.7)
   })
 
   it('should show the room once the walk there is over, and walk back to the control room with 1', async () => {

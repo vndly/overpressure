@@ -8,10 +8,11 @@ import {ROOMS_BOW_TO_STERN, type RoomId, type ToolId} from '@/game/catalog'
  * A walk can be redirected halfway.
  */
 export class CrewMember {
-  static readonly STEPS_PER_SECOND = 7 // how often the walking figure changes step; a foot lands on every other change, as it strides
+  static readonly STEPS_PER_SECOND = 7 // how often a walk changes step; a foot lands on every other change, as it strides
   position: number // where along the boat they are: the index of a room from the bow, fractional while walking
   destination: RoomId // the room they are in or walking to
   tools: ToolId[] = [] // tools in hand
+  private legRooms = 0 // rooms between where the walk set off or turned round and where it is going
 
   /**
    * Places the crew member in a room.
@@ -32,12 +33,24 @@ export class CrewMember {
     return this.walking ? null : this.destination
   }
 
+  /** The share of the walk under way covered so far, from where it set off or last turned round; whole in a room */
+  get walkProgress(): number {
+    if (!this.walking || this.legRooms === 0) {
+      return 1
+    }
+    return 1 - Math.abs(ROOMS_BOW_TO_STERN.indexOf(this.destination) - this.position) / this.legRooms
+  }
+
   /**
-   * Starts walking to a room, or turns round on the way.
+   * Starts walking to a room, or turns round on the way. Sent again to the room already walked to, the walk goes on.
    * @param room Where to go.
    */
   walkTo(room: RoomId): void {
+    if (room === this.destination) {
+      return
+    }
     this.destination = room
+    this.legRooms = Math.abs(ROOMS_BOW_TO_STERN.indexOf(room) - this.position)
   }
 
   /**

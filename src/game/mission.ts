@@ -77,7 +77,7 @@ export type MissionEvent =
     turn: number, // the part of the vent valve's turn that let steam out, in radians
     pressure: number} // the steam pressure left after it
   | {kind: 'footstep',
-    foot: 'left' | 'right'} // a foot landing on the walk between rooms, on each stride of the room strip's figure
+    foot: 'left' | 'right'} // a foot landing on the walk between rooms, on each stride
   | {kind: 'arrived',
     room: RoomId}
   | {kind: 'taken',
@@ -183,7 +183,7 @@ export class Mission {
   pumpSeconds = 0 // how long the pump has run since it was last pressed
   chartMark: Point // the player's pencil mark on the paper chart: where they think the boat is
   private footfalls = 0 // feet landed on the walk under way, so they alternate
-  private lastStride = -1 // the figure's change of step the last foot landed on, so no stride lands twice
+  private lastStride = -1 // the walk's change of step the last foot landed on, so no stride lands twice
   outcome: MissionOutcome | null = null // set once the mission is over
   private events: MissionEvent[] = [] // what happened since the screens last asked
   private readonly random: Random // every random roll
@@ -945,9 +945,9 @@ export class Mission {
   }
 
   /**
-   * Lands a foot on each stride the room strip's walking figure takes during this step: the figure changes step on
-   * the mission clock and strides on every other change, so the feet fall in time with it, the first one as soon as
-   * a walk sets off on a stride.
+   * Lands a foot on each stride the walk takes during this step: a walk changes step on the mission clock and
+   * strides on every other change, so the feet fall at a steady pace, the first one as soon as a walk sets off on a
+   * stride.
    * @param timeBefore The mission clock at the start of the step.
    */
   private landFeet(timeBefore: number): void {

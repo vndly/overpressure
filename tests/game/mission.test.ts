@@ -318,11 +318,11 @@ describe('Mission', () => {
       ])
     })
 
-    it('should land a foot on each stride of the walking figure, left and right in turn, and none standing', () => {
+    it('should land a foot on each stride of a walk, left and right in turn, and none standing', () => {
       const mission = testMission()
       const footsteps = () => mission.takeEvents().filter((event) => event.kind === 'footstep')
 
-      // Five rooms at 0.6 s each: a foot as the walk sets off on a stride (the figure strides when the mission clock,
+      // Five rooms at 0.6 s each: a foot as the walk sets off on a stride (a walk strides when the mission clock,
       // counted in sevenths of a second, is even), then one every 2/7 s until the arrival 3 s later
       mission.walkTo('damage')
       run(mission, 3.5)

@@ -2,46 +2,17 @@
 <script setup lang="ts">
 import {computed, useTemplateRef} from 'vue'
 import IndicatorLamp from '@/components/controls/indicator_lamp.vue'
-import {prefersReducedMotion} from '@/components/displays/canvas_support'
 import ExtinguisherDrawing from '@/components/rooms/extinguisher_drawing.vue'
 import {useDrawingWear, vWorn} from '@/components/rooms/part_paint'
 import PumpDrawing from '@/components/rooms/pump_drawing.vue'
 import WearPieces from '@/components/rooms/wear_pieces.vue'
 import WelderDrawing from '@/components/rooms/welder_drawing.vue'
 import {ROOM_NAMES, ROOM_SHORT_NAMES, ROOMS_BOW_TO_STERN, TOOL_NAMES, type RoomId, type ToolId} from '@/game/catalog'
-import {CrewMember} from '@/game/crew_member'
 import type {Mission} from '@/game/mission'
 
 const props = defineProps<{
   mission: Mission // the mission aboard
 }>()
-
-/** A drawing of the crew figure: standing, or one of the two steps of its stride */
-type FigurePose = 'stand' | 'stride' | 'pass'
-
-const stillFigure = prefersReducedMotion() // with less motion asked for, the figure glides without striding
-
-/** The figure's limbs in each pose, facing the stern (right), in a 12 × 18 box */
-const FIGURE_LIMBS: Record<FigurePose, string[]> = {
-  stand: [
-    'M 5.1 11 L 4.9 17',
-    'M 6.9 11 L 7.1 17',
-    'M 4.5 6.4 L 3.9 10.6',
-    'M 7.5 6.4 L 8.1 10.6',
-  ],
-  stride: [
-    'M 6.4 11 L 7.6 13.8 L 9.4 16.8',
-    'M 5.6 11 L 4.6 14 L 2.6 16.4',
-    'M 6.8 6.4 L 8.2 8.4 L 9.4 9.4',
-    'M 5.2 6.4 L 4 8.6 L 2.8 9.8',
-  ],
-  pass: [
-    'M 6.2 11 L 6.9 14 L 7.6 17',
-    'M 5.8 11 L 5.6 13.8 L 4.4 16.8',
-    'M 6.4 6.4 L 7.2 9 L 7.8 10.4',
-    'M 5.6 6.4 L 5 9 L 4.4 10.4',
-  ],
-}
 
 /** Rooms as the strip shows them: bow on the left, stern on the right, each with the number key that walks there */
 const rooms = computed(() => ROOMS_BOW_TO_STERN.map((room, index) => ({
@@ -51,22 +22,6 @@ const rooms = computed(() => ROOMS_BOW_TO_STERN.map((room, index) => ({
 
 /** Rooms whose lamp is lit; only a solo crew gets these lamps */
 const alerted = computed<Set<RoomId>>(() => props.mission.stripShowsEmergencies ? props.mission.roomsWithEmergencies : new Set())
-
-/** Where the crew member stands along the strip, as a share of its width from the left */
-const crewLeft = computed(() => {
-  return `${((props.mission.crew.position + 0.5) / ROOMS_BOW_TO_STERN.length) * 100}%`
-})
-
-/** The figure's pose: standing in a room, or stepping in time with the mission clock while walking */
-const figurePose = computed<FigurePose>(() => {
-  if (!props.mission.crew.walking || stillFigure) {
-    return 'stand'
-  }
-  return Math.floor(props.mission.time * CrewMember.STEPS_PER_SECOND) % 2 === 0 ? 'stride' : 'pass'
-})
-
-/** Whether the figure faces the bow (left): only while walking towards it */
-const facingBow = computed(() => ROOMS_BOW_TO_STERN.indexOf(props.mission.crew.destination) < props.mission.crew.position)
 
 /** The tool the player carries, or null with empty hands; a player carries one tool at a time */
 const toolInHand = computed<ToolId | null>(() => props.mission.crew.tools[0] ?? null)
@@ -105,18 +60,6 @@ const handLabel = computed(() => toolInHand.value === null ? 'Nothing in hand' :
           </button>
         </li>
       </ol>
-      <span
-        class="room-strip-crew"
-        :class="[`is-${figurePose}`, {'is-facing-bow': facingBow}]"
-        :style="{left: crewLeft}"
-        aria-hidden="true"
-      >
-        <svg class="room-strip-crew-drawing" viewBox="0 0 12 18">
-          <circle class="room-strip-crew-head" cx="6" cy="2.7" r="2.2" />
-          <path class="room-strip-crew-body" d="M 6 5.6 L 6 10.8" />
-          <path v-for="limb in FIGURE_LIMBS[figurePose]" :key="limb" class="room-strip-crew-limb" :d="limb" />
-        </svg>
-      </span>
     </nav>
     <div class="room-strip-tools">
       <!-- The tool in hand: its cabinet drawing in a small dark window, or the empty hook it hangs from -->
@@ -153,11 +96,9 @@ const handLabel = computed(() => toolInHand.value === null ? 'Nothing in hand' :
   box-shadow: 0 0.125rem 0 var(--color-plate);
 }
 
-/* The rooms, with room under them for the crew figure's feet */
+/* The rooms, taking the strip's width but the tool slot's */
 .room-strip-nav {
-  position: relative;
   flex: 1;
-  padding-bottom: 0.375rem;
 }
 
 .room-strip-rooms {
@@ -207,55 +148,12 @@ const handLabel = computed(() => toolInHand.value === null ? 'Nothing in hand' :
   white-space: nowrap;
 }
 
-/* The crew member: a cream signage figure walking under the rooms, mirrored to face the bow */
-.room-strip-crew {
-  position: absolute;
-  bottom: -0.25rem;
-  width: 0.625rem;
-  height: 0.9375rem;
-  margin-left: -0.3125rem;
-  filter: drop-shadow(0 1px 0 var(--color-plate));
-  pointer-events: none; /* its head overlaps the room buttons; a click there must still reach the button */
-}
-
-.room-strip-crew.is-facing-bow {
-  transform: scaleX(-1);
-}
-
-.room-strip-crew-drawing {
-  display: block;
-  width: 100%;
-  height: 100%;
-  overflow: visible;
-}
-
-.room-strip-crew-head {
-  fill: var(--color-engraving);
-}
-
-.room-strip-crew-body,
-.room-strip-crew-limb {
-  fill: none;
-  stroke: var(--color-engraving);
-  stroke-linecap: round;
-  stroke-linejoin: round;
-}
-
-.room-strip-crew-body {
-  stroke-width: 3.4;
-}
-
-.room-strip-crew-limb {
-  stroke-width: 2;
-}
-
-/* As tall as the rooms, leaving clear the strip under them where the crew figure walks */
+/* As tall as the rooms */
 .room-strip-tools {
   display: flex;
   align-self: stretch;
   align-items: stretch;
   gap: 0.5rem;
-  padding-bottom: 0.375rem;
 }
 
 /* The tool slot: a black bezel round a dark recess, as tall as the rooms */
@@ -339,14 +237,6 @@ const handLabel = computed(() => toolInHand.value === null ? 'Nothing in hand' :
 
   .room-strip-short {
     flex: none;
-  }
-
-  /* A smaller figure, hanging low enough that its head stays below the rooms' lamps */
-  .room-strip-crew {
-    bottom: -0.375rem;
-    width: 0.5rem;
-    height: 0.75rem;
-    margin-left: -0.25rem;
   }
 }
 </style>

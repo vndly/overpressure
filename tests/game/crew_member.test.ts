@@ -28,6 +28,49 @@ describe('CrewMember', () => {
     })
   })
 
+  describe('walkProgress', () => {
+    it('should be whole while standing in a room', () => {
+      const crew = new CrewMember('control')
+
+      expect(crew.walkProgress).toBe(1)
+    })
+
+    it('should grow from nothing to whole over the walk', () => {
+      const crew = new CrewMember('control')
+
+      crew.walkTo('maintenance')
+      expect(crew.walkProgress).toBe(0)
+
+      crew.step(0.9, 0.6)
+      expect(crew.walkProgress).toBeCloseTo(0.5)
+
+      crew.step(0.9, 0.6)
+      expect(crew.walkProgress).toBe(1)
+    })
+
+    it('should start again from where the walk turns round', () => {
+      const crew = new CrewMember('control')
+      crew.walkTo('damage')
+      crew.step(1.5, 0.6)
+
+      crew.walkTo('pilot')
+      expect(crew.walkProgress).toBe(0)
+
+      crew.step(0.45, 0.6)
+      expect(crew.walkProgress).toBeCloseTo(0.5)
+    })
+
+    it('should keep its share when sent again to the room already walked to', () => {
+      const crew = new CrewMember('control')
+      crew.walkTo('maintenance')
+      crew.step(0.9, 0.6)
+
+      crew.walkTo('maintenance')
+
+      expect(crew.walkProgress).toBeCloseTo(0.5)
+    })
+  })
+
   describe('takeTool', () => {
     it('should carry only as many tools as there are slots', () => {
       const crew = new CrewMember('damage')

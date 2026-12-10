@@ -531,7 +531,12 @@ onBeforeUnmount(() => {
       <div class="game-room-view">
         <component :is="roomScreen" v-if="roomScreen !== null" :key="`${missionNumber}-${mission.here}`" :mission="mission" />
         <div v-else class="game-corridor">
-          <p v-worn class="label-plate game-corridor-plate">Walking to {{ ROOM_IN_SENTENCE[mission.crew.destination] }}</p>
+          <!-- How far the walk has got: a brass rule along the plate's foot that grows from the left, hidden from
+               assistive technology, which the words already tell where the player is going -->
+          <p v-worn class="label-plate game-corridor-plate">
+            Walking to {{ ROOM_IN_SENTENCE[mission.crew.destination] }}
+            <span class="game-corridor-rule" :style="{'--walk-progress': mission.crew.walkProgress}" aria-hidden="true" />
+          </p>
         </div>
       </div>
       <!-- Short of air the room blurs and darkens at its edges, under the room's light by page order -->
@@ -761,7 +766,21 @@ onBeforeUnmount(() => {
   height: 100%;
 }
 
+/* Roomier than a control's plate, as it stands alone on the wall, with the rule under the words */
 .game-corridor-plate {
+  position: relative;
+  padding: 0.4375rem 1rem 0.625rem;
   font-size: 1.125rem;
+}
+
+.game-corridor-rule {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  height: 0.1875rem;
+  background: var(--color-brass);
+  transform: scaleX(var(--walk-progress));
+  transform-origin: left;
 }
 </style>

@@ -110,7 +110,7 @@ Each entry: the rule, then one line on what broke and one on what now guards it,
 #### Let a decoration laid over a control ignore the pointer
 
 - **Bug:** the room strip's crew figure overlapped the bottom 5 px of the room buttons and took the clicks there, so clicking the room it was passing did not turn the walk round.
-- **Guard:** `pointer-events: none` on `.room-strip-crew` in `src/components/hud/room_strip.vue`; no automated test (checked in the browser: the point under the figure's head belongs to the button).
+- **Guard:** `pointer-events: none` on `.room-strip-crew` in `src/components/hud/room_strip.vue`; no automated test (checked in the browser: the point under the figure's head belongs to the button). The figure is gone since 2026-12-10; the same rule now guards the wear laid over drawings' controls (`.part-wear` in `src/components/rooms/wear_pieces.vue`).
 - **Seen:** 2026-12-06
 
 #### Give every powered panel its dark state, and put each readout on it out explicitly: dimming the panel doesn't put a lamp out
