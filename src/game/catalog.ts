@@ -48,7 +48,6 @@ export const ROOM_IN_SENTENCE: Record<RoomId, string> = {
 
 /** Everything that draws power, each behind its own breaker */
 export type SystemId =
-  | 'chart'
   | 'sonar'
   | 'controlPanel'
   | 'alarmPanel'
@@ -67,7 +66,6 @@ export type SystemId =
 
 /** Every system, in the order the dev drawer lists them */
 export const SYSTEMS: readonly SystemId[] = [
-  'chart',
   'sonar',
   'controlPanel',
   'alarmPanel',
@@ -87,7 +85,6 @@ export const SYSTEMS: readonly SystemId[] = [
 
 /** The room where each system's breaker is reset, on that system's panel */
 export const SYSTEM_ROOMS: Record<SystemId, RoomId> = {
-  chart: 'control',
   sonar: 'control',
   controlPanel: 'control',
   alarmPanel: 'control',
@@ -107,7 +104,6 @@ export const SYSTEM_ROOMS: Record<SystemId, RoomId> = {
 
 /** What each system is called on breaker labels and alarms */
 export const SYSTEM_NAMES: Record<SystemId, string> = {
-  chart: 'Chart table',
   sonar: 'Sonar',
   controlPanel: 'Panel',
   alarmPanel: 'Alarms',

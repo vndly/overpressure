@@ -164,6 +164,21 @@ describe('chart_contours', () => {
       expect(linesOnMap(map, contourLines(map, 1.5))).toEqual([])
     })
 
+    it('should go round rock missing from the chart too on the seabed sonar hears, leaving the chart\'s lines as they were', () => {
+      const map = smallMap([
+        '..........',
+        '...%%%%...',
+        '...%%%%...',
+        '...%%%%...',
+        '..........',
+      ])
+
+      const heard = linesOnMap(map, contourLines(map, COASTLINE_LEVEL, 'heard'))
+      expect(heard).toHaveLength(1)
+      expect(heard[0]?.closed).toBe(true)
+      expect(linesOnMap(map, contourLines(map, COASTLINE_LEVEL))).toEqual([])
+    })
+
     it('should draw the lines further from open water inside the rock, clear of its edge', () => {
       const map = new MissionMap(KESTREL_TRENCH)
       const points = pointsOnMap(map, contourLines(map, 1.5))

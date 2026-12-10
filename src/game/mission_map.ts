@@ -79,7 +79,6 @@ export class MissionMap {
   readonly mines: readonly MineLayout[] // every mine
   readonly deposits: readonly DepositLayout[] // every deposit
   readonly zones: readonly Zone[] // charted resource areas
-  readonly rockFaces: readonly Point[] // points on the faces of rock that border water, which sonar can see
 
   /**
    * Parses a layout.
@@ -152,7 +151,6 @@ export class MissionMap {
       width: zone.columns * this.cellSize,
       height: zone.rows * this.cellSize,
     }))
-    this.rockFaces = this.findRockFaces()
   }
 
   /** The map's width in metres */
@@ -224,53 +222,5 @@ export class MissionMap {
       width: Math.max(...xs) + half - left,
       height: Math.max(...ys) + half - top,
     }
-  }
-
-  /**
-   * One point on each side of a rock cell that faces water, half a cell from its centre.
-   */
-  private findRockFaces(): Point[] {
-    const faces: Point[] = []
-    const half = this.cellSize / 2
-    const sides = [
-      [
-        0,
-        -1,
-      ],
-      [
-        1,
-        0,
-      ],
-      [
-        0,
-        1,
-      ],
-      [
-        -1,
-        0,
-      ],
-    ] as const
-    for (let row = 0; row < this.rows; row++) {
-      for (let column = 0; column < this.columns; column++) {
-        if (this.cellKind(column, row) === 'water') {
-          continue
-        }
-        const centre = this.cellCentre(column, row)
-        for (const [
-          dx,
-          dy,
-        ] of sides) {
-          const neighbourRow = row + dy
-          // The surface above the top row is open water too, but nothing there needs sonar
-          if (neighbourRow >= 0 && this.cellKind(column + dx, neighbourRow) === 'water') {
-            faces.push({
-              x: centre.x + dx * half,
-              y: centre.y + dy * half,
-            })
-          }
-        }
-      }
-    }
-    return faces
   }
 }

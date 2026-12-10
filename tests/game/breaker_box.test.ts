@@ -30,11 +30,11 @@ describe('BreakerBox', () => {
       const random = new Random(1)
       breakers.trip('sonar', random)
       breakers.trip('helm', random)
-      breakers.trip('chart', random)
+      breakers.trip('alarmPanel', random)
 
       expect(breakers.trippedIn('control').map((breaker) => breaker.system)).toEqual([
         'sonar',
-        'chart',
+        'alarmPanel',
       ])
     })
   })

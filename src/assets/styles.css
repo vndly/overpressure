@@ -8,7 +8,7 @@
   --font-body: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
 
   /* Console type, bundled from src/assets/fonts: a stencil for titles, like hull markings; a squarish semi-condensed
-     face for engraved plates and dial numerals; a terminal face for the chart's vector screen */
+     face for engraved plates, dial numerals and the paper chart's lettering; a terminal face for the sonar's names */
   --font-display: 'Saira Stencil One', 'Arial Narrow', sans-serif;
   --font-label: 'Saira Semi Condensed', 'Arial Narrow', sans-serif;
   --font-screen: 'VT323', monospace;
@@ -50,6 +50,15 @@
   --color-phosphor-unlit: rgba(178, 214, 96, 0.1); /* a block of the loading bar not yet lit */
   --color-phosphor-glow: rgba(178, 214, 96, 0.6); /* the glow round the loading bar's lit blocks */
   --color-screen-inset: rgba(0, 0, 0, 0.8); /* the shade inside a small screen's bezel */
+
+  /* The paper chart: a printed hydrographic section, marked by hand in grease pencil */
+  --color-chart-paper: rgba(236, 229, 206, 1);
+  --color-chart-ink: rgba(72, 50, 32, 1); /* brown ink: the rock's edge, the neat line, the lettering */
+  --color-chart-land: rgba(212, 188, 138, 1); /* rock printed buff */
+  --color-chart-sea: rgba(150, 196, 214, 1); /* shallow water's blue tint */
+  --color-chart-magenta: rgba(170, 52, 116, 1); /* the zones and the depth limit */
+  --color-paper-ridge: rgba(255, 255, 255, 0.16); /* the light catching a fold's ridge */
+  --color-grease-pencil: rgba(196, 38, 32, 1); /* the player's mark */
 
   /* Insulation colours of a tripped breaker's wires */
   --color-wire-red: rgba(196, 48, 38, 1);

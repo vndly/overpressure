@@ -2,16 +2,27 @@
  * The active sonar: pings, and the returns they leave on the scope.
  */
 import type {Balance} from '@/game/balance'
-import type {MissionMap, Point} from '@/game/mission_map'
+import type {ResourceKind} from '@/game/catalog'
+import type {DepositLayout, Point} from '@/game/mission_map'
 
-/** What sent a return back */
-export type ReturnKind = 'rock' | 'mine' | 'deposit'
-
-/** One echo on the scope */
-export interface SonarReturn extends Point {
-  kind: ReturnKind // what echoed
+/** Where and when an echo lights up */
+interface Echo extends Point {
   appearsAt: number // mission time at which the ping's ring reaches it and it lights up
 }
+
+/** A mine's echo */
+export interface MineReturn extends Echo {
+  kind: 'mine' // a mine echoed
+}
+
+/** A deposit's echo, which tells what the deposit is */
+export interface DepositReturn extends Echo {
+  kind: 'deposit' // a deposit echoed
+  resource: ResourceKind // what the deposit is
+}
+
+/** One echo on the scope; the seabed itself shows from the ping's ring, not as echoes */
+export type SonarReturn = MineReturn | DepositReturn
 
 /** Where and when the last ping went out */
 export interface Ping extends Point {
@@ -19,14 +30,16 @@ export interface Ping extends Point {
 }
 
 /**
- * Sends pings that light up rock faces, mines and deposits in range for a few seconds.
- * Each ping costs a burst of energy and the sonar needs a moment before the next.
+ * Sends pings that light up the seabed, mines and deposits in range for a few seconds.
+ * Each ping costs a burst of energy and the sonar needs a moment before the next. Its Auto switch has it ping again
+ * the moment it can.
  */
 export class Sonar {
   cooldown = 0 // seconds before the sonar can ping again
   burstSeconds = 0 // seconds left of the last ping's energy burst
   lastPing: Ping | null = null // the latest ping, for drawing its ring
   returns: SonarReturn[] = [] // echoes still glowing or about to light up
+  auto = false // the Auto switch: thrown up, the sonar pings again the moment it can
   private readonly balance: Balance // the mission's balance values
 
   /**
@@ -43,15 +56,14 @@ export class Sonar {
   }
 
   /**
-   * Sends a ping from a point: every rock face, mine and deposit in range echoes once the ring reaches it.
+   * Sends a ping from a point: every mine and deposit in range echoes once the ring reaches it.
    * The caller has paid for it.
    * @param time The mission time.
    * @param origin Where the boat is.
-   * @param map The seabed.
    * @param mines Mines still in the water.
    * @param deposits Deposits still on the seabed.
    */
-  ping(time: number, origin: Point, map: MissionMap, mines: readonly Point[], deposits: readonly Point[]): void {
+  ping(time: number, origin: Point, mines: readonly Point[], deposits: readonly DepositLayout[]): void {
     this.cooldown = this.balance.sonarCooldown
     this.burstSeconds = this.balance.sonarPingSeconds
     this.lastPing = {
@@ -59,21 +71,38 @@ export class Sonar {
       y: origin.y,
       time: time,
     }
-    const echoes: SonarReturn[] = []
-    const add = (point: Point, kind: ReturnKind): void => {
+    /**
+     * When the ring reaches a point in range, or null when the point is out of range.
+     * @param point The point.
+     */
+    const reached = (point: Point): number | null => {
       const distance = Math.hypot(point.x - origin.x, point.y - origin.y)
-      if (distance <= this.balance.sonarRange) {
+      return distance <= this.balance.sonarRange ? time + distance / this.balance.sonarRingSpeed : null
+    }
+    const echoes: SonarReturn[] = []
+    for (const mine of mines) {
+      const appearsAt = reached(mine)
+      if (appearsAt !== null) {
         echoes.push({
-          x: point.x,
-          y: point.y,
-          kind: kind,
-          appearsAt: time + distance / this.balance.sonarRingSpeed,
+          kind: 'mine',
+          x: mine.x,
+          y: mine.y,
+          appearsAt: appearsAt,
         })
       }
     }
-    map.rockFaces.forEach((face) => add(face, 'rock'))
-    mines.forEach((mine) => add(mine, 'mine'))
-    deposits.forEach((deposit) => add(deposit, 'deposit'))
+    for (const deposit of deposits) {
+      const appearsAt = reached(deposit)
+      if (appearsAt !== null) {
+        echoes.push({
+          kind: 'deposit',
+          resource: deposit.resource,
+          x: deposit.x,
+          y: deposit.y,
+          appearsAt: appearsAt,
+        })
+      }
+    }
     this.returns = [
       ...this.returns,
       ...echoes,

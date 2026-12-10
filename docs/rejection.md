@@ -135,12 +135,13 @@ Each entry: the idea, the date, why it was cut, and what was chosen instead. Gro
 - **Date:** 2026-12-06
 - **Why cut:** passed over in the look review (https://claude.ai/artifact/L4D4BZMCFUY3eC8tcggMUo) and the room alternatives review (https://claude.ai/artifact/SG4zQaXeY9Vhu2uwvSZWCi).
 - **Instead:** a 1980s vector display, green lines on black, with smooth contours: the rock's outline rounded, filled with a faint glow, with two fainter contour lines inside it.
+- **Brought back:** 2026-12-10, by the user: the chart table becomes a paper map with no plotter, so the boat is placed by hand from the sonar (see the control room redesign entries).
 
 ### Other arm camera views: a detailed floodlit seabed, an engineer's reach plot, pixel art, a green phosphor television, rock drawn as strata lines
 
 - **Date:** 2026-12-06
 - **Why cut:** passed over in the look review (https://claude.ai/artifact/L4D4BZMCFUY3eC8tcggMUo) and the room alternatives review (https://claude.ai/artifact/SG4zQaXeY9Vhu2uwvSZWCi).
-- **Instead:** a vector monitor in glowing strokes like the chart, with a teardrop submarine and name tags on the deposits.
+- **Instead:** a vector monitor in glowing strokes like the chart, with a teardrop submarine and name tags on the deposits. Since 2026-12-10 the mining room has no camera (see the blind mining room entry).
 
 ### Always-on notes under panels: the oxygen generator's draw a second, the methane ice in the hold (", feeding…" while burning), the tool in hand
 
@@ -236,13 +237,13 @@ Each entry: the idea, the date, why it was cut, and what was chosen instead. Gro
 
 - **Date:** 2026-12-08
 - **Why cut:** passed over; the user wants one rule for every powered panel.
-- **Instead:** every powered panel dims and shows "No power" while its system has none, the Reactor, Steam, Fuel and Chart table panels included; their hand controls still work, their gauges read 0, the reactor lamp goes out, and the chart still shows its map. Since 2026-12-09 a dark panel says nothing in words: its breaker lamp says why, and the reactor's two lamps both go out.
+- **Instead:** every powered panel dims and shows "No power" while its system has none, the Reactor, Steam, Fuel and Chart table panels included; their hand controls still work, their gauges read 0, the reactor lamp goes out, and the chart still shows its map. Since 2026-12-09 a dark panel says nothing in words: its breaker lamp says why, and the reactor's two lamps both go out. Since 2026-12-10 the chart is paper, on no breaker, and stays lit in a blackout.
 
 ### Readouts left working in a blackout: the arm camera and its Steady lamp, or the breaker lamps alone
 
 - **Date:** 2026-12-08
 - **Why cut:** passed over; the user wants nothing that uses energy to work without power.
-- **Instead:** without power the arm camera's screen goes blank and the Steady lamp goes out, and in a blackout every breaker lamp goes dark, a tripped panel still showing its wires.
+- **Instead:** without power the arm camera's screen goes blank and the Steady lamp goes out, and in a blackout every breaker lamp goes dark, a tripped panel still showing its wires. The arm camera went on 2026-12-10.
 
 ### Reason notes under "Make oxygen" and "Pump" while their supply is full, and a "Hands full" note under the tool cabinet
 
@@ -357,6 +358,48 @@ Each entry: the idea, the date, why it was cut, and what was chosen instead. Gro
 - **Date:** 2026-12-09
 - **Why cut:** passed over in the damage plates review (https://claude.ai/artifact/7V8ZAi9e2eCePMNVpmp6S6, round 2); the user expects the plates to show up only while there is a fire, a leak or water, and had the lamps saying whether the right tool is in hand taken off.
 - **Instead:** a plate shows up for each fire, each leak and the room's water while it lasts, with its red lamp, gauge and job button, and no lamp or note about the tool; the room strip already shows the tool in hand.
+
+### The boat's position on the paper map: none at all, or its last sonar fix
+
+- **Date:** 2026-12-10
+- **Why cut:** passed over in the control room redesign; the user wants finding the boat to be a navigation skill, with the player's own help only.
+- **Instead:** the map shows no boat; the player moves one grease-pencil mark to where they think it is.
+
+### Plotting on the paper map with a trail of dated marks, or free drawing with an eraser
+
+- **Date:** 2026-12-10
+- **Why cut:** passed over; more to build and more clutter.
+- **Instead:** one movable pencil mark.
+
+### Navigation aids in the control room: a depth repeater on the gauge panel, a distance-run log
+
+- **Date:** 2026-12-10
+- **Why cut:** the user turned down even the depth repeater; the control room gets nothing new, so depth stays at the pilot station and the boat's place comes from the sonar alone.
+- **Instead:** no new instrument; the sonar shows no depth scale either.
+
+### A blind mining room with a lamp per resource for the deposit in reach, or with no In reach lamp
+
+- **Date:** 2026-12-10
+- **Why cut:** passed over; a resource lamp would take the choice away from the sonar, and no In reach lamp would leave the miner guessing.
+- **Instead:** the arm camera goes; the Extract button and its Steady, In reach and Hold full lamps stay as they are.
+
+### Sonar deposit echoes left unnamed, or without the arm's reach ring
+
+- **Date:** 2026-12-10
+- **Why cut:** passed over; the user wanted the arm camera's information carried over to the sonar.
+- **Instead:** each deposit echo carries its resource's name, and the scope shows the arm's reach circle.
+
+### A blind mining room with the arm, fuel and cargo hold panels side by side in one row
+
+- **Date:** 2026-12-10
+- **Why cut:** passed over in the blind rooms review (https://claude.ai/artifact/5B8LMJy3Nf444tfkdwWMZp, round 1); the user sketched their own layout.
+- **Instead:** the arm and fuel panels side by side, the cargo hold across the foot with its load beside the five resource gauges.
+
+### Other paper charts and scopes for the blind control room: a pencilled plotting sheet with a scope that lights only the rock faces a ping reaches, a whiteprint copy with a title block
+
+- **Date:** 2026-12-10
+- **Why cut:** passed over in the blind rooms review (https://claude.ai/artifact/5B8LMJy3Nf444tfkdwWMZp, round 2).
+- **Instead:** option B: a printed hydrographic chart (buff rock, blue shallows, magenta zones, folds and a coffee ring) and a scope that lights the terrain the way the chart draws it, uncharted rock included.
 
 ## Controls
 
@@ -645,6 +688,13 @@ Each entry: the idea, the date, why it was cut, and what was chosen instead. Gro
 - **Date:** 2026-12-09
 - **Why cut:** passed over; a cue would change the puzzle in normal light too, and a less red light would undo the tuned look.
 - **Instead:** under the red light some wires look alike and are placed by trial and error, a wrong try costing nothing.
+
+### Pings as often as their echoes last, or a longer range with rarer pings
+
+- **Date:** 2026-12-10
+- **Why cut:** passed over; pinging nonstop would undo the blind control room, and rarer pings would make steering near rock too hard.
+- **Instead:** echoes still fade after about 4 s, but the next ping waits about 10 s, so the scope is dark most of the time.
+- **Brought back:** 2026-12-10, by the user in the blind rooms review (https://claude.ai/artifact/5B8LMJy3Nf444tfkdwWMZp, round 2): echoes fade after 5 s and the next ping waits 5 s, with the range cut to 100 m, so the small range keeps the control room blind instead of dark gaps.
 
 ## Sound
 

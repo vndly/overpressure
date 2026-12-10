@@ -515,6 +515,52 @@ describe('Mission', () => {
       expect(mission.ping()).toBe(false)
     })
 
+    it('should ping again the moment the sonar is ready while the Auto switch is up, and wait once it is down', () => {
+      const mission = testMission()
+      walk(mission, 'control')
+      mission.takeEvents()
+      const pings = (): number => mission.takeEvents().filter((event) => event.kind === 'ping').length
+
+      mission.setSonarAuto(true)
+      run(mission, 0.1)
+      expect(pings()).toBe(1)
+      run(mission, mission.balance.sonarCooldown)
+      expect(pings()).toBe(1)
+
+      mission.setSonarAuto(false)
+      run(mission, mission.balance.sonarCooldown * 2)
+      expect(pings()).toBe(0)
+    })
+
+    it('should throw the Auto switch only from the control room, and auto-ping only while the player is there with power and charge', () => {
+      const mission = testMission()
+      walk(mission, 'damage')
+      mission.setSonarAuto(true)
+      expect(mission.sonar.auto).toBe(false)
+
+      walk(mission, 'control')
+      mission.setSonarAuto(true)
+      walk(mission, 'damage')
+      mission.takeEvents()
+      run(mission, mission.balance.sonarCooldown * 2)
+      expect(mission.takeEvents().some((event) => event.kind === 'ping')).toBe(false)
+
+      walk(mission, 'control')
+      mission.breakers.tripped.push({
+        system: 'sonar',
+        puzzleSeed: 1,
+      })
+      mission.takeEvents()
+      run(mission, mission.balance.sonarCooldown * 2)
+      expect(mission.takeEvents().some((event) => event.kind === 'ping')).toBe(false)
+
+      mission.breakers.reset('sonar')
+      mission.grid.battery = mission.balance.sonarPingEnergy / 2
+      mission.reactor.fuel = 0
+      run(mission, 0.1)
+      expect(mission.takeEvents().some((event) => event.kind === 'ping')).toBe(false)
+    })
+
     it('should not ping with the sonar breaker tripped', () => {
       const mission = testMission()
       walk(mission, 'control')
@@ -605,7 +651,7 @@ describe('Mission', () => {
 
       mission.resetBreaker('sonar')
       mission.resetBreaker('sonar')
-      mission.resetBreaker('chart')
+      mission.resetBreaker('alarmPanel')
 
       expect(mission.takeEvents()).toEqual([
         {
@@ -630,32 +676,49 @@ describe('Mission', () => {
     })
   })
 
-  describe('track', () => {
-    it('should mark the boat on the plotted track every two seconds while the chart table has power, wherever the player is', () => {
+  describe('chart mark', () => {
+    it('should start the pencil mark at the start and keep it where the player puts it, on the paper', () => {
       const mission = testMission()
-      mission.walkTo('damage')
+      expect(mission.chartMark).toEqual(mission.map.start)
 
-      run(mission, 1.9)
-      expect(mission.track.length).toBe(1)
-      expect(first(mission.track).x).toBeCloseTo(mission.map.start.x)
-      run(mission, 0.2)
-      expect(mission.track.length).toBe(2)
-      run(mission, 2.9)
-
-      expect(mission.here).toBe('damage')
-      expect(mission.track.length).toBe(3)
-    })
-
-    it('should mark nothing while the chart table has no power', () => {
-      const mission = testMission()
-      mission.breakers.tripped.push({
-        system: 'chart',
-        puzzleSeed: 1,
+      mission.moveChartMark({
+        x: 300,
+        y: 60,
+      })
+      run(mission, 3)
+      expect(mission.chartMark).toEqual({
+        x: 300,
+        y: 60,
       })
 
-      run(mission, 5)
+      mission.moveChartMark({
+        x: -40,
+        y: mission.map.height + 500,
+      })
+      expect(mission.chartMark).toEqual({
+        x: 0,
+        y: mission.map.height,
+      })
+    })
 
-      expect(mission.track).toEqual([])
+    it('should move the pencil mark only from the control room, and keep it while the player is away', () => {
+      const mission = testMission()
+      mission.moveChartMark({
+        x: 300,
+        y: 60,
+      })
+      walk(mission, 'damage')
+
+      mission.moveChartMark({
+        x: 100,
+        y: 20,
+      })
+      walk(mission, 'control')
+
+      expect(mission.chartMark).toEqual({
+        x: 300,
+        y: 60,
+      })
     })
   })
 

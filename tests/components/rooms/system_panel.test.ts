@@ -114,7 +114,7 @@ describe('SystemPanel', () => {
     const mission = reactiveMission()
     const wrapper = mountPanel(mission, 'sonar')
 
-    trip(mission, 'chart')
+    trip(mission, 'controlPanel')
     trip(mission, 'helm')
     await wrapper.vm.$nextTick()
 

@@ -96,23 +96,6 @@ describe('MissionMap', () => {
     })
   })
 
-  it('should put a sonar point on every rock face that borders water', () => {
-    const map = new MissionMap({
-      ...TINY,
-      rows: [
-        'A..B',
-        '.#..',
-        '....',
-      ],
-    })
-
-    expect(map.rockFaces).toHaveLength(4)
-    expect(map.rockFaces).toContainEqual({
-      x: 15,
-      y: 10,
-    })
-  })
-
   it('should refuse a map with rows of different widths', () => {
     expect(() => new MissionMap({
       ...TINY,

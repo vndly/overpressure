@@ -7,8 +7,7 @@ import type {Balance} from '@/game/balance'
  * @param balance The crew's balance values.
  */
 function alwaysOnDraw(balance: Balance): number {
-  return balance.chartDraw
-    + balance.controlPanelDraw
+  return balance.controlPanelDraw
     + balance.alarmPanelDraw
     + balance.pilotPanelDraw
     + balance.damageBoardDraw

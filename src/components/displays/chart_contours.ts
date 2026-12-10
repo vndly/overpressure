@@ -1,7 +1,8 @@
 /**
- * The chart's contour lines: the charted rock's coastline, traced round the rock and rounded off, and the fainter
- * lines inside it, each a set distance from open water. Rock missing from the chart stays off them, and the water
- * above the surface counts as open. Lines are in metres and worked out once per map and distance.
+ * The seabed's contour lines: the rock's coastline, traced round the rock and rounded off, and the fainter lines
+ * inside it, each a set distance from open water. The chart's lines leave out rock missing from the chart; the
+ * sonar's take it in. The water above the surface counts as open. Lines are in metres and worked out once per map,
+ * seabed and distance.
  */
 import type {MissionMap, Point} from '@/game/mission_map'
 
@@ -18,6 +19,9 @@ const RESAMPLE_SPACING = 0.9
 
 // Rounds of corner cutting that smooth each line
 const SMOOTHING_ROUNDS = 3
+
+/** Which rock the lines go round: the charted rock alone, as the chart shows it, or all of it, as sonar hears it */
+export type Seabed = 'charted' | 'heard'
 
 /** A line on the chart */
 export interface ContourLine {
@@ -112,52 +116,62 @@ const SIDES_BY_PATTERN: Partial<Record<number, [CellSide, CellSide][]>> = {
   ],
 }
 
-const fields = new WeakMap<MissionMap, DistanceField>() // each map's distance field, worked out once
-const linesByMap = new WeakMap<MissionMap, Map<number, ContourLine[]>>() // each map's lines, by distance from open water
+const fields = new WeakMap<MissionMap, Map<Seabed, DistanceField>>() // each map's distance fields, worked out once per seabed
+const linesByMap = new WeakMap<MissionMap, Map<string, ContourLine[]>>() // each map's lines, by seabed and distance from open water
 
 /**
  * The contour lines a distance from open water: the coastline at COASTLINE_LEVEL, lines further inside the rock above it.
- * The same map and distance give back the same lines, worked out only the first time.
+ * The same map, seabed and distance give back the same lines, worked out only the first time.
  * @param map The seabed.
  * @param level Cells from open water.
+ * @param seabed The charted rock alone (the default), or all of it.
  */
-export function contourLines(map: MissionMap, level: number): ContourLine[] {
+export function contourLines(map: MissionMap, level: number, seabed: Seabed = 'charted'): ContourLine[] {
   let byLevel = linesByMap.get(map)
   if (byLevel === undefined) {
     byLevel = new Map()
     linesByMap.set(map, byLevel)
   }
-  const known = byLevel.get(level)
+  const key = `${seabed} ${level}`
+  const known = byLevel.get(key)
   if (known !== undefined) {
     return known
   }
-  const lines = traceLevel(map, level).map((line) => smooth(resample(simplify(line, map.cellSize * SIMPLIFY_TOLERANCE), map.cellSize * RESAMPLE_SPACING), SMOOTHING_ROUNDS))
-  byLevel.set(level, lines)
+  const lines = traceLevel(map, level, seabed).map((line) => smooth(resample(simplify(line, map.cellSize * SIMPLIFY_TOLERANCE), map.cellSize * RESAMPLE_SPACING), SMOOTHING_ROUNDS))
+  byLevel.set(key, lines)
   return lines
 }
 
 /**
- * Whether a cell of the field is charted rock: the map's edge columns and floor carry on into the padding,
- * and above the surface is open water.
+ * Whether a cell of the field is rock of the seabed traced: the map's edge columns and floor carry on into the
+ * padding, and above the surface is open water.
  * @param map The seabed.
  * @param column The field's column, the padding included.
  * @param row The field's row.
+ * @param seabed The charted rock alone, or all of it.
  */
-function isFieldRock(map: MissionMap, column: number, row: number): boolean {
+function isFieldRock(map: MissionMap, column: number, row: number, seabed: Seabed): boolean {
   if (row < 0) {
     return false
   }
   const mapColumn = Math.max(0, Math.min(map.columns - 1, column - FIELD_PADDING))
-  return map.cellKind(mapColumn, Math.min(map.rows - 1, row)) === 'rock'
+  const kind = map.cellKind(mapColumn, Math.min(map.rows - 1, row))
+  return kind === 'rock' || (seabed === 'heard' && kind === 'hiddenRock')
 }
 
 /**
- * How far every cell of the map and its padding is from open water, in cells, worked out once per map.
+ * How far every cell of the map and its padding is from open water, in cells, worked out once per map and seabed.
  * Rock is never counted further than its depth in cells plus one, as the surface above is open water too.
  * @param map The seabed.
+ * @param seabed The charted rock alone, or all of it.
  */
-function distanceField(map: MissionMap): DistanceField {
-  const known = fields.get(map)
+function distanceField(map: MissionMap, seabed: Seabed): DistanceField {
+  let bySeabed = fields.get(map)
+  if (bySeabed === undefined) {
+    bySeabed = new Map()
+    fields.set(map, bySeabed)
+  }
+  const known = bySeabed.get(seabed)
   if (known !== undefined) {
     return known
   }
@@ -166,7 +180,7 @@ function distanceField(map: MissionMap): DistanceField {
   const water: [number, number][] = []
   for (let row = 0; row < rows; row++) {
     for (let column = 0; column < columns; column++) {
-      if (!isFieldRock(map, column, row)) {
+      if (!isFieldRock(map, column, row, seabed)) {
         water.push([
           column,
           row,
@@ -177,7 +191,7 @@ function distanceField(map: MissionMap): DistanceField {
   const values: number[] = []
   for (let row = 0; row < rows; row++) {
     for (let column = 0; column < columns; column++) {
-      if (!isFieldRock(map, column, row)) {
+      if (!isFieldRock(map, column, row, seabed)) {
         values.push(0)
         continue
       }
@@ -196,7 +210,7 @@ function distanceField(map: MissionMap): DistanceField {
     columns: columns,
     rows: rows,
   }
-  fields.set(map, field)
+  bySeabed.set(seabed, field)
   return field
 }
 
@@ -205,9 +219,10 @@ function distanceField(map: MissionMap): DistanceField {
  * Beyond the field's sides counts as water, and below its floor as rock, so every line closes.
  * @param map The seabed.
  * @param level Cells from open water.
+ * @param seabed The charted rock alone, or all of it.
  */
-function traceLevel(map: MissionMap, level: number): ContourLine[] {
-  const field = distanceField(map)
+function traceLevel(map: MissionMap, level: number, seabed: Seabed): ContourLine[] {
+  const field = distanceField(map, seabed)
   const cellSize = map.cellSize
   /**
    * The field's value at a cell corner.

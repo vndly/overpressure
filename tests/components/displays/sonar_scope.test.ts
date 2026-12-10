@@ -2,7 +2,7 @@ import {describe, it, expect, vi, afterEach, beforeEach} from 'vitest'
 import {reactive} from 'vue'
 import {enableAutoUnmount, mount} from '@vue/test-utils'
 import SonarScope from '@/components/displays/sonar_scope.vue'
-import {ROOMS_BOW_TO_STERN} from '@/game/catalog'
+import {ROOMS_BOW_TO_STERN, type ResourceKind} from '@/game/catalog'
 import {KESTREL_TRENCH} from '@/game/kestrel_trench_layout'
 import {Mission} from '@/game/mission'
 
@@ -77,11 +77,25 @@ function drawFrame(calls: CanvasCall[]): void {
 }
 
 /**
- * How many echoes of rock the last frame drew, each a 3 × 3 dot.
+ * How many lines the last frame traced: the seabed's outlines take hundreds, the scope's own marks a handful.
  * @param calls The recorded calls.
  */
-function rockEchoes(calls: CanvasCall[]): number {
-  return calls.filter((call) => call.method === 'fillRect' && call.args[2] === 3 && call.args[3] === 3).length
+function linesTraced(calls: CanvasCall[]): number {
+  return calls.filter((call) => call.method === 'lineTo').length
+}
+
+/**
+ * Moves the boat right over the first deposit of a resource, 20 m above it, held still.
+ * @param mission The mission.
+ * @param resource The resource.
+ */
+function hoverOver(mission: Mission, resource: ResourceKind): void {
+  const deposit = mission.deposits.find((candidate) => candidate.resource === resource)
+  if (deposit === undefined) {
+    throw new Error(`No ${resource} on the map`)
+  }
+  mission.body.x = deposit.x
+  mission.body.y = deposit.y - 20
 }
 
 describe('SonarScope', () => {
@@ -155,7 +169,7 @@ describe('SonarScope', () => {
     const wrapper = mountScope(mission)
 
     drawFrame(calls)
-    expect(calls.some((call) => call.method === 'ellipse')).toBe(true)
+    expect(calls.some((call) => call.method === 'bezierCurveTo')).toBe(true)
 
     mission.breakers.tripped.push({
       system: 'sonar',
@@ -164,21 +178,72 @@ describe('SonarScope', () => {
     await wrapper.vm.$nextTick()
     drawFrame(calls)
 
-    expect(calls.some((call) => call.method === 'ellipse')).toBe(false)
+    expect(calls.some((call) => call.method === 'bezierCurveTo')).toBe(false)
   })
 
-  it('should light the echoes of a ping once its ring reaches them', () => {
+  it('should light the seabed once the ping\'s ring sweeps out, and fade it out before the next ping', () => {
+    const calls = enableDrawing()
+    const mission = reactiveMission()
+    hoverOver(mission, 'gold')
+    mountScope(mission)
+
+    expect(mission.ping()).toBe(true)
+    drawFrame(calls)
+    const marksOnly = linesTraced(calls)
+
+    mission.time += 0.1
+    drawFrame(calls)
+    expect(linesTraced(calls)).toBeGreaterThan(marksOnly + 50)
+
+    mission.time += mission.balance.sonarFadeSeconds
+    drawFrame(calls)
+    expect(linesTraced(calls)).toBe(marksOnly)
+  })
+
+  it('should name each deposit by its resource once the ring reaches it', () => {
+    const calls = enableDrawing()
+    const mission = reactiveMission()
+    hoverOver(mission, 'gold')
+    mountScope(mission)
+
+    expect(mission.ping()).toBe(true)
+    drawFrame(calls)
+    expect(calls.some((call) => call.method === 'fillText')).toBe(false)
+
+    mission.time += 0.2
+    drawFrame(calls)
+    expect(calls.some((call) => call.method === 'fillText' && call.args[0] === 'Gold')).toBe(true)
+  })
+
+  it('should rest each deposit\'s ring on the seabed\'s line under it', () => {
+    const calls = enableDrawing()
+    const mission = reactiveMission()
+    hoverOver(mission, 'gold')
+    mountScope(mission)
+    const deposit = mission.deposits.find((candidate) => candidate.resource === 'gold')
+    if (deposit === undefined) {
+      throw new Error('No gold on the map')
+    }
+
+    expect(mission.ping()).toBe(true)
+    mission.time += 0.2
+    drawFrame(calls)
+
+    const scale = (240 / 2 - 2) / mission.balance.sonarRange
+    const seabed = (deposit.y + mission.map.cellSize / 2 - mission.body.y) * scale
+    const ring = calls.find((call) => call.method === 'arc' && call.args[2] === 6 && call.args[0] === 0)
+    expect(Number(ring?.args[1]) + 6).toBeCloseTo(seabed)
+  })
+
+  it('should circle the arm\'s reach round the boat, to the scope\'s scale', () => {
     const calls = enableDrawing()
     const mission = reactiveMission()
     mountScope(mission)
 
-    expect(mission.ping()).toBe(true)
-    expect(mission.sonar.returns.some((echo) => echo.kind === 'rock')).toBe(true)
     drawFrame(calls)
-    expect(rockEchoes(calls)).toBe(0)
 
-    mission.time += 1
-    drawFrame(calls)
-    expect(rockEchoes(calls)).toBeGreaterThan(0)
+    const radius = 240 / 2 - 2
+    const reach = (mission.balance.armReach / mission.balance.sonarRange) * radius
+    expect(calls.some((call) => call.method === 'arc' && call.args[0] === 0 && call.args[1] === 0 && Math.abs(Number(call.args[2]) - reach) < 0.01)).toBe(true)
   })
 })

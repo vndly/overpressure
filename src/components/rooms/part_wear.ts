@@ -25,7 +25,7 @@ export type PartFinish = Record<keyof typeof PART_FINISH, number>
 
 const SCREEN_GLASS_SHARE = 0.5 // the share of the parts' wear on a screen's glass, as set for the screens' glass in the wear lab
 
-/** How worn a screen's glass is: the glass of the chart, sonar and arm camera screens and of the damage board */
+/** How worn a screen's glass is: the glass of the sonar scope and of the damage board */
 const SCREEN_GLASS_FINISH: PartFinish = {
   edges: PART_FINISH.edges * SCREEN_GLASS_SHARE,
   chips: PART_FINISH.chips * SCREEN_GLASS_SHARE,

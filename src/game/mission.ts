@@ -157,7 +157,6 @@ export interface MissionOptions {
 export class Mission {
   static readonly STEP_SECONDS = 1 / 30 // the simulation's fixed step
   static readonly PUMP_STROKE_SECONDS = 1 // the pump sounds once per stroke, this often while it is held
-  static readonly TRACK_MARK_SECONDS = 2 // the chart table's plotter marks the boat this often while it has power
   readonly balance: Balance // the values for this crew size
   readonly crewSize: number // how many players the balance is set for
   readonly map: MissionMap // the seabed
@@ -182,8 +181,7 @@ export class Mission {
   dumpSeconds = 0 // time spent letting the current unit of cargo out of the hold
   dumpResource: ResourceKind | null = null // the resource being let out of the hold
   pumpSeconds = 0 // how long the pump has run since it was last pressed
-  track: Point[] = [] // where the chart table's plotter has marked the boat, oldest first
-  private lastTrackMarkAt = -Infinity // mission time of the last track mark
+  chartMark: Point // the player's pencil mark on the paper chart: where they think the boat is
   private footfalls = 0 // feet landed on the walk under way, so they alternate
   private lastStride = -1 // the figure's change of step the last foot landed on, so no stride lands twice
   outcome: MissionOutcome | null = null // set once the mission is over
@@ -210,6 +208,10 @@ export class Mission {
     this.hull = new Hull(this.balance)
     this.fireWatch = new FireWatch(this.balance)
     this.sonar = new Sonar(this.balance)
+    this.chartMark = {
+      x: this.map.start.x,
+      y: this.map.start.y,
+    }
     this.deposits = this.map.deposits.map((deposit) => ({
       ...deposit,
       extracted: false,
@@ -607,7 +609,6 @@ export class Mission {
     this.sonar.ping(
       this.time,
       this.body,
-      this.map,
       this.mines.filter((mine) => !mine.detonated),
       this.deposits.filter((deposit) => !deposit.extracted),
     )
@@ -615,6 +616,30 @@ export class Mission {
       kind: 'ping',
     })
     return true
+  }
+
+  /**
+   * Throws the sonar's Auto switch, in the control room.
+   * @param on Up, so the sonar pings again the moment it can; down, so it waits for the ping button.
+   */
+  setSonarAuto(on: boolean): void {
+    if (this.canActIn('control')) {
+      this.sonar.auto = on
+    }
+  }
+
+  /**
+   * Moves the pencil mark on the paper chart, in the control room; the paper ends at the map's edges.
+   * @param point Where the player puts it, in metres.
+   */
+  moveChartMark(point: Point): void {
+    if (!this.canActIn('control')) {
+      return
+    }
+    this.chartMark = {
+      x: Math.min(this.map.width, Math.max(0, point.x)),
+      y: Math.min(this.map.height, Math.max(0, point.y)),
+    }
   }
 
   /**
@@ -752,14 +777,6 @@ export class Mission {
       this.collide(collision)
     }
     this.checkMines()
-    // The chart table's plotter marks the boat while it has power, whoever is watching it
-    if (this.isPowered('chart') && this.time - this.lastTrackMarkAt >= Mission.TRACK_MARK_SECONDS) {
-      this.track.push({
-        x: this.body.x,
-        y: this.body.y,
-      })
-      this.lastTrackMarkAt = this.time
-    }
 
     const seam = this.hull.step(seconds, this.body.depth, this.random.next())
     if (seam !== null) {
@@ -777,16 +794,16 @@ export class Mission {
     this.oxygen.step(seconds, this.fireWatch.totalSize)
     this.hydraulics.step(seconds, steering)
     this.sonar.step(seconds, this.time)
+    // Thrown up, the Auto switch pings the moment a ping can go out: from the control room only, as by hand
+    if (this.sonar.auto) {
+      this.ping()
+    }
     this.checkOutcome()
   }
 
   /** What each always-on system draws per second */
   private get idleDraws(): [SystemId, number][] {
     return [
-      [
-        'chart',
-        this.balance.chartDraw,
-      ],
       [
         'controlPanel',
         this.balance.controlPanelDraw,

@@ -82,7 +82,6 @@ const BALANCE_TABLE = {
   breakerLoadLimit: scaled(12.5, 11), // energy per second all systems may draw at once before a breaker trips; a ping at full thrust while the tanks blow goes over it for every crew
   brownoutLoadShare: 0.9, // share of the breaker limit at which the lights dip
   overloadGraceSeconds: scaled(0.4, 0.2), // how long the load may stay above the limit before a breaker trips; shorter than a ping
-  chartDraw: 0.04, // energy per second, always
   controlPanelDraw: 0.05, // energy per second, always
   alarmPanelDraw: 0.03, // energy per second, always
   pilotPanelDraw: 0.06, // energy per second, always
@@ -148,9 +147,9 @@ const BALANCE_TABLE = {
   extinguishPerSecond: scaled(0.3, 0.15), // size the extinguisher takes off a fire each second
 
   // ==== Sonar ====
-  sonarRange: 220, // metres a ping reaches
-  sonarCooldown: 4, // seconds before the sonar can ping again
-  sonarFadeSeconds: 4, // seconds a return stays on the scope
+  sonarRange: 100, // metres a ping reaches
+  sonarCooldown: 5, // seconds before the sonar can ping again
+  sonarFadeSeconds: 5, // seconds a return stays on the scope
   sonarRingSpeed: 600, // metres per second the ping's ring sweeps out on the scope
 
   // ==== Mining ====

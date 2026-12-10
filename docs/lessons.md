@@ -41,7 +41,7 @@ Each entry: the rule, then one line on what broke and one on what now guards it,
 #### Keep what the game must remember in the mission, never in a room's view: a room's view is made afresh on every visit
 
 - **Bug:** the chart's plotted track lived in the chart's view, so it started over each time the player walked into the control room and showed only the way since the last visit; caught by review.
-- **Guard:** the mission keeps the track (`track` in `src/game/mission.ts`); `tests/game/mission.test.ts`, "should mark the boat on the plotted track every two seconds while the chart table has power, wherever the player is"; `tests/components/displays/chart_table.test.ts`, "should dot the way between the marks of the track the mission plotted, those made before the chart was shown included".
+- **Guard:** the mission keeps the player's pencil mark on the paper chart and the sonar's Auto switch (`chartMark` and `sonar.auto` in `src/game/mission.ts`; the plotted track went with the chart table on 2026-12-10); `tests/game/mission.test.ts`, "should move the pencil mark only from the control room, and keep it while the player is away".
 - **Seen:** 2026-12-07
 
 #### Put every number that sets how hard the game is in `src/game/balance.ts`, gauge red lines and shoves included
@@ -116,7 +116,7 @@ Each entry: the rule, then one line on what broke and one on what now guards it,
 #### Give every powered panel its dark state, and put each readout on it out explicitly: dimming the panel doesn't put a lamp out
 
 - **Bug:** the ping button's ring kept relighting through the sonar's wait after the sonar lost its power or the battery could no longer pay for a ping, promising a ping that couldn't come. Again, found by an audit of the spec: the Reactor, Steam, Fuel and Chart table panels never dimmed or said "No power", the reactor lamp stayed lit, and the oxygen and hydraulic dials read on under their dimmed panels. A panel with hand controls goes dark too; only its hand controls keep working. Again the same day: the arm camera kept drawing the seabed, the Steady lamp kept lighting, and every breaker lamp stayed lit green through a blackout.
-- **Guard:** `tests/components/rooms/control_room.test.ts`, "should keep the ping button's lamps dark through the wait once the sonar loses its power", "… while the battery can't pay for the next ping" and "should dim the chart table while its breaker is tripped, still showing the map"; `tests/components/rooms/engine_room.test.ts`, "should dim every panel in a blackout, leaving the valves working by hand" and "should put both reactor lamps out while the reactor gauges have no power"; `tests/components/rooms/pilot_station.test.ts`, "should put the Hydraulics lamp out while the helm has no power, …"; `tests/components/rooms/maintenance_room.test.ts`, "should read zero on both dials in a blackout"; `tests/components/displays/mining_camera.test.ts`, "should show a blank screen while the arm has no power, …"; `tests/components/rooms/mining_room.test.ts`, "should put the Steady lamp out while the arm has no power, …", "should darken the arm, its lamps out and its button dead, …", "should put the Tanks full lamp out while the fuel panel has no power, …" and "should dim the fuel panel in a blackout, leaving the burn and dump buttons working by hand"; `tests/components/rooms/system_panel.test.ts`, "should put its breaker lamp out in a blackout, …".
+- **Guard:** `tests/components/rooms/control_room.test.ts`, "should keep the ping button's lamps dark through the wait once the sonar loses its power", "… while the battery can't pay for the next ping" and "should put the Auto lamp out while the sonar has no power, the switch still up"; `tests/components/rooms/engine_room.test.ts`, "should dim every panel in a blackout, leaving the valves working by hand" and "should put both reactor lamps out while the reactor gauges have no power"; `tests/components/rooms/pilot_station.test.ts`, "should put the Hydraulics lamp out while the helm has no power, …"; `tests/components/rooms/maintenance_room.test.ts`, "should read zero on both dials in a blackout"; `tests/components/rooms/mining_room.test.ts`, "should put the Steady lamp out while the arm has no power, …", "should darken the arm, its lamps out and its button dead, …", "should put the Tanks full lamp out while the fuel panel has no power, …" and "should dim the fuel panel in a blackout, leaving the burn and dump buttons working by hand"; `tests/components/rooms/system_panel.test.ts`, "should put its breaker lamp out in a blackout, …".
 - **Seen:** 2026-12-06, 2026-12-08
 
 #### A navigation held for the player's answer ends the moment a newer navigation starts, even one that stays on the same screen
@@ -149,13 +149,19 @@ Each entry: the rule, then one line on what broke and one on what now guards it,
 - **Guard:** the game screen test reads the readout by its new class and spacing (`tests/components/screens/game_screen.test.ts`, "should show the frame loop's readout on the dev server, …"); before a run scoped to a few files, search `tests/` for the changed text and classes.
 - **Seen:** 2026-12-09
 
+#### On a canvas a finger can pan, act on a tap only where the finger lifts, and never on a touch the browser cancels
+
+- **Bug:** on narrow screens the paper chart pans sideways under a swipe, but it moved the player's pencil mark on every press, so each swipe to pan the chart threw the mark to where the finger landed; caught by review.
+- **Guard:** a finger places the mark only where it lifts, and a cancelled touch leaves it alone (`src/components/displays/paper_chart.vue`); `tests/components/displays/paper_chart.test.ts`, "should place the mark where a finger lifts, but leave it where it was when the finger pans the chart instead".
+- **Seen:** 2026-12-10
+
 ### Layout
 
 #### Gate any narrow-screen adjustment on the same breakpoint as the layout (64rem), so desktop never changes
 
-- **Bug:** the chart's labels shrank on desktop windows 1025–1240 px wide, because the font scaled with the canvas width.
-- **Guard:** `tests/components/displays/chart_table.test.ts`, "lettering".
-- **Seen:** 2026-12-06
+- **Bug:** the chart's labels shrank on desktop windows 1025–1240 px wide, because the font scaled with the canvas width. Again when the paper chart that replaced it first lettered at a size scaled with its width, which would have shrunk its labels on the same windows; caught before it shipped, on reading this rule.
+- **Guard:** the paper chart letters at one size and, below 64rem, keeps its width and pans sideways (`src/components/displays/paper_chart.vue`); `tests/components/displays/paper_chart.test.ts`, "should letter at one size, however wide the sheet".
+- **Seen:** 2026-12-06, 2026-12-10
 
 #### Layer things inside a room by page order, never with a z-index
 
@@ -187,6 +193,12 @@ Each entry: the rule, then one line on what broke and one on what now guards it,
 - **Guard:** `tests/components/rooms/engine_room.test.ts`, the tests that mark a row holding a tripped breaker so narrow screens stack it; checked by eye at 360 px (39×29 px spots). Damage control's tool rack has spanned the room's width since its pump panel went (2026-12-06), so its wires do too. The status panel sets its gauges in two rows of four while it is too narrow for eight (a container query in `src/components/rooms/control_room.vue`); checked at 1025 and 1280 px with no plate cut short. The burn button has sat in the mining room's full-width Fuel panel since 2026-12-08 (`src/components/rooms/mining_room.vue`), and the engine room's Fuel panel holds its gauge alone; checked at 360×778: the engine room ends at 721 px. The "No power" plate went on 2026-12-09: a dark panel says nothing in words, its breaker lamp says why. A damage station's three plates sat side by side on phones, and "Extinguisher" was cut short in a third of a 360 px phone until its tool plate took smaller letters; both went on 2026-12-09, when the plates went back to showing up one per hazard, full width on phones.
 - **Seen:** 2026-12-06, 2026-12-08, 2026-12-09
 
+#### Give a room's own width cap to wide screens only: a scoped rule on the room's root beats the shared narrow-screen cap
+
+- **Bug:** the mining room capped its width at 76rem on its scoped root, which outranks the shared `.room` rule's 40rem on narrow screens, so on tablets the mining room alone spread past every other room's column; caught by review.
+- **Guard:** the mining room's narrow-screen block sets its width back to 40rem (`src/components/rooms/mining_room.vue`); checked in Chrome, no automated test (happy-dom lays out no CSS).
+- **Seen:** 2026-12-10
+
 ### Displays
 
 #### Read a token colour in any format before blending it: the build rewrites opaque rgba() as hex
@@ -198,14 +210,14 @@ Each entry: the rule, then one line on what broke and one on what now guards it,
 #### Multiply every coordinate of a drawing made to scale by the scale
 
 - **Bug:** the arm camera's sail had its base at 5 px instead of 5 m above the hull's centre line, so stray light lines showed inside the hull, and on a narrow camera the sail would float off it.
-- **Guard:** `tests/components/displays/camera_view.test.ts`, "should draw the whole boat to scale, whatever the camera's width".
+- **Guard:** the arm camera went on 2026-12-10; the sonar scope draws the boat and the arm's reach in metres times its scale (`src/components/displays/sonar_scope.vue`); `tests/components/displays/sonar_scope.test.ts`, "should circle the arm's reach round the boat, to the scope's scale".
 - **Seen:** 2026-12-06
 
 #### Place what stands on a drawn line by the line exactly as drawn, every nudge included
 
-- **Bug:** the arm camera's deposits could float up to a metre above the rough seabed or sink into it, because their placement ignored how far each outline point was nudged across.
-- **Guard:** `tests/components/displays/seabed_outline.test.ts`, "should meet the drawn line at a deposit's place in the middle of a cell, whichever way its outline points were nudged".
-- **Seen:** 2026-12-06
+- **Bug:** the arm camera's deposits could float up to a metre above the rough seabed or sink into it, because their placement ignored how far each outline point was nudged across. Again when the sonar scope replaced the camera: its deposit rings floated half a cell above the seabed's line, drawn at the deposits' cell centres while the line runs along the cells' feet; caught in the browser before it shipped.
+- **Guard:** the sonar lets a deposit's ring down onto the seabed's line under it (`echoPlace` in `src/components/displays/sonar_scope.vue`); `tests/components/displays/sonar_scope.test.ts`, "should rest each deposit's ring on the seabed's line under it".
+- **Seen:** 2026-12-06, 2026-12-10
 
 #### Skip a canvas frame while the canvas has no size: one error ends a display's frames for good
 
@@ -248,6 +260,12 @@ Each entry: the rule, then one line on what broke and one on what now guards it,
 - **Bug:** the panels' wear put the rust blooms and the corner wear 8 px in, while the panel draws its rivets and corners at 0.5rem, so a larger browser font size moved the rivets off their rust; caught by review.
 - **Guard:** the wear takes the panel's corner as half the root font size (`src/components/rooms/panel_paint.ts`); `tests/components/rooms/panel_wear.test.ts`, "should weep rust from the rivets wherever they sit…"; `tests/components/rooms/panel_paint.test.ts`, "should draw again when the root font size changes…".
 - **Seen:** 2026-12-07
+
+#### Key a canvas drawn only on change by its picture's pixel size too: resizing the picture to a new pixel density clears it
+
+- **Bug:** the paper chart drew again only when its size on the page or the mark changed, so zooming the browser, or moving to a screen of another pixel density, cleared its picture and left it blank; caught by review.
+- **Guard:** the chart keys its drawing on its picture's pixel size as well (`src/components/displays/paper_chart.vue`); `tests/components/displays/paper_chart.test.ts`, "should draw again once the screen's pixel density changes, as resizing the picture clears it".
+- **Seen:** 2026-12-10
 
 ### Audio
 

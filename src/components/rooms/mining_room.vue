@@ -1,11 +1,10 @@
-<!-- The mining room: the arm camera, the deposits within the arm's reach, the fuel the hold's methane burns into,
-     and the cargo hold with a gauge for each resource and a button that dumps it -->
+<!-- The mining room, blind: the arm's Extract button and the lamps that say whether a deposit is within its reach, the fuel
+     the hold's methane burns into, and the cargo hold with a gauge for each resource and a button that dumps it -->
 <script setup lang="ts">
 import {computed} from 'vue'
 import AnalogDial from '@/components/controls/analog_dial.vue'
 import HoldButton from '@/components/controls/hold_button.vue'
 import IndicatorLamp from '@/components/controls/indicator_lamp.vue'
-import MiningCamera from '@/components/displays/mining_camera.vue'
 import RoomHazards from '@/components/rooms/room_hazards.vue'
 import StationPanel from '@/components/rooms/station_panel.vue'
 import SystemPanel from '@/components/rooms/system_panel.vue'
@@ -80,7 +79,6 @@ function startExtract(): void {
       class="mining-arm"
       :dark="!mission.isPowered('miningArm')"
     >
-      <MiningCamera :mission="mission" />
       <div class="mining-controls">
         <div class="mining-extract">
           <HoldButton
@@ -169,10 +167,10 @@ function startExtract(): void {
 .mining-room {
   grid-template-areas:
     'hazards hazards'
-    'arm cargo'
-    'fuel cargo';
-  grid-template-columns: minmax(28rem, 52rem) minmax(22rem, 28rem);
-  justify-content: center;
+    'arm fuel'
+    'cargo cargo';
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  max-width: 76rem;
 }
 
 .mining-arm {
@@ -187,15 +185,24 @@ function startExtract(): void {
   grid-area: cargo;
 }
 
+/* The arm's and the fuel's controls sit in the middle of their panels, which the taller of the two sets the height of */
+.mining-arm :deep(.station-panel-body),
+.mining-fuel :deep(.station-panel-body) {
+  display: grid;
+  align-content: center;
+}
+
 /* The Extract button beside the arm's Steady, In reach and Hold full lamps */
 .mining-controls {
   display: flex;
   align-items: center;
-  gap: 1.5rem;
+  justify-content: center;
+  gap: 2.5rem;
 }
 
 .mining-extract {
   width: 7.5rem;
+  --hold-button-size: 6rem;
 }
 
 .mining-status {
@@ -221,18 +228,20 @@ function startExtract(): void {
   --lamp-size: 1.25rem;
 }
 
-/* The load over a gauge for each resource, each over the button that dumps it */
+/* The load beside a gauge for each resource, each over the button that dumps it */
 .mining-cargo-layout {
   display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
   justify-items: center;
-  gap: 1.25rem;
+  gap: 1.25rem 2.5rem;
 }
 
 .mining-load {
   width: 9rem;
 }
 
-/* Three gauges to a row, a shorter last row centred under the ones above */
+/* All five gauges in a row; narrow screens wrap them, a shorter last row centred under the ones above */
 .mining-stowages {
   display: flex;
   flex-wrap: wrap;
@@ -243,7 +252,7 @@ function startExtract(): void {
 
 .mining-stowage {
   display: grid;
-  flex: 0 0 calc((100% - 1.5rem) / 3);
+  flex: 0 0 calc((100% - 3rem) / 5);
   min-width: 0;
   justify-items: center;
   align-content: start;
@@ -255,14 +264,20 @@ function startExtract(): void {
   width: 6.5rem;
 }
 
-/* Narrow screens: camera, fuel, then the hold, its gauges as many to a row as fit */
+/* Narrow screens: the arm, the fuel, then the hold, its load over its gauges, as many to a row as fit */
 @media (max-width: 64rem) {
+  /* The one centred column every room narrows to, which the wide screens' cap above would otherwise override */
   .mining-room {
     grid-template-areas:
       'hazards'
       'arm'
       'fuel'
       'cargo';
+    grid-template-columns: minmax(0, 1fr);
+    max-width: 40rem;
+  }
+
+  .mining-cargo-layout {
     grid-template-columns: minmax(0, 1fr);
   }
 

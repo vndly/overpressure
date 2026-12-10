@@ -104,12 +104,12 @@ function extractButtons(wrapper: ReturnType<typeof mountRoom>) {
 describe('MiningRoom', () => {
   enableAutoUnmount(afterEach)
 
-  it('should show the arm camera, with its Extract button dead and its In reach lamp dark while nothing is within reach', () => {
+  it('should show no view outside, with its Extract button dead and its In reach lamp dark while nothing is within reach', () => {
     const mission = reactiveMission()
     placePlayer(mission, 'mining')
     const wrapper = mountRoom(mission)
 
-    expect(wrapper.get('canvas').attributes('aria-label')).toBe('Arm camera')
+    expect(wrapper.find('canvas').exists()).toBe(false)
     expect(extractButtons(wrapper)).toHaveLength(1)
     expect(holdButton(wrapper, 'Extract').props('disabled')).toBe(true)
     expect(armLamps(wrapper)).toEqual([

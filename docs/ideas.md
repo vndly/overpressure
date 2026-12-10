@@ -1,16 +1,3 @@
-I want to redesign the control room and the mining room. currently they both have a screen showing the boat. here is a simple idea of how the control room should look like:
-
-- the map panel shows a map that looks like a real paper map a submarine would use in the 1960s. the map should show the cross section of the territory kind of like the chart table shows it today
-- remove the screen in the mining room. the mining room should be "blind". how would we mine then? just a single button to mine?
-- remove the screen in the control room. the playe should only "see the outside" through the sonar. which should be bigger
-- the sonnar should show more or less what is shown today in the chart table, but limited to a radius around the boat, and only while the ping is active
-- the sonar then should show some of the information shown today in the mining room screen
-- so the idea is that the player in the control room uses the ping of the sonar to understand the sourroundings and then try to mentally pin point the boat on the paper map
-
-what do you think about this idea?
-
----
-
 - what each element in the sonar represents? what is a mine?
 - every element in the mining room should have its own button to "mine"
 

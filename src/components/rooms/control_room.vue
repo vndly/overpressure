@@ -1,12 +1,15 @@
-<!-- The control room: the navigator's chart, the sonar scope, the status panel with every gauge, and the alarm panel with a lamp for each alarm -->
+<!-- The control room, blind but for its sonar: the scope beside the alarm panel with a lamp for each alarm, the status panel
+     with every gauge across the room, and the navigator's paper chart across its foot -->
 <script setup lang="ts">
 import {computed} from 'vue'
 import AnalogDial from '@/components/controls/analog_dial.vue'
 import IndicatorLamp from '@/components/controls/indicator_lamp.vue'
 import PingButton from '@/components/controls/ping_button.vue'
-import ChartTable from '@/components/displays/chart_table.vue'
+import ToggleSwitch from '@/components/controls/toggle_switch.vue'
+import PaperChart from '@/components/displays/paper_chart.vue'
 import SonarScope from '@/components/displays/sonar_scope.vue'
 import RoomHazards from '@/components/rooms/room_hazards.vue'
+import StationPanel from '@/components/rooms/station_panel.vue'
 import SystemPanel from '@/components/rooms/system_panel.vue'
 import type {EmergencyKind, EmergencySeverity, Mission} from '@/game/mission'
 
@@ -181,26 +184,27 @@ const canPing = computed(() => props.mission.isPowered('sonar') && props.mission
 /** The wait the ping button's lamps count through: none while no ping could follow it, so the lamps stay dark without power or charge */
 const pingWait = computed(() => props.mission.isPowered('sonar') && !lowCharge.value ? props.mission.sonar.cooldown : 0)
 
+/** Whether the Auto lamp is lit: while the switch is up and the sonar has power */
+const autoLit = computed(() => props.mission.sonar.auto && props.mission.isPowered('sonar'))
+
 /**
  * Sends a ping.
  */
 function ping(): void {
   props.mission.ping()
 }
+
+/**
+ * Throws the Auto switch the other way.
+ */
+function toggleAuto(): void {
+  props.mission.setSonarAuto(!props.mission.sonar.auto)
+}
 </script>
 
 <template>
   <div class="room control-room">
     <RoomHazards :mission="mission" room="control" class="room-hazards-area" />
-    <SystemPanel
-      :mission="mission"
-      system="chart"
-      title="Chart table"
-      class="control-chart"
-      :dark="!mission.isPowered('chart')"
-    >
-      <ChartTable :mission="mission" />
-    </SystemPanel>
     <SystemPanel
       :mission="mission"
       system="sonar"
@@ -219,7 +223,16 @@ function ping(): void {
             :cooldown-seconds="mission.balance.sonarCooldown"
             @press="ping"
           />
-          <IndicatorLamp :state="mission.isPowered('sonar') && lowCharge ? 'on' : 'off'" color="amber" label="Low charge" />
+          <div class="control-auto">
+            <IndicatorLamp :state="autoLit ? 'on' : 'off'" color="green" label="Auto" bare />
+            <ToggleSwitch :on="mission.sonar.auto" label="Auto" @toggle="toggleAuto" />
+          </div>
+          <IndicatorLamp
+            :state="mission.isPowered('sonar') && lowCharge ? 'on' : 'off'"
+            color="amber"
+            label="Low charge"
+            class="control-low-charge"
+          />
         </div>
       </div>
     </SystemPanel>
@@ -258,16 +271,21 @@ function ping(): void {
         </li>
       </ul>
     </SystemPanel>
+    <StationPanel title="Chart" class="control-chart">
+      <PaperChart :mission="mission" />
+    </StationPanel>
   </div>
 </template>
 
 <style scoped>
+/* The sonar beside the alarms, the gauges across the room, the chart across its foot */
 .control-room {
   grid-template-areas:
     'hazards hazards'
-    'chart sonar'
-    'status alarms';
-  grid-template-columns: minmax(36rem, 1fr) minmax(14rem, 17rem);
+    'sonar alarms'
+    'status status'
+    'chart chart';
+  grid-template-columns: minmax(0, 1.5fr) minmax(16rem, 1fr);
 }
 
 .control-chart {
@@ -289,24 +307,37 @@ function ping(): void {
 }
 
 .control-scope {
-  padding: 0.5rem;
+  padding: 0.625rem;
   border-radius: 50%;
   background: var(--color-panel-shadow);
   box-shadow: inset 0 0.125rem 0.375rem var(--color-shadow), 0 1px 0 var(--color-panel-highlight);
 }
 
-/* The ping button with its Low charge lamp under it, centred under the scope, or beside it on narrow screens */
+/* The ping button with the Auto switch and its lamp beside it, the Low charge lamp under both */
 .control-ping {
   display: grid;
+  grid-template-columns: auto auto;
+  align-items: center;
   justify-items: center;
-  justify-self: center;
-  gap: 0.5rem;
+  gap: 0.75rem 1.25rem;
   --lamp-size: 1.25rem;
+}
+
+/* The Auto lamp beside the switch, level with the handle */
+.control-auto {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.control-low-charge {
+  grid-column: 1 / -1;
 }
 
 .control-gauges {
   display: grid;
   grid-template-columns: repeat(8, minmax(0, 7.5rem));
+  justify-content: space-between;
   gap: 0.5rem 0.75rem;
 }
 
@@ -321,34 +352,30 @@ function ping(): void {
 .control-alarms {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 0.5rem 0.625rem;
-  --lamp-size: 1.25rem;
+  gap: 0.75rem 0.625rem;
+  --lamp-size: 1.375rem;
 }
 
+/* The big scope, the ping button and the Auto switch to its right */
 .control-sonar-layout {
-  --ping-size: 6rem;
+  --ping-size: 6.5rem;
   display: grid;
-  gap: 0.75rem;
+  grid-template-columns: minmax(0, 28rem) auto;
+  align-items: center;
+  justify-content: space-evenly;
+  gap: 1.5rem;
 }
 
-/* Narrow screens: chart, then sonar with its scope beside the ping button, then the status and alarm panels */
+/* Narrow screens: the sonar, the chart right under it, then the gauges and the alarms */
 @media (max-width: 64rem) {
   .control-room {
     grid-template-areas:
       'hazards'
-      'chart'
       'sonar'
+      'chart'
       'status'
       'alarms';
     grid-template-columns: minmax(0, 1fr);
-  }
-
-  .control-sonar-layout {
-    --ping-size: 5.75rem;
-    grid-template-columns: minmax(0, 15rem) auto;
-    align-items: center;
-    justify-content: center;
-    gap: 1.25rem;
   }
 
   .control-gauges {
@@ -360,11 +387,12 @@ function ping(): void {
   }
 }
 
-/* Phones: a smaller scope still leaves the ping button beside it */
+/* Phones: the scope fills the width, the ping button and the Auto switch under it */
 @media (max-width: 30rem) {
   .control-sonar-layout {
-    --ping-size: 5.25rem;
-    grid-template-columns: minmax(0, 9.5rem) auto;
+    --ping-size: 5.5rem;
+    grid-template-columns: minmax(0, 1fr);
+    justify-items: center;
   }
 
   .control-gauges {

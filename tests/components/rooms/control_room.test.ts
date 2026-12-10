@@ -3,7 +3,7 @@ import {reactive} from 'vue'
 import {enableAutoUnmount, mount} from '@vue/test-utils'
 import AnalogDial from '@/components/controls/analog_dial.vue'
 import WirePuzzle from '@/components/controls/wire_puzzle.vue'
-import ChartTable from '@/components/displays/chart_table.vue'
+import PaperChart from '@/components/displays/paper_chart.vue'
 import SonarScope from '@/components/displays/sonar_scope.vue'
 import ControlRoom from '@/components/rooms/control_room.vue'
 import {ROOMS_BOW_TO_STERN, type RoomId, type SystemId} from '@/game/catalog'
@@ -115,7 +115,7 @@ describe('ControlRoom', () => {
     const mission = reactiveMission()
     const wrapper = mountRoom(mission)
 
-    expect(wrapper.getComponent(ChartTable).props('mission')).toBe(mission)
+    expect(wrapper.getComponent(PaperChart).props('mission')).toBe(mission)
     expect(wrapper.getComponent(SonarScope).props('mission')).toBe(mission)
   })
 
@@ -139,7 +139,8 @@ describe('ControlRoom', () => {
     const wrapper = mountRoom(mission)
     await pingButton(wrapper).trigger('click')
 
-    runFor(mission, 1.5)
+    // A little over a third of the wait relights a third of the twelve lamps
+    runFor(mission, mission.balance.sonarCooldown * 0.35)
     await wrapper.vm.$nextTick()
 
     expect(litPingLamps(wrapper)).toBe(4)
@@ -179,10 +180,10 @@ describe('ControlRoom', () => {
     expect(litPingLamps(wrapper)).toBe(0)
   })
 
-  it('should show a breaker lamp on each of its panels', () => {
+  it('should show a breaker lamp on each of its powered panels, and none on the paper chart', () => {
     const wrapper = mountRoom(reactiveMission())
 
-    expect(wrapper.find('section[aria-label="Chart table"] [aria-label="Chart table breaker, on"]').exists()).toBe(true)
+    expect(wrapper.get('section[aria-label="Chart"]').find('[aria-label$="breaker, on"]').exists()).toBe(false)
     expect(wrapper.find('section[aria-label="Sonar"] [aria-label="Sonar breaker, on"]').exists()).toBe(true)
     expect(wrapper.find('section[aria-label="Panel"] [aria-label="Panel breaker, on"]').exists()).toBe(true)
     expect(wrapper.find('section[aria-label="Alarms"] [aria-label="Alarms breaker, on"]').exists()).toBe(true)
@@ -202,30 +203,58 @@ describe('ControlRoom', () => {
     expect(sonar.findComponent(WirePuzzle).exists()).toBe(true)
   })
 
-  it('should dim the chart table while its breaker is tripped, still showing the map', async () => {
-    const mission = reactiveMission()
-    const wrapper = mountRoom(mission)
-    expect(wrapper.get('section[aria-label="Chart table"]').classes('is-dark')).toBe(false)
-
-    trip(mission, 'chart')
-    await wrapper.vm.$nextTick()
-
-    const chart = wrapper.get('section[aria-label="Chart table"]')
-    expect(chart.classes('is-dark')).toBe(true)
-    expect(chart.findComponent(ChartTable).exists()).toBe(true)
-    expect(chart.findComponent(WirePuzzle).exists()).toBe(true)
-  })
-
-  it('should dim the chart table in a blackout', async () => {
+  it('should keep the paper chart lit and readable in a blackout, as it needs no power', async () => {
     const mission = reactiveMission()
     const wrapper = mountRoom(mission)
 
     mission.grid.blackout = true
     await wrapper.vm.$nextTick()
 
-    const chart = wrapper.get('section[aria-label="Chart table"]')
-    expect(chart.classes('is-dark')).toBe(true)
-    expect(chart.classes()).toContain('is-dark')
+    const chart = wrapper.get('section[aria-label="Chart"]')
+    expect(chart.classes('is-dark')).toBe(false)
+    expect(chart.findComponent(PaperChart).exists()).toBe(true)
+  })
+
+  it('should throw the Auto switch both ways, lighting its green lamp while it is up', async () => {
+    const mission = reactiveMission()
+    const wrapper = mountRoom(mission)
+    const autoSwitch = wrapper.get('button[role="switch"][aria-label="Auto"]')
+    expect(autoSwitch.attributes('aria-checked')).toBe('false')
+    expect(wrapper.find('[role="img"][aria-label="Auto, off"]').exists()).toBe(true)
+
+    await autoSwitch.trigger('click')
+    expect(mission.sonar.auto).toBe(true)
+    expect(autoSwitch.attributes('aria-checked')).toBe('true')
+    expect(wrapper.find('[role="img"][aria-label="Auto, on"]').exists()).toBe(true)
+
+    await autoSwitch.trigger('click')
+    expect(mission.sonar.auto).toBe(false)
+    expect(wrapper.find('[role="img"][aria-label="Auto, on"]').exists()).toBe(false)
+  })
+
+  it('should put the Auto lamp out while the sonar has no power, the switch still up', async () => {
+    const mission = reactiveMission()
+    const wrapper = mountRoom(mission)
+    await wrapper.get('button[role="switch"][aria-label="Auto"]').trigger('click')
+
+    mission.grid.blackout = true
+    await wrapper.vm.$nextTick()
+
+    expect(mission.sonar.auto).toBe(true)
+    expect(wrapper.find('[role="img"][aria-label="Auto, off"]').exists()).toBe(true)
+  })
+
+  it('should ping again on its own once the sonar is ready, while Auto is up', async () => {
+    const mission = reactiveMission()
+    const wrapper = mountRoom(mission)
+    await wrapper.get('button[role="switch"][aria-label="Auto"]').trigger('click')
+
+    runFor(mission, 0.1)
+    const first = mission.sonar.lastPing?.time
+    expect(first).toBeDefined()
+    runFor(mission, mission.balance.sonarCooldown + 0.1)
+
+    expect(mission.sonar.lastPing?.time).toBeGreaterThan(first ?? Infinity)
   })
 
   it('should read the status gauges from the mission', () => {
