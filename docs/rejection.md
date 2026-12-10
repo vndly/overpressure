@@ -419,6 +419,12 @@ Each entry: the idea, the date, why it was cut, and what was chosen instead. Gro
 - **Why cut:** the user had it taken off the chart.
 - **Instead:** the chart carries its title alone.
 
+### Other home screen photograph layouts: title at the top and buttons at the bottom with the corridor left open, a riveted steel panel beside the photograph
+
+- **Date:** 2026-12-10
+- **Why cut:** passed over in the home screen background review (https://claude.ai/artifact/NLXdd7M8uMB4vysuF6WZys).
+- **Instead:** option B, tuned in its mixer: the photograph fills the screen behind today's centred title and buttons, shaded to 60%, its corners falling off to 60% black, its colour at 85%, cropped 30% from the left.
+
 ## Controls
 
 ### A helm that moves the boat only while held

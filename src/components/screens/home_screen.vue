@@ -49,17 +49,45 @@ async function closeSettings(): Promise<void> {
 </template>
 
 <style scoped>
+/* ============================================
+   The photograph of the control room behind everything
+   ============================================ */
+
 .home-screen {
+  position: relative;
   height: 100%;
 }
 
+/* The photograph, a little drained of colour, its crop kept left of centre */
+.home-screen::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: url('@/assets/images/home_background.webp') 30% 50% / cover no-repeat;
+  filter: saturate(85%);
+}
+
+/* ============================================
+   Title and controls
+   ============================================ */
+
+/* Laid over the photograph by page order: an even shade, and corners falling off to dark */
 .home-main {
+  position: relative;
   display: grid;
   place-content: center;
   justify-items: center;
   gap: 1.5rem;
   height: 100%;
   padding: 1rem;
+  background:
+    radial-gradient(ellipse at 50% 50%, transparent 40%, var(--color-photo-corners) 100%),
+    var(--color-photo-shade);
+}
+
+/* A shadow keeps the title clear of the pipes and lamps behind it */
+.home-main .screen-title {
+  text-shadow: 0 0.125rem 1rem var(--color-photo-title-shadow);
 }
 
 .home-mission {
@@ -89,13 +117,13 @@ async function closeSettings(): Promise<void> {
   box-shadow: 0 0.125rem 0 var(--color-brass-dark);
 }
 
-/* Set apart from the start button and quieter: no bakelite, a steel rim */
+/* Set apart from the start button and quieter: no bakelite, a steel rim round a dark fill that keeps it clear of the photograph */
 .home-settings {
   margin-top: 0.5rem;
   padding: 0.375rem 1rem;
   border: 0.125rem solid var(--color-panel);
   border-radius: 0.375rem;
-  background: transparent;
+  background: var(--color-photo-button-fill);
   color: var(--color-engraving);
   font-family: var(--font-label);
   font-size: 1rem;
