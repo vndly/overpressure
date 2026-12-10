@@ -334,17 +334,19 @@ function toggleAuto(): void {
   margin-bottom: calc((0.8125rem * 1.25 + 0.1875rem + 2px - var(--lamp-size)) / 2);
 }
 
+/* The gauges set in from the panel's edges, its name plate left where every panel has it */
 .control-gauges {
   display: grid;
-  grid-template-columns: repeat(8, minmax(0, 8.5rem));
+  grid-template-columns: repeat(8, minmax(0, 9.5rem));
   justify-content: space-between;
+  padding-inline: 1.25rem;
   gap: 0.5rem 0.75rem;
 }
 
 /* A status panel too narrow for eight gauges with whole name plates sets them in two rows of four */
 @container (max-width: 60rem) {
   .control-gauges {
-    grid-template-columns: repeat(4, minmax(0, 8.5rem));
+    grid-template-columns: repeat(4, minmax(0, 9.5rem));
   }
 }
 
@@ -380,6 +382,7 @@ function toggleAuto(): void {
 
   .control-gauges {
     grid-template-columns: repeat(4, minmax(0, 1fr));
+    padding-inline: 0;
   }
 
   .control-alarms {
