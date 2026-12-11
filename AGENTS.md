@@ -11,7 +11,7 @@ src/
   assets/fonts/                   the bundled fonts (Stardos Stencil, Saira Stencil One, Saira Semi Condensed, VT323), Latin-only woff2, each with its licence
   assets/images/                  pictures: the home and name screens' photograph of a submarine's control room, a WebP exported from art/home_background.png, and the wear on the game's name, a WebP exported from art/title_wear.png
   audio/                          every sound, synthesised with the Web Audio API
-    sound_board.ts                plays them all: each mission event, a loop for each kind of job getting done within earshot (the player's and crewmates' in the same room), and the controls' feel under the hand; short of air it muffles them all and plays a heartbeat over them
+    sound_board.ts                plays them all: each mission event (the game screen passes on only those heard where the player stands), a loop for each kind of job getting done within earshot (the player's and crewmates' in the same room), and the controls' feel under the hand; short of air it muffles them all and plays a heartbeat over them
     sound_loop.ts                 a looping sound that fades in, follows a level and fades out
     samples.ts                    the ready-made stretches some sounds play: an arc's crackle and stone crunching under the arm
     sound_board_key.ts            the key the game screen hands its sound board down with, so the lever, crank wheel, toggle switch and wire puzzle play their own feel
@@ -35,7 +35,7 @@ src/
     controls/                     analog console controls: dial, valve wheel and crank wheel (sharing their turning code), lever, hold button, ping button, toggle switch, wire puzzle (and its seeded layout), lamp
     maps/                         the map selector the home screen's chart card opens: every map's chart at once, a click choosing one
     displays/                     canvas displays: the paper chart with the player's pencil mark (or, with none, a still picture of a map's chart, shrunk lettering and all), the sonar scope and its grain (specks of echo along the rock's face, a fixed pattern per ping), the contour maths both draw the rock with, and the helpers they share
-    dev/                          dev server only: the dev drawer (backtick or the corner's bug button) that sets off events and sets levels at once, and shows the boat's weight part by part, and, pinned to the bottom left corner, the bug button and the frame loop's readout (frames per second, time between frames, mission step time and heap); left out of the production build
+    dev/                          dev server only: the dev drawer (backtick or the corner's bug button) that sets off events and sets levels at once, and shows the boat's weight part by part, and, pinned to the bottom left corner in one bakelite housing, the bug button and the frame loop's readout (frames per second, time between frames, mission step time and heap); left out of the production build
 docs/specs.md                     the game design and the decisions taken on it
 docs/crew_play.md                 why crew play is built as it is: its decisions, measured costs and known risks
 docs/future.md                    design ideas postponed for later

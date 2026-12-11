@@ -21,7 +21,7 @@ import {vWorn} from '@/components/rooms/part_paint'
 import {whenPaintingDone} from '@/components/rooms/picture_shelf'
 import PilotStation from '@/components/rooms/pilot_station.vue'
 import RoomSmoke from '@/components/rooms/room_smoke.vue'
-import {ROOM_IN_SENTENCE, ROOMS_BOW_TO_STERN, type RoomId} from '@/game/catalog'
+import {ROOM_IN_SENTENCE, ROOMS_BOW_TO_STERN, SYSTEM_ROOMS, type RoomId} from '@/game/catalog'
 import type {CrewMember} from '@/game/crew_member'
 import {crewSizeFromQuery} from '@/game/crew_query'
 import {FrameStats} from '@/game/frame_stats'
@@ -268,16 +268,62 @@ function nearestRoom(member: CrewMember): RoomId | undefined {
 }
 
 /**
- * Whether the player hears an event: a crewmate's footsteps only near the player's room; everything else boat-wide.
+ * Whether the player hears an event: their own always; a crewmate's footsteps only near the player's room; what the
+ * whole boat feels anywhere, even while walking; anything else only while standing in the room it happens in.
  * @param current The mission.
  * @param event The event.
  */
 function withinEarshot(current: Mission, event: MissionEvent): boolean {
-  if (event.kind !== 'footstep' || event.member === undefined || event.member === current.localMember) {
+  if ('member' in event && event.member === current.localMember) {
     return true
   }
-  const walker = current.crewMembers[event.member]
-  return walker !== undefined && nearestRoom(walker) === nearestRoom(current.crew)
+  if (event.kind === 'footstep') {
+    const walker = event.member === undefined ? undefined : current.crewMembers[event.member]
+    return walker !== undefined && nearestRoom(walker) === nearestRoom(current.crew)
+  }
+  const room = eventRoom(current, event)
+  return room === null || room === current.here
+}
+
+/**
+ * The room an event happens in, or null for one the whole boat feels: a hit, a mine, a pipe bursting, the mission's
+ * end. A job done in any room happens where the crew member doing it stands.
+ * @param current The mission.
+ * @param event The event, other than a footstep.
+ */
+function eventRoom(current: Mission, event: Exclude<MissionEvent, {kind: 'footstep'}>): RoomId | null {
+  switch (event.kind) {
+    case 'collision':
+    case 'mine':
+    case 'burst':
+    case 'ended':
+      return null
+    case 'ping':
+      return SYSTEM_ROOMS.sonar
+    case 'leak':
+    case 'fire':
+    case 'arrived':
+      return event.room
+    case 'breaker':
+    case 'restored':
+      return SYSTEM_ROOMS[event.system]
+    case 'extracted':
+    case 'burnt':
+    case 'dumped':
+      return 'mining'
+    case 'vented':
+      return 'engine'
+    case 'taken':
+    case 'returned':
+      return 'damage'
+    case 'sealed':
+    case 'extinguished':
+    case 'pumped': {
+      // Every job carries who did it; one that somehow doesn't is heard everywhere rather than lost
+      const worker = event.member === undefined ? undefined : current.crewMembers[event.member]
+      return worker === undefined ? null : nearestRoom(worker) ?? null
+    }
+  }
 }
 
 /**

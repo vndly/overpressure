@@ -975,3 +975,21 @@ Each entry: the idea, the date, why it was cut, and what was chosen instead. Gro
 - **Date:** 2026-12-11
 - **Why cut:** passed over in the crew play review (https://claude.ai/artifact/AUymf1mGjQrGGmWkwXjKT6); the user chose the engraved name plate.
 - **Instead:** option A, "Name plate on the control": an engraved plate with the crewmate's colour stripe, pinned to the control's top-right corner.
+
+### Every sound of the mission heard all over the boat
+
+- **Date:** 2026-12-11
+- **Why cut:** the user wanted a room's sounds, such as the sonar's ping, heard only by a player standing in that room.
+- **Instead:** a sound of one room plays only there; only what the whole boat feels (hits, mines, a burst pipe, the klaxon, the hull's creak, the mission's end) plays anywhere, and the player's own doings always.
+
+### The map's name plate with a drop-down arrow under the home screen's chart
+
+- **Date:** 2026-12-11
+- **Why cut:** the user cut it: it looked like a drop-down, and clicking the chart already opens the map selector. The note naming a bigger crew's balance (`?crew=`) went with it.
+- **Instead:** the chart alone, which prints the map's name, opens the selector.
+
+### The dev bug button standing apart, beside the readout
+
+- **Date:** 2026-12-11
+- **Why cut:** the user wanted the button inside the readout's frame.
+- **Instead:** one bakelite housing in the bottom left corner, the square bug button at its left and the phosphor readout to its right. The button's brass rim went too (2026-12-11): the user wanted it without the yellow border.

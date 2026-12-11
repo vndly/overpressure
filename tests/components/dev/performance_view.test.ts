@@ -107,9 +107,10 @@ describe('PerformanceView', () => {
     ].join('\n'))
   })
 
-  it('should ask for the dev drawer from a button drawn with a bug and no words, left of the readout', async () => {
+  it('should ask for the dev drawer from a button drawn with a bug and no words, left of the readout in one housing', async () => {
     const wrapper = mount(PerformanceView)
     const devTools = wrapper.get('button[aria-label="Dev tools"]')
+    expect(devTools.element.parentElement).toBe(wrapper.element)
     expect(devTools.text()).toBe('')
     expect(devTools.attributes('title')).toBe('Dev tools')
     expect(devTools.find('svg').exists()).toBe(true)

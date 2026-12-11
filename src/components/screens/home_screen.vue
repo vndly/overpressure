@@ -1,6 +1,6 @@
 <!-- The first screen: the game's name, a card holding the chosen map's chart, the crew's size and the button that starts
-     its mission (or, for a crew, creates the crew), the panel that joins a friend's crew, and the settings. The chart
-     and the map's name plate open the map selector. -->
+     its mission (or, for a crew, creates the crew), the panel that joins a friend's crew, and the settings. The chart,
+     which prints the map's name, opens the map selector. -->
 <script setup lang="ts">
 import {computed, inject, nextTick, onBeforeUnmount, ref, useTemplateRef} from 'vue'
 import {useRoute, useRouter} from 'vue-router'
@@ -153,12 +153,15 @@ function pickMap(id: MapId): void {
       <h1 class="screen-title">Under Pressure</h1>
       <div class="home-columns">
         <div class="home-card photo-card">
-          <button ref="mapButton" type="button" class="home-map" aria-haspopup="dialog" @click="selectorOpen = true">
+          <button
+            ref="mapButton"
+            type="button"
+            class="home-map"
+            :aria-label="`Change map: ${map.name}`"
+            aria-haspopup="dialog"
+            @click="selectorOpen = true"
+          >
             <PaperChart :map="map" :depth-limit="depthLimit" class="home-chart" aria-hidden="true" />
-            <span v-worn="'home-mission'" class="label-plate home-mission">
-              {{ map.name }}<template v-if="crewSize > 1">, balanced for a crew of {{ crewSize }}</template>
-              <svg class="home-mission-arrow" viewBox="0 0 14 14" aria-hidden="true"><path d="M2 5l5 5 5-5" /></svg>
-            </span>
           </button>
           <div class="home-crew" role="group" aria-labelledby="home-crew-plate">
             <span id="home-crew-plate" v-worn="'home-crew'" class="label-plate home-crew-plate">Crew</span>
@@ -215,16 +218,14 @@ function pickMap(id: MapId): void {
   }
 }
 
-/* The chosen map's chart, its name plate and the start button, framed together in dark brass */
+/* The chosen map's chart, the crew's size and the start button, framed together in dark brass */
 .home-card {
   margin-top: 0.25rem;
 }
 
-/* The chart and the name plate under it, one button that opens the map selector */
+/* The chart, a button that opens the map selector */
 .home-map {
-  display: grid;
-  justify-items: center;
-  gap: 0.75rem;
+  display: block;
   width: 100%;
   padding: 0;
   border: 0;
@@ -238,28 +239,6 @@ function pickMap(id: MapId): void {
 
 .home-map:hover .home-chart {
   filter: brightness(1.06);
-}
-
-.home-mission {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.625rem;
-  padding-right: 0.625rem;
-  font-size: 1.125rem;
-}
-
-.home-map:hover .home-mission {
-  border-color: var(--color-brass);
-}
-
-/* A brass arrow: the plate opens a list */
-.home-mission-arrow {
-  flex: none;
-  width: 0.875rem;
-  height: 0.875rem;
-  fill: none;
-  stroke: var(--color-brass);
-  stroke-width: 2;
 }
 
 /* The crew's size: a plate and a row of bakelite keys, the one pressed sunk and lit amber */

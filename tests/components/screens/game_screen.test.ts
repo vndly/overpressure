@@ -1,4 +1,4 @@
-import {describe, it, expect, vi, afterEach, beforeEach} from 'vitest'
+import {describe, it, expect, vi, afterEach, beforeEach, type MockInstance} from 'vitest'
 import {flushPromises, mount, type VueWrapper} from '@vue/test-utils'
 import App from '@/app.vue'
 import {SoundBoard} from '@/audio/sound_board'
@@ -12,7 +12,7 @@ import MaintenanceRoom from '@/components/rooms/maintenance_room.vue'
 import GameScreen from '@/components/screens/game_screen.vue'
 import HomeScreen from '@/components/screens/home_screen.vue'
 import {KESTREL_TRENCH} from '@/game/kestrel_trench_layout'
-import {Mission} from '@/game/mission'
+import {Mission, type MissionEvent} from '@/game/mission'
 import {CREW_DATABASE} from '@/net/crew_database_key'
 import {CrewLink} from '@/net/crew_link'
 import {CrewLobby} from '@/net/crew_lobby'
@@ -568,6 +568,139 @@ describe('GameScreen', () => {
 
     expect(pausedDialog(wrapper).exists()).toBe(false)
     expect(mission.time).toBeGreaterThan(time)
+  })
+
+  describe('sounds', () => {
+    /**
+     * The kinds of the events played since the spy was set.
+     * @param play The spy on the sound board's play.
+     */
+    function playedKinds(play: MockInstance<SoundBoard['play']>): string[] {
+      return play.mock.calls.map(([event]) => event.kind)
+    }
+
+    it('should play what happens in a room only while the player stands in that room', async () => {
+      const play = vi.spyOn(SoundBoard.prototype, 'play')
+      const wrapper = await openMission()
+      const mission = missionOf(wrapper)
+      mission.standIn('pilot')
+      play.mockClear()
+
+      const engineRoomEvents = (): MissionEvent[] => [
+        {
+          kind: 'fire',
+          room: 'engine',
+        },
+        {
+          kind: 'leak',
+          room: 'engine',
+        },
+        {
+          kind: 'breaker',
+          system: 'steamGauges',
+        },
+      ]
+      vi.spyOn(mission, 'takeEvents').mockReturnValueOnce([
+        ...engineRoomEvents(),
+        {
+          kind: 'ping',
+        },
+      ])
+      await wait(50)
+      expect(playedKinds(play)).toEqual([])
+
+      mission.standIn('engine')
+      vi.spyOn(mission, 'takeEvents').mockReturnValueOnce(engineRoomEvents())
+      await wait(50)
+      expect(playedKinds(play)).toEqual([
+        'fire',
+        'leak',
+        'breaker',
+      ])
+    })
+
+    it('should play the sonar\'s ping in the control room, where the sonar is', async () => {
+      const play = vi.spyOn(SoundBoard.prototype, 'play')
+      const wrapper = await openMission()
+      const mission = missionOf(wrapper)
+      mission.standIn('control')
+      play.mockClear()
+
+      vi.spyOn(mission, 'takeEvents').mockReturnValueOnce([
+        {
+          kind: 'ping',
+        },
+      ])
+      await wait(50)
+
+      expect(playedKinds(play)).toEqual(['ping'])
+    })
+
+    it('should play what the whole boat feels in any room, and while walking', async () => {
+      const play = vi.spyOn(SoundBoard.prototype, 'play')
+      const wrapper = await openMission()
+      const mission = missionOf(wrapper)
+      const boatWide = (): MissionEvent[] => [
+        {
+          kind: 'collision',
+          speed: 2,
+          room: 'engine',
+        },
+        {
+          kind: 'mine',
+          room: 'damage',
+        },
+        {
+          kind: 'burst',
+        },
+      ]
+      mission.standIn('pilot')
+      play.mockClear()
+      vi.spyOn(mission, 'takeEvents').mockReturnValueOnce(boatWide())
+      await wait(50)
+      expect(playedKinds(play)).toEqual([
+        'collision',
+        'mine',
+        'burst',
+      ])
+
+      mission.walkTo('damage')
+      await wait(50)
+      expect(mission.here).toBeNull()
+      play.mockClear()
+      vi.spyOn(mission, 'takeEvents').mockReturnValueOnce(boatWide())
+      await wait(50)
+      expect(playedKinds(play)).toEqual([
+        'collision',
+        'mine',
+        'burst',
+      ])
+    })
+
+    it('should play the player\'s own footsteps while walking, but nothing that happens in a room', async () => {
+      const play = vi.spyOn(SoundBoard.prototype, 'play')
+      const wrapper = await openMission()
+      const mission = missionOf(wrapper)
+      mission.walkTo('damage')
+      await wait(50)
+      expect(mission.here).toBeNull()
+      play.mockClear()
+
+      vi.spyOn(mission, 'takeEvents').mockReturnValueOnce([
+        {
+          kind: 'footstep',
+          foot: 'left',
+          member: 0,
+        },
+        {
+          kind: 'fire',
+          room: 'control',
+        },
+      ])
+      await wait(50)
+
+      expect(playedKinds(play)).toEqual(['footstep'])
+    })
   })
 
   describe('depth shudder', () => {
@@ -1461,6 +1594,31 @@ describe('GameScreen', () => {
       crew.hostMission.standIn('maintenance')
       await wait(50)
       expect(work).toHaveBeenLastCalledWith(['oxygen'], expect.any(Number))
+    })
+
+    it('should play a crewmate\'s vent only while the player stands in the engine room with them', async () => {
+      const play = vi.spyOn(SoundBoard.prototype, 'play')
+      const database = new MemoryDatabase()
+      const crew = await hostWithCrewmate(database)
+      crew.guestMission.standIn('engine')
+
+      /**
+       * Lets the crewmate vent steam, and waits for the host's mission to let it out.
+       */
+      async function ventOnce(): Promise<void> {
+        crew.hostMission.reactor.pressure = 50
+        crew.guestMission.turnVentValve(Math.PI)
+        await runUntil(() => crew.hostMission.reactor.pressure < 50)
+        await wait(50)
+      }
+
+      play.mockClear()
+      await ventOnce()
+      expect(play.mock.calls.map(([event]) => event.kind)).not.toContain('vented')
+
+      crew.hostMission.standIn('engine')
+      await ventOnce()
+      expect(play.mock.calls.map(([event]) => event.kind)).toContain('vented')
     })
 
     it.each([

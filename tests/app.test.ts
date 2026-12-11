@@ -56,7 +56,7 @@ describe('App', () => {
     expect(homeScreen.exists()).toBe(true)
     expect(homeScreen.get('main').element.childElementCount).toBe(3)
     expect(homeScreen.get('h1').text()).toBe('Under Pressure')
-    expect(homeScreen.get('.home-card .home-mission').text()).toBe('Kestrel trench')
+    expect(homeScreen.get('.home-card .home-map').attributes('aria-label')).toBe('Change map: Kestrel trench')
     expect(homeScreen.get('.home-card a').text()).toBe('Start mission')
     expect(homeScreen.get('.home-card a').attributes('href')).toBe('/play?map=kestrel')
     expect(homeScreen.get('main > button').text()).toBe('Settings')
@@ -71,7 +71,6 @@ describe('App', () => {
     })
     await flushPromises()
 
-    expect(wrapper.text()).toContain('balanced for a crew of 3')
     expect(wrapper.get('a').attributes('href')).toBe('/play?map=kestrel&crew=3')
   })
 
@@ -197,7 +196,7 @@ describe('App', () => {
 
       expect(playerName.value).toBe('Ada Lovelace')
       expect(wrapper.findComponent(NameScreen).exists()).toBe(false)
-      expect(wrapper.text()).toContain('balanced for a crew of 3')
+      expect(wrapper.get('.home-card a').attributes('href')).toBe('/play?map=kestrel&crew=3')
       wrapper.unmount()
 
       loadPlayerName()
@@ -316,7 +315,7 @@ describe('App', () => {
 
       expect(wrapper.find('[role="dialog"]').exists()).toBe(false)
       expect(chosenMap.value).toBe('petrel')
-      expect(wrapper.get('.home-mission').text()).toBe('Petrel grotto, balanced for a crew of 3')
+      expect(wrapper.get('.home-map').attributes('aria-label')).toBe('Change map: Petrel grotto')
       expect(wrapper.get('.home-card a').attributes('href')).toBe('/play?map=petrel&crew=3')
       expect(document.activeElement).toBe(wrapper.get('.home-map').element)
 
@@ -346,7 +345,7 @@ describe('App', () => {
 
       expect(wrapper.find('[role="dialog"]').exists()).toBe(false)
       expect(chosenMap.value).toBe('harrier')
-      expect(wrapper.get('.home-mission').text()).toBe('Harrier warren')
+      expect(wrapper.get('.home-map').attributes('aria-label')).toBe('Change map: Harrier warren')
       expect(document.activeElement).toBe(wrapper.get('.home-map').element)
       wrapper.unmount()
     })
@@ -356,7 +355,7 @@ describe('App', () => {
       loadChosenMap()
       const wrapper = await openHome()
 
-      expect(wrapper.get('.home-mission').text()).toBe('Harrier warren')
+      expect(wrapper.get('.home-map').attributes('aria-label')).toBe('Change map: Harrier warren')
       expect(wrapper.get('.home-card a').attributes('href')).toBe('/play?map=harrier')
       wrapper.unmount()
     })

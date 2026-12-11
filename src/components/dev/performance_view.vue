@@ -1,6 +1,6 @@
-<!-- Dev server only: pinned to the bottom left corner, the bug button that opens the dev drawer, and beside it the frame
-     loop's numbers on a small phosphor screen, refreshed with each sample the game screen hands to `show`, about once a
-     second -->
+<!-- Dev server only: pinned to the bottom left corner, one bakelite housing holding the bug button that opens the dev
+     drawer and, right of it, the frame loop's numbers on a small phosphor screen, refreshed with each sample the game
+     screen hands to `show`, about once a second -->
 <script setup lang="ts">
 import {onMounted, useTemplateRef} from 'vue'
 import {vWorn} from '@/components/rooms/part_paint'
@@ -144,26 +144,30 @@ defineExpose({
 </template>
 
 <style scoped>
-/* Pinned to the corner and laid last on the page, over the game and its dialogs; only the button takes the pointer,
-   the rest lets it through to the controls under it */
+/* One bakelite housing, pinned to the corner and laid last on the page, over the game and its dialogs; only the button
+   takes the pointer, the rest lets it through to the controls under it */
 .performance-view {
   position: fixed;
   bottom: 0.5rem;
   left: 0.5rem;
   display: flex;
-  gap: 0.375rem;
+  gap: 0.25rem;
+  padding: 0.25rem;
+  border-radius: 0.375rem;
+  background: var(--color-bakelite);
+  box-shadow: 0 0.125rem 0.375rem var(--color-shadow);
   pointer-events: none;
 }
 
-/* A square bakelite button in a brass rim, as tall as the screen beside it and as wide: the screen's two lines, its
-   padding and its bezel */
+/* A square bakelite key, set in the housing at the left, as tall as the screen beside it and as wide:
+   the screen's two lines and its padding */
 .performance-view-button {
   display: grid;
   place-items: center;
-  width: calc(2 * 1.1rem + 2 * 0.25rem + 2 * 0.1875rem);
+  width: calc(2 * 1.1rem + 2 * 0.25rem);
   padding: 0;
-  border: 0.125rem solid var(--color-brass);
-  border-radius: 0.375rem;
+  border: 0;
+  border-radius: 0.25rem;
   background: var(--color-bakelite);
   cursor: pointer;
   pointer-events: auto;
@@ -194,12 +198,11 @@ defineExpose({
   stroke-linecap: round;
 }
 
-/* A small phosphor screen in a bakelite bezel */
+/* A small phosphor screen sunk into the housing */
 .performance-view-screen {
   margin: 0;
   padding: 0.25rem 0.5rem;
-  border: 0.1875rem solid var(--color-bakelite);
-  border-radius: 0.3125rem;
+  border-radius: 0.25rem;
   background: var(--color-screen-inset);
   box-shadow: inset 0 0 0.5rem var(--color-shadow);
   color: var(--color-phosphor);

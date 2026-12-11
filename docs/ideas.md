@@ -1,15 +1,3 @@
-- Reactor sound
-- Button sounds in home screen
-- Sonar should only sound if you are in the sonar room
-- Do we have collision sounds?
-- Add sonar zoom in/out feature
-- Start the reactor at the minimum to do not charge but do not lose batter?
-- Remove map selector dropdown
-- Move debug button inside of layover
-- Reactor room -> Engine room
-
----
-
 ## Multiplayer
 
 - add difficulty level when starting a match (for playtesting)
