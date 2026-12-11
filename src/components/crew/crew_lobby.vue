@@ -1,9 +1,9 @@
 <!-- A crew's lobby, over the home screen's photograph while every computer paints the rooms: the map's chart, the crew's
-     code to read out, a lamp per seat (dark empty, flashing amber while that computer gets the boat ready, green once it
+     code to read out (a tap copies it), a lamp per seat (dark empty, flashing amber while that computer gets the boat ready, green once it
      is ready), a status line, and Leave; a signal sounds as a crewmate comes aboard, a seat gets ready and the crew sets
      off -->
 <script setup lang="ts">
-import {computed, inject, watch} from 'vue'
+import {computed, inject, onBeforeUnmount, ref, watch} from 'vue'
 import {SOUND_BOARD} from '@/audio/sound_board_key'
 import IndicatorLamp from '@/components/controls/indicator_lamp.vue'
 import PaperChart from '@/components/displays/paper_chart.vue'
@@ -53,7 +53,11 @@ const LAMPS: Record<SeatState, {state: 'off' | 'on' | 'blink',
   },
 }
 
+const COPIED_SHOWN = 1500 // milliseconds the status line says the code was copied
+
 const sound = inject(SOUND_BOARD, null) // plays the crew's signals; none where no board is handed down
+const copied = ref(false) // whether the status line says the code was just copied
+let copiedTimer: ReturnType<typeof setTimeout> | undefined // takes the word that the code was copied off again
 
 // One signal for each news of the crew, the most telling: the crew setting off, a crewmate coming aboard, a seat
 // getting ready. Nothing for the crew as first found, nor for the player's own seat, taken again or not
@@ -115,7 +119,7 @@ const seats = computed<SeatRow[]>(() => {
 /** Whether the crew is setting off */
 const starting = computed(() => props.match !== null && props.match.status !== 'lobby')
 
-/** What the crew waits for, or that it sets off */
+/** That the crew is being joined, sets off or is all aboard, or that the code was copied; empty while seats wait */
 const status = computed(() => {
   const match = props.match
   if (match === null) {
@@ -124,16 +128,31 @@ const status = computed(() => {
   if (starting.value) {
     return 'Starting'
   }
-  const missing = match.crewSize - Object.keys(match.seats).length
-  return missing > 0 ? `Waiting for ${missing} more` : 'All aboard, getting the boat ready'
+  if (copied.value) {
+    return 'Code copied'
+  }
+  return Object.keys(match.seats).length < match.crewSize ? '' : 'All aboard, getting the boat ready'
 })
 
 /**
- * Copies the crew's code, to send to friends.
+ * Copies the crew's code, to send to friends, and says so for a moment once the browser has taken it.
  */
-function copyCode(): void {
-  void navigator.clipboard.writeText(props.code).catch(() => undefined)
+async function copyCode(): Promise<void> {
+  try {
+    await navigator.clipboard.writeText(props.code)
+  } catch {
+    return
+  }
+  copied.value = true
+  clearTimeout(copiedTimer)
+  copiedTimer = setTimeout(() => {
+    copied.value = false
+  }, COPIED_SHOWN)
 }
+
+onBeforeUnmount(() => {
+  clearTimeout(copiedTimer)
+})
 </script>
 
 <template>
@@ -143,14 +162,9 @@ function copyCode(): void {
       <div class="crew-lobby-card photo-card">
         <template v-if="match !== null">
           <PaperChart :map="map" :depth-limit="depthLimit" class="crew-lobby-chart" aria-hidden="true" />
-          <p v-worn="'crew-lobby-mission'" class="label-plate crew-lobby-mission">{{ map.name }}, crew of {{ match.crewSize }}</p>
-          <div class="crew-lobby-code-row">
-            <p v-worn="'crew-lobby-code'" class="crew-lobby-code">
-              <!-- On one line, so the space between them stays and the plate reads "Code HF7M" -->
-              <span class="crew-lobby-code-name">Code</span> <span class="crew-lobby-code-value">{{ code }}</span>
-            </p>
-            <button v-worn type="button" class="crew-lobby-copy" @click="copyCode">Copy</button>
-          </div>
+          <button v-worn="'crew-lobby-code'" type="button" class="crew-lobby-code" :aria-label="`Copy code ${code}`" @click="copyCode">
+            <span class="crew-lobby-code-value">{{ code }}</span>
+          </button>
           <ul class="crew-lobby-seats">
             <li v-for="seat in seats" :key="seat.member" class="crew-lobby-seat">
               <IndicatorLamp
@@ -206,60 +220,28 @@ function copyCode(): void {
   width: 100%;
 }
 
-.crew-lobby-mission {
-  margin: 0;
-  font-size: 1.125rem;
-}
-
-/* The code on a plate of its own, in the stencil face, large enough to read out across a room */
-.crew-lobby-code-row {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: center;
-  gap: 0.625rem;
-}
-
+/* The code on a plate of its own, in the stencil face, large enough to read out across a room; a tap copies it */
 .crew-lobby-code {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.875rem;
-  margin: 0;
   padding: 0.375rem 0.875rem;
   border: 1px solid var(--color-panel-shadow);
   border-radius: 0.2rem;
   background: var(--color-plate);
   color: var(--color-engraving);
+  cursor: pointer;
 }
 
-.crew-lobby-code-name {
-  color: var(--color-panel-highlight);
-  font-family: var(--font-label);
-  font-size: 0.9375rem;
-  letter-spacing: 0.04em;
+.crew-lobby-code:hover {
+  border-color: var(--color-brass);
 }
 
+/* The last letter's spacing taken back, so the code sits centred on its plate */
 .crew-lobby-code-value {
+  display: block;
+  margin-right: -0.18em;
   font-family: var(--font-display);
   font-size: 2.5rem;
   line-height: 1.1;
   letter-spacing: 0.18em;
-}
-
-.crew-lobby-copy {
-  min-height: 2.25rem;
-  padding: 0.25rem 0.75rem;
-  border: 0.125rem solid var(--color-brass);
-  border-radius: 0.3rem;
-  background: var(--color-bakelite);
-  color: var(--color-engraving);
-  font-family: var(--font-label);
-  font-size: 0.9375rem;
-  cursor: pointer;
-}
-
-.crew-lobby-copy:hover {
-  border-color: var(--color-lamp);
 }
 
 /* A seat per crew member in two columns, its lamp beside its name plate */
@@ -290,6 +272,7 @@ function copyCode(): void {
 }
 
 .crew-lobby-status {
+  min-height: 1lh; /* keeps its line while empty, so the card doesn't jump as the crew fills */
   margin: 0;
   color: var(--color-engraving);
   font-family: var(--font-label);

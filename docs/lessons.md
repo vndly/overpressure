@@ -245,6 +245,12 @@ Each entry: the rule, then one line on what broke and one on what now guards it,
 - **Guard:** `.paper-chart-sheet.is-still` sets `touch-action: auto` (`src/components/displays/paper_chart.vue`); no automated test (happy-dom applies no touch gestures).
 - **Seen:** 2026-12-10
 
+#### When typing starts a lookup on its own, drop the answer for a value the player has since changed, and look up the new one
+
+- **Bug:** the Join panel's code field looked a code up as its fourth character was typed, but a last character corrected while the lookup was still out was never looked up (a lookup already running turned it away), and the old code's answer then showed "No crew with that code" under the corrected code, or took the player to the old code's crew; caught by review.
+- **Guard:** the lookup drops its answer when the code changed meanwhile and looks the new one up once it ends (`joinByCode` in `src/components/crew/join_panel.vue`); `tests/components/crew/join_panel.test.ts`, "should look up the code as corrected while the last one was still being looked up, …".
+- **Seen:** 2026-12-11
+
 ### Layout
 
 #### Gate any narrow-screen adjustment on the same breakpoint as the layout (64rem), so desktop never changes

@@ -1,5 +1,5 @@
-<!-- The loading screen: covers the game while every room's wear is painted, a bar of phosphor blocks on a small screen
-     gliding towards the end as the rooms get done -->
+<!-- The loading screen: covers the game with the home screen's photograph while every room's wear is painted, a bar of
+     phosphor blocks on a small screen gliding towards the end as the rooms get done -->
 <script setup lang="ts">
 import {computed, onBeforeUnmount, onMounted, ref, watch} from 'vue'
 import {estimateLoaded, followEstimate, type GaugeMotion} from '@/components/hud/loading_gauge'
@@ -77,35 +77,47 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <div class="dialog loading-screen" role="dialog" aria-modal="true" aria-labelledby="loading-screen-title">
-    <div v-worn="'loading'" class="dialog-card loading-screen-card">
-      <h2 id="loading-screen-title" class="dialog-title">Getting the boat ready</h2>
-      <div
-        v-worn:glass="'loading-screen-scope'"
-        class="loading-screen-scope"
-        role="progressbar"
-        aria-label="Rooms ready"
-        aria-valuemin="0"
-        :aria-valuemax="ROOMS_BOW_TO_STERN.length"
-        :aria-valuenow="ready.length"
-      >
-        <span
-          v-for="(level, i) in levels"
-          :key="i"
-          class="loading-screen-block"
-          :style="{
-            '--level': level,
-          }"
-        ></span>
+  <div class="loading-screen photo-screen" role="dialog" aria-modal="true" aria-labelledby="loading-screen-title">
+    <div class="loading-screen-main photo-screen-main">
+      <div v-worn="'loading'" class="dialog-card loading-screen-card">
+        <h2 id="loading-screen-title" class="dialog-title">Getting the boat ready</h2>
+        <div
+          v-worn:glass="'loading-screen-scope'"
+          class="loading-screen-scope"
+          role="progressbar"
+          aria-label="Rooms ready"
+          aria-valuemin="0"
+          :aria-valuemax="ROOMS_BOW_TO_STERN.length"
+          :aria-valuenow="ready.length"
+        >
+          <span
+            v-for="(level, i) in levels"
+            :key="i"
+            class="loading-screen-block"
+            :style="{
+              '--level': level,
+            }"
+          ></span>
+        </div>
       </div>
     </div>
   </div>
 </template>
 
 <style scoped>
-/* Opaque, so the rooms changing behind it while they are painted never show */
+/* Over the whole game screen, opaque, so the rooms changing behind it while they are painted never show */
 .loading-screen {
+  position: fixed;
+  inset: 0;
   background: var(--color-background);
+}
+
+/* The card in the middle of the photograph's shade, which covers the whole screen */
+.loading-screen-main {
+  height: 100%;
+  display: grid;
+  place-items: center;
+  padding: 1rem;
 }
 
 /* As wide as the title on a desktop, the phone's width less its margins on a phone */

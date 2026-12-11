@@ -90,15 +90,21 @@ function lamps(wrapper: VueWrapper): string[] {
 describe('CrewLobby', () => {
   afterEach(() => {
     vi.unstubAllGlobals()
+    vi.useRealTimers()
   })
 
-  it('should show the map, the crew\'s size and its code', () => {
+  it('should show the map\'s chart and the code alone, read out as a button that copies it', () => {
     const wrapper = mountLobby(crew(3, {
       sam: seat('Sam', 0, false),
     }))
 
-    expect(wrapper.get('.crew-lobby-mission').text()).toBe('Kestrel trench, crew of 3')
-    expect(wrapper.get('.crew-lobby-code').text()).toBe('Code HF7M')
+    expect(wrapper.find('.crew-lobby-chart').exists()).toBe(true)
+    expect(wrapper.text()).not.toContain('crew of 3')
+    const code = wrapper.get('.crew-lobby-code')
+    expect(code.element.tagName).toBe('BUTTON')
+    expect(code.text()).toBe('HF7M')
+    expect(code.attributes('aria-label')).toBe('Copy code HF7M')
+    expect(wrapper.findAll('button').map((button) => button.text())).not.toContain('Copy')
   })
 
   it('should give each seat a lamp: dark while empty, flashing while its computer gets the boat ready, lit once ready', () => {
@@ -140,13 +146,13 @@ describe('CrewLobby', () => {
 
   it.each([
     [
-      'Waiting for 2 more',
+      '',
       crew(3, {
         sam: seat('Sam', 0, true),
       }),
     ],
     [
-      'Waiting for 1 more',
+      '',
       crew(2, {
         sam: seat('Sam', 0, false),
       }),
@@ -249,7 +255,8 @@ describe('CrewLobby', () => {
     expect(wrapper.find('.crew-lobby-seat').exists()).toBe(false)
   })
 
-  it('should copy the crew\'s code', async () => {
+  it('should copy the crew\'s code when it is tapped, and say so on the status line for a moment', async () => {
+    vi.useFakeTimers()
     const writeText = vi.fn(() => Promise.resolve())
     vi.stubGlobal('navigator', {
       clipboard: {
@@ -260,10 +267,29 @@ describe('CrewLobby', () => {
       sam: seat('Sam', 0, false),
     }))
 
-    await wrapper.get('.crew-lobby-copy').trigger('click')
+    await wrapper.get('.crew-lobby-code').trigger('click')
     await flushPromises()
 
     expect(writeText).toHaveBeenCalledWith('HF7M')
+    expect(wrapper.get('.crew-lobby-status').text()).toBe('Code copied')
+    await vi.advanceTimersByTimeAsync(1500)
+    expect(wrapper.get('.crew-lobby-status').text()).toBe('')
+  })
+
+  it('should say nothing was copied when the browser refuses the clipboard', async () => {
+    vi.stubGlobal('navigator', {
+      clipboard: {
+        writeText: () => Promise.reject(new Error('denied')),
+      },
+    })
+    const wrapper = mountLobby(crew(2, {
+      sam: seat('Sam', 0, false),
+    }))
+
+    await wrapper.get('.crew-lobby-code').trigger('click')
+    await flushPromises()
+
+    expect(wrapper.get('.crew-lobby-status').text()).toBe('')
   })
 
   it('should ask to leave when Leave is pressed, asking nothing more', async () => {

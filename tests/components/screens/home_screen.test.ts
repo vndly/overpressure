@@ -57,11 +57,14 @@ describe('HomeScreen', () => {
     loadChosenMap()
   })
 
-  it('should offer crews of 1 to 4 on the card under a Crew plate, 1 pressed, starting a solo mission as before', async () => {
+  it('should offer crews of 1 to 4 on the card beside a plate of sailors, 1 pressed, starting a solo mission as before', async () => {
     const wrapper = await mountHome(new MemoryDatabase(), '/?crew=3')
 
-    expect(wrapper.get('.home-crew-plate').text()).toBe('Crew')
-    expect(wrapper.get('.home-crew').attributes('aria-labelledby')).toBe(wrapper.get('.home-crew-plate').attributes('id'))
+    const plate = wrapper.get('.home-crew-plate')
+    expect(plate.find('svg').exists()).toBe(true)
+    expect(plate.text()).toBe('')
+    expect(plate.attributes('aria-hidden')).toBe('true')
+    expect(wrapper.get('.home-crew').attributes('aria-label')).toBe('Crew size')
     expect(keys(wrapper)).toEqual([
       '1 pressed',
       '2',

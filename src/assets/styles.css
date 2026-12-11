@@ -76,7 +76,8 @@
   --color-scrim: rgba(12, 14, 16, 0.75);
   --color-shadow: rgba(0, 0, 0, 0.4);
 
-  /* The photograph of the control room behind the home and name screens, dimmed so the title and buttons read over it */
+  /* The photograph of the control room behind the home, name and loading screens and the crew lobby, dimmed so the
+     title and buttons read over it */
   --color-photo-shade: rgba(12, 14, 16, 0.6); /* laid evenly over the whole photograph */
   --color-photo-corners: rgba(0, 0, 0, 0.6); /* the dark the corners fall off to */
   --color-photo-title-shadow: rgba(0, 0, 0, 1); /* the glow of dark round the title */
@@ -302,7 +303,7 @@ a {
 }
 
 /* ============================================
-   The photograph of the control room behind the home and name screens
+   The photograph of the control room behind the home, name and loading screens and the crew lobby
    ============================================ */
 
 /* At least the window's height, and as tall as its contents, so a page that scrolls keeps the photograph behind it; a
@@ -331,7 +332,7 @@ a {
     var(--color-photo-shade);
 }
 
-/* A card over the photograph, framed in dark brass: the home screen's chart card and the crew lobby */
+/* A card over the photograph, solid plate black framed in dark brass: the home screen's chart card and the crew lobby */
 .photo-card {
   display: grid;
   justify-items: center;
@@ -340,7 +341,7 @@ a {
   padding: 1rem 1rem 1.5rem;
   border: 0.125rem solid var(--color-brass-dark);
   border-radius: 0.5rem;
-  background: var(--color-photo-button-fill);
+  background: var(--color-plate);
   box-shadow: 0 1rem 2.5rem var(--color-shadow);
 }
 

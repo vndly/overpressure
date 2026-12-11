@@ -29,12 +29,20 @@ async function mountPanel(database: MemoryDatabase, message = ''): Promise<VueWr
 }
 
 /**
- * Types a code and presses Join.
+ * Types a code, which joins on its last character.
  * @param wrapper The mounted panel.
  * @param code The code.
  */
 async function joinByCode(wrapper: VueWrapper, code: string): Promise<void> {
   await wrapper.get('input[name="crew-code"]').setValue(code)
+  await flushPromises()
+}
+
+/**
+ * Presses Join for the code already typed.
+ * @param wrapper The mounted panel.
+ */
+async function pressJoin(wrapper: VueWrapper): Promise<void> {
   await wrapper.get('form').trigger('submit')
   await flushPromises()
 }
@@ -72,7 +80,6 @@ describe('JoinPanel', () => {
 
   it.each([
     'HF7M',
-    'HF',
     'OOOO',
   ])('should say no crew has the code "%s", staying put', async (typed) => {
     const wrapper = await mountPanel(new MemoryDatabase())
@@ -106,6 +113,66 @@ describe('JoinPanel', () => {
     await joinByCode(wrapper, code)
 
     expect(wrapper.get('[role="alert"]').text()).toBe('That crew has already set off')
+  })
+
+  it('should keep Join disabled until the code is whole, then join on its last character', async () => {
+    const database = new MemoryDatabase()
+    const code = await crewOf(database, 'ana', 'Ana', 2)
+    const wrapper = await mountPanel(database)
+    const join = wrapper.get('button[type="submit"]')
+    expect(join.attributes('disabled')).toBeDefined()
+
+    await joinByCode(wrapper, code.slice(0, 3))
+    expect(join.attributes('disabled')).toBeDefined()
+    await pressJoin(wrapper)
+    expect(router.currentRoute.value.name).toBe('home')
+    expect(wrapper.find('[role="alert"]').exists()).toBe(false)
+
+    await joinByCode(wrapper, code)
+
+    expect(router.currentRoute.value.name).toBe('crew')
+    expect(router.currentRoute.value.params.code).toBe(code)
+  })
+
+  it('should enable Join for a whole code that didn\'t go through, to try it again', async () => {
+    const wrapper = await mountPanel(new MemoryDatabase())
+
+    await joinByCode(wrapper, 'HF7M')
+
+    expect(wrapper.get('[role="alert"]').text()).toBe('No crew with that code')
+    expect(wrapper.get('button[type="submit"]').attributes('disabled')).toBeUndefined()
+  })
+
+  it('should look up the code as corrected while the last one was still being looked up, and drop the old one\'s verdict', async () => {
+    const database = new MemoryDatabase()
+    const code = await crewOf(database, 'ana', 'Ana', 2)
+    const typo = `${code.slice(0, 3)}${code.endsWith('A') ? 'C' : 'A'}`
+    let connect: () => void = () => {}
+    const connected = new Promise<void>((resolve) => {
+      connect = resolve
+    })
+    await router.push('/')
+    const wrapper = mount(JoinPanel, {
+      global: {
+        plugins: [router],
+        provide: {
+          [CREW_DATABASE]: async () => {
+            await connected
+            return database.client('visitor')
+          },
+        },
+      },
+    })
+    await joinByCode(wrapper, typo)
+
+    await joinByCode(wrapper, code.slice(0, 3))
+    await joinByCode(wrapper, code)
+    connect()
+    await flushPromises()
+
+    expect(wrapper.find('[role="alert"]').exists()).toBe(false)
+    expect(router.currentRoute.value.name).toBe('crew')
+    expect(router.currentRoute.value.params.code).toBe(code)
   })
 
   it('should forget why the last code didn\'t go through once the code changes', async () => {
@@ -147,10 +214,11 @@ describe('JoinPanel', () => {
     expect(router.currentRoute.value.params.code).toBe(anas)
   })
 
-  it('should follow the crews as they change, and say when none is gathering', async () => {
+  it('should follow the crews as they change, showing no list while none is gathering', async () => {
     const database = new MemoryDatabase()
     const wrapper = await mountPanel(database)
-    expect(wrapper.get('.join-panel-empty').text()).toBe('No open crews right now')
+    expect(wrapper.find('.join-panel-crews').exists()).toBe(false)
+    expect(wrapper.text()).not.toContain('No open crews')
 
     const code = await crewOf(database, 'ana', 'Ana', 2)
     await flushPromises()
@@ -158,7 +226,7 @@ describe('JoinPanel', () => {
 
     await new CrewLobby(database.client('ana')).leave(code)
     await flushPromises()
-    expect(wrapper.find('.join-panel-empty').exists()).toBe(true)
+    expect(wrapper.find('.join-panel-crews').exists()).toBe(false)
   })
 
   it('should try the crews\' database again after it couldn\'t be reached, and then list the open crews', async () => {
@@ -179,7 +247,7 @@ describe('JoinPanel', () => {
     expect(wrapper.get('[role="alert"]').text()).toBe('Could not reach the crews. Try again.')
 
     reachable = true
-    await joinByCode(wrapper, code)
+    await pressJoin(wrapper)
 
     expect(router.currentRoute.value.params.code).toBe(code)
     expect(wrapper.findAll('.join-panel-crew')).toHaveLength(1)

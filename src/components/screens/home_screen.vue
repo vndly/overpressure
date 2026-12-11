@@ -1,4 +1,5 @@
-<!-- The first screen: the game's name, a card holding the chosen map's chart, the crew's size and the button that starts
+<!-- The first screen: the game's name, a card holding the chosen map's chart, the crew's size (keys beside a plate of
+     sailors) and the button that starts
      its mission (or, for a crew, creates the crew), the panel that joins a friend's crew, and the settings. The chart,
      which prints the map's name, opens the map selector. -->
 <script setup lang="ts">
@@ -23,6 +24,28 @@ const CREW_KEYS = [
   2,
   3,
   4,
+] as const
+
+/** The sailors drawn on the crew plate, the two behind first, each placed in the drawing's 40 by 20 box */
+const SAILORS = [
+  {
+    x: 10.5,
+    y: 2.4,
+    scale: 0.86,
+    behind: true,
+  },
+  {
+    x: 29.5,
+    y: 2.4,
+    scale: 0.86,
+    behind: true,
+  },
+  {
+    x: 20,
+    y: 0,
+    scale: 1,
+    behind: false,
+  },
 ] as const
 
 const route = useRoute()
@@ -163,8 +186,24 @@ function pickMap(id: MapId): void {
           >
             <PaperChart :map="map" :depth-limit="depthLimit" class="home-chart" aria-hidden="true" />
           </button>
-          <div class="home-crew" role="group" aria-labelledby="home-crew-plate">
-            <span id="home-crew-plate" v-worn="'home-crew'" class="label-plate home-crew-plate">Crew</span>
+          <div class="home-crew" role="group" aria-label="Crew size">
+            <!-- Three sailors in their caps and striped collars, cut into the plate as its letters would be -->
+            <span v-worn="'home-crew'" class="label-plate home-crew-plate" aria-hidden="true">
+              <svg class="home-crew-sailors" viewBox="0 0 40 20">
+                <g
+                  v-for="sailor in SAILORS"
+                  :key="sailor.x"
+                  :transform="`translate(${sailor.x} ${sailor.y}) scale(${sailor.scale})`"
+                  :class="{'is-behind': sailor.behind}"
+                >
+                  <path d="M-6.5 20 C-6.5 14 -4.5 11.8 0 11.8 C4.5 11.8 6.5 14 6.5 20 Z" />
+                  <path class="home-crew-stripe" d="M-3.2 11.9 L0 16.4 L3.2 11.9" />
+                  <path class="home-crew-stripe" d="M-1.8 11.9 L0 14.4 L1.8 11.9" />
+                  <circle cx="0" cy="7.9" r="2.8" />
+                  <path d="M-4.4 1.6 Q0 0.9 4.4 1.6 L3.4 5.1 Q0 5.6 -3.4 5.1 Z" />
+                </g>
+              </svg>
+            </span>
             <button
               v-for="size in CREW_KEYS"
               :key="size"
@@ -249,8 +288,30 @@ function pickMap(id: MapId): void {
 }
 
 .home-crew-plate {
+  display: inline-flex;
   margin-right: 0.25rem;
-  font-size: 0.9375rem;
+  padding: 0.25rem 0.375rem;
+}
+
+/* Engraved like the plate's letters, a rim of the plate's black between overlapping figures */
+.home-crew-sailors {
+  width: 3rem;
+  height: 1.5rem;
+  fill: currentColor;
+  stroke: var(--color-plate);
+  stroke-width: 0.9;
+  stroke-linejoin: round;
+  paint-order: stroke;
+}
+
+/* The two sailors behind, a little dimmer */
+.home-crew-sailors .is-behind {
+  opacity: 0.72;
+}
+
+.home-crew-stripe {
+  fill: none;
+  stroke-width: 0.7;
 }
 
 .home-crew-key {
@@ -289,7 +350,7 @@ function pickMap(id: MapId): void {
 
 /* A bakelite push button set in a brass bezel */
 .home-start {
-  padding: 0.875rem 2.25rem;
+  padding: 0.5rem 2.25rem;
   border: 0.25rem solid var(--color-brass);
   border-radius: 2rem;
   background: var(--color-bakelite);

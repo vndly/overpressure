@@ -1,12 +1,13 @@
-<!-- Joining a friend's crew from the home screen: a crew code typed in and Join, or a Join on one of the open crews.
-     Watching the open crews signs the visitor in to the crews' database. -->
+<!-- Joining a friend's crew from the home screen: a crew code typed in, which joins on its last character (Join tries
+     a whole code again), or a Join on one of the open crews. Watching the open crews signs the visitor in to the crews'
+     database. -->
 <script setup lang="ts">
-import {inject, onBeforeUnmount, onMounted, ref, shallowRef} from 'vue'
+import {computed, inject, onBeforeUnmount, onMounted, ref, shallowRef} from 'vue'
 import {useRouter} from 'vue-router'
 import CodeField from '@/components/crew/code_field.vue'
 import {vWorn} from '@/components/rooms/part_paint'
 import {DEFAULT_MAP, isMapId, MAP_LAYOUTS} from '@/game/map_catalog'
-import {isCrewCode} from '@/net/crew_codes'
+import {CREW_CODE_LENGTH, isCrewCode} from '@/net/crew_codes'
 import type {Unsubscribe} from '@/net/crew_database'
 import {CREW_DATABASE} from '@/net/crew_database_key'
 import {CREW_UNREACHABLE, CrewLobby, JOIN_REFUSALS, type CrewMatch} from '@/net/crew_lobby'
@@ -68,11 +69,14 @@ function refusal(match: CrewMatch | null, uid: string): string | null {
   return Object.keys(match.seats).length >= match.crewSize ? JOIN_REFUSALS.full : null
 }
 
+/** Whether the code typed is as long as a code, so Join can look it up */
+const whole = computed(() => code.value.length === CREW_CODE_LENGTH)
+
 /**
- * Looks the typed code up and goes to its crew, or says why not.
+ * Looks the typed code up and goes to its crew, or says why not; a code not yet whole waits for its last character.
  */
 async function joinByCode(): Promise<void> {
-  if (checking.value) {
+  if (checking.value || !whole.value) {
     return
   }
   const typed = code.value
@@ -84,8 +88,8 @@ async function joinByCode(): Promise<void> {
   try {
     const lobby = await connect()
     const reason = refusal(await lobby.find(typed), lobby.uid)
-    // The player went elsewhere meanwhile: that stands
-    if (gone) {
+    // The player went elsewhere, or changed the code, meanwhile: that stands, and the old code's answer is dropped
+    if (gone || code.value !== typed) {
       return
     }
     if (reason !== null) {
@@ -95,9 +99,15 @@ async function joinByCode(): Promise<void> {
     error.value = ''
     await joinCrew(typed)
   } catch {
-    error.value = CREW_UNREACHABLE
+    if (code.value === typed) {
+      error.value = CREW_UNREACHABLE
+    }
   } finally {
     checking.value = false
+    // A code corrected while the last was looked up is looked up in its turn, once whole
+    if (!gone && code.value !== typed) {
+      void joinByCode()
+    }
   }
 }
 
@@ -131,10 +141,11 @@ function mapName(match: CrewMatch): string {
 }
 
 /**
- * Forgets why the last join didn't go through, once the code changes.
+ * Forgets why the last join didn't go through once the code changes, and joins once its last character is typed.
  */
 function onCodeChanged(): void {
   error.value = ''
+  void joinByCode()
 }
 
 // The list stays empty while the crews can't be reached; a join by code tries again
@@ -153,7 +164,7 @@ onBeforeUnmount(() => {
     <h2 id="join-panel-title" class="join-panel-title">Join a crew</h2>
     <form class="join-panel-code" novalidate @submit.prevent="joinByCode">
       <CodeField v-model="code" label="Crew code" @update:model-value="onCodeChanged" />
-      <button v-worn type="submit" class="join-panel-join" :disabled="checking">Join</button>
+      <button v-worn type="submit" class="join-panel-join" :disabled="checking || !whole">Join</button>
       <p v-if="error !== ''" class="join-panel-error" role="alert">{{ error }}</p>
     </form>
     <ul v-if="openCrews.length > 0" class="join-panel-crews" aria-label="Open crews">
@@ -173,7 +184,6 @@ onBeforeUnmount(() => {
         <button v-worn type="button" class="join-panel-join" :aria-label="`Join ${crewName(match)}`" @click="joinCrew(match.code)">Join</button>
       </li>
     </ul>
-    <p v-else class="join-panel-empty">No open crews right now</p>
   </section>
 </template>
 
@@ -187,7 +197,7 @@ onBeforeUnmount(() => {
   padding: 1.125rem;
   border: 0.125rem solid var(--color-brass-dark);
   border-radius: 0.5rem;
-  background: var(--color-photo-button-fill);
+  background: var(--color-plate);
   box-shadow: 0 1rem 2.5rem var(--color-shadow);
 }
 
@@ -297,12 +307,5 @@ onBeforeUnmount(() => {
 .join-panel-pip.is-taken {
   background: var(--color-ok);
   box-shadow: 0 0 0 1px var(--color-panel-shadow), 0 0 0.3rem var(--color-ok);
-}
-
-.join-panel-empty {
-  margin: 0;
-  color: var(--color-panel-highlight);
-  font-family: var(--font-label);
-  font-size: 0.9375rem;
 }
 </style>

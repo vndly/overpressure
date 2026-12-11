@@ -509,6 +509,24 @@ Each entry: the idea, the date, why it was cut, and what was chosen instead. Gro
 - **Why cut:** passed over in the smoke review (https://claude.ai/artifact/R7QgtYAyFFYvtuCW1LVvgE); the user chose the billows.
 - **Instead:** option B, "Billows": soft puffs lit from above rolling under the ceiling, thickness 90%, reaching the whole room at a full fire, building over 3 s and clearing over 6 s.
 
+### See-through, haze grey, bakelite and dark steel backgrounds for the home screen's cards
+
+- **Date:** 2026-12-11
+- **Why cut:** passed over in the card background review (https://claude.ai/artifact/VKvYCCfaWhBA4ejp5RLTbA); the user didn't like the see-through background and chose plate black.
+- **Instead:** option C, "Plate black": the chart card, the Join a crew panel and the crew lobby's card are solid plate black framed in dark brass.
+
+### The word "Crew" on the home card's crew plate
+
+- **Date:** 2026-12-11
+- **Why cut:** the user wanted an icon of navy crew people in its place.
+- **Instead:** the plate shows three sailors in caps and striped collars, read out as "Crew size".
+
+### Other sonar boat outlines: a cold war hull (straight midbody, cone stern, sail planes), a work boat (viewport, hatch tower, skid, ducted screw, folded arm), a snorkel-era boat (flat deck, stepped sail, periscopes)
+
+- **Date:** 2026-12-11
+- **Why cut:** passed over in the sonar boat silhouettes review (https://claude.ai/artifact/2AxBwAQJbg1PwVh71bHBzF, round 1).
+- **Instead:** the teardrop (round bow tapering to a cross tail) as the base, with a lower sail, a longer hull and no propeller; its proportions are being tuned in round 2.
+
 ## Controls
 
 ### A helm that moves the boat only while held
@@ -1031,3 +1049,15 @@ Each entry: the idea, the date, why it was cut, and what was chosen instead. Gro
 - **Date:** 2026-12-11
 - **Why cut:** passed over when the crew tweaks were planned.
 - **Instead:** the Tweak dialog holds difficulty, starting fuel, starting battery and hold size; a ping's reach and the cargo's prices stay as the balance sets them.
+
+### "No open crews right now" under Join a crew, and a Join pressable before the code is whole
+
+- **Date:** 2026-12-11
+- **Why cut:** the user cut the line, and wanted Join enabled only once four characters are typed, joining on the fourth.
+- **Instead:** no line while no crew gathers; typing a code's fourth character joins, and Join, enabled only for a whole code, tries it again.
+
+### The lobby's map and crew size plate, its "Code" label and Copy button, and "Waiting for N more"
+
+- **Date:** 2026-12-11
+- **Why cut:** the user cut them.
+- **Instead:** the code alone on its plate, which copies it when tapped (the status line reads "Code copied" for a moment); the status line stays empty while seats wait.
