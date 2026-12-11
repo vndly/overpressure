@@ -1,7 +1,3 @@
-- what each element in the sonar represents? what is a mine?
-
----
-
 ## Multiplayer
 
 - add difficulty level when starting a match (for playtesting)

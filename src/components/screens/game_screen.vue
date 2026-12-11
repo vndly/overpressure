@@ -18,6 +18,7 @@ import {paintFaster} from '@/components/rooms/panel_paint'
 import {vWorn} from '@/components/rooms/part_paint'
 import {whenPaintingDone} from '@/components/rooms/picture_shelf'
 import PilotStation from '@/components/rooms/pilot_station.vue'
+import RoomSmoke from '@/components/rooms/room_smoke.vue'
 import {ROOM_IN_SENTENCE, ROOMS_BOW_TO_STERN, type RoomId} from '@/game/catalog'
 import {crewSizeFromQuery} from '@/game/crew_query'
 import {FrameStats} from '@/game/frame_stats'
@@ -540,6 +541,8 @@ onBeforeUnmount(() => {
           </p>
         </div>
       </div>
+      <!-- A burning room's smoke, over the room and under the blur and dark edges by page order -->
+      <RoomSmoke :mission="mission" />
       <!-- Short of air the room blurs and darkens at its edges, under the room's light by page order -->
       <div
         class="game-room-breath"

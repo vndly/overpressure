@@ -181,6 +181,12 @@ Each entry: the rule, then one line on what broke and one on what now guards it,
 - **Guard:** `overflow: hidden` on `.game-screen` in `src/components/screens/game_screen.vue`; no automated test, since happy-dom does no layout (checked in the browser: the page overflowed 6 px across and 17 px down while shuddering before the fix, and not at all after).
 - **Seen:** 2026-12-08
 
+#### Size the margin a moving picture wraps round in by the biggest picture that crosses it, on the narrowest screen, with a frame's drift to spare
+
+- **Bug:** the smoke's billows came round from one side of the room to the other once they had drifted a fifth of the room's width past its edge, but they are sized by the room's height, so on a phone held upright the biggest ones vanished at one edge and popped in at the other while still in sight; caught by review.
+- **Guard:** the overhang is at least 0.6 of the biggest billow's size (`billowsAt` in `src/components/rooms/smoke_billows.ts`); `tests/components/rooms/smoke_billows.test.ts`, "should bring a billow round to the other side only once it has drifted wholly out of sight, on a phone too".
+- **Seen:** 2026-12-11
+
 #### Let grid children shrink below their content, or one wide item pushes the screen sideways
 
 - **Bug:** a fire card was 1 px too wide on a 360 px phone, so the room scrolled sideways.

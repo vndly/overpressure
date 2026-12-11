@@ -395,6 +395,18 @@ Each entry: the idea, the date, why it was cut, and what was chosen instead. Gro
 - **Why cut:** passed over; the user wanted the arm camera's information carried over to the sonar.
 - **Instead:** each deposit echo carries its resource's name, and the scope shows the arm's reach circle.
 
+### A sonar in more than one colour: an amber accent for mines, or a colour per resource
+
+- **Date:** 2026-12-11
+- **Why cut:** passed over while scoping the sonar alternatives review; the user kept the 1960s single-colour screen.
+- **Instead:** green phosphor only, with the blue-white flash; kinds and resources are told apart by shape, brightness and lettering.
+
+### A mine's danger radius on the sonar, or rock missing from the chart drawn differently there
+
+- **Date:** 2026-12-11
+- **Why cut:** passed over while scoping the sonar alternatives review.
+- **Instead:** the review tries echoes that dim with distance and an echo for the dock.
+
 ### A blind mining room with the arm, fuel and cargo hold panels side by side in one row
 
 - **Date:** 2026-12-10
@@ -448,6 +460,48 @@ Each entry: the idea, the date, why it was cut, and what was chosen instead. Gro
 - **Date:** 2026-12-10
 - **Why cut:** passed over in the map selector review (https://claude.ai/artifact/MrWcgci63Rw5M8xDSzCxJc).
 - **Instead:** option F, the chart table: every map's chart at once over a dark shade, the chosen one ringed in brass; a click on a chart chooses it and closes the table.
+
+### Smoke from a fire as mood only, or as a warning that leaves everything readable
+
+- **Date:** 2026-12-11
+- **Why cut:** passed over while designing the smoke in a burning room; the user wants smoke to cost the player sight, not only set the mood.
+- **Instead:** smoke hides the room view in proportion to the fire, down to a floor where everything is still readable with effort. Since the smoke review (2026-12-11), up to 90% of it, with no readability floor.
+
+### Smoke that never covers the fire, leak and water plates, or hides only readouts
+
+- **Date:** 2026-12-11
+- **Why cut:** passed over while designing the smoke in a burning room; the user preferred realism, with the whole room smoked in and one readability floor keeping it fair.
+- **Instead:** smoke covers the whole room view, plates included, never past the floor. Since 2026-12-11 there is no floor: up to 90% thick.
+
+### Smoke that vanishes the instant a fire is out, or smoke simulated as its own quantity that lingers and drifts between rooms
+
+- **Date:** 2026-12-11
+- **Why cut:** passed over while designing the smoke in a burning room; abrupt in one case, a new system to balance in the other.
+- **Instead:** the smoke follows the fire's size and clears over a few seconds after it is out.
+
+### Smoke drawn as a still haze, or as a haze with blur
+
+- **Date:** 2026-12-11
+- **Why cut:** passed over while designing the smoke in a burning room; a still haze reads as dim light, and a blur is easily mistaken for low air.
+- **Instead:** slow drifting billows that gather under the ceiling and creep down as the fire grows, held still under reduced motion.
+
+### Smoke so thick only lamps and shapes show, or panels near-blind while the plates stay readable
+
+- **Date:** 2026-12-11
+- **Why cut:** passed over while designing the smoke in a burning room; the user kept the low-air blur's rule that the room stays readable at its worst.
+- **Instead:** at its worst (a full-sized fire at 0% oxygen, the low-air blur on too) every label, needle and plate can still be read with effort. Later the same day the user chose 90% thickness reaching the floor in the smoke review, which leaves the fire plate's labels barely readable at a full fire: the floor is dropped, and the plates are not spared.
+
+### Thinner smoke for one player than for a full crew
+
+- **Date:** 2026-12-11
+- **Why cut:** passed over while designing the smoke in a burning room; a full crew's fires already grow twice as fast, so bigger crews get more smoke anyway.
+- **Instead:** one smoke thickness for every crew size.
+
+### Smoke as rolling haze or as a ceiling layer with a billowing edge
+
+- **Date:** 2026-12-11
+- **Why cut:** passed over in the smoke review (https://claude.ai/artifact/R7QgtYAyFFYvtuCW1LVvgE); the user chose the billows.
+- **Instead:** option B, "Billows": soft puffs lit from above rolling under the ceiling, thickness 90%, reaching the whole room at a full fire, building over 3 s and clearing over 6 s.
 
 ## Controls
 

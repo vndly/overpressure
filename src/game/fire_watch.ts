@@ -12,12 +12,24 @@ export interface Fire {
   size: number // from 0 (out) to 1 (fully grown)
 }
 
+const SMOKE_TIME_CONSTANTS = 3 // a smoke time spans this many time constants: by its end the smoke is within 5% of its fire
+const LAST_WISPS = 0.01 // smoke thinner than this, with its fire out, is gone: too faint to see
+
 /**
  * Every fire aboard. A fire grows while left alone, burns oxygen in proportion to its size, and once
- * fully grown may spread to a neighbouring room; the extinguisher shrinks it until it goes out.
+ * fully grown may spread to a neighbouring room; the extinguisher shrinks it until it goes out. Each room's smoke
+ * follows its fire's size, thickening over the build time and clearing over the clear time once the fire is out.
  */
 export class FireWatch {
   fires: Fire[] = [] // burning fires, oldest first
+  smoke: Record<RoomId, number> = {
+    control: 0,
+    pilot: 0,
+    engine: 0,
+    maintenance: 0,
+    mining: 0,
+    damage: 0,
+  } // smoke in each room, from 0 (clear) to 1 (as thick as a fully grown fire makes it)
   private nextFireId = 1 // the id the next fire gets
   private readonly balance: Balance // the mission's balance values
 
@@ -78,7 +90,23 @@ export class FireWatch {
         spreadTo.push(room)
       }
     }
+    this.settleSmoke(seconds)
     return spreadTo
+  }
+
+  /**
+   * Moves each room's smoke towards its fire's size for one step: up over the build time, down over the clear time.
+   * @param seconds The length of the step.
+   */
+  private settleSmoke(seconds: number): void {
+    for (const room of ROOMS_BOW_TO_STERN) {
+      const target = this.fires.find((fire) => fire.room === room)?.size ?? 0
+      const current = this.smoke[room]
+      const smokeSeconds = target > current ? this.balance.smokeBuildSeconds : this.balance.smokeClearSeconds
+      const settled = target + (current - target) * Math.exp(-seconds * SMOKE_TIME_CONSTANTS / smokeSeconds)
+      // The last wisps of a fire that is out vanish rather than thin out forever
+      this.smoke[room] = target === 0 && settled < LAST_WISPS ? 0 : settled
+    }
   }
 
   /**

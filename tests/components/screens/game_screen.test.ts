@@ -756,6 +756,53 @@ describe('GameScreen', () => {
     })
   })
 
+  describe('smoke', () => {
+    beforeEach(() => {
+      // The mission steps on animation frames, so this suite runs them on the fake clock too
+      vi.useFakeTimers({
+        toFake: [
+          'requestAnimationFrame',
+          'cancelAnimationFrame',
+          'performance',
+          'setTimeout',
+          'clearTimeout',
+        ],
+      })
+    })
+
+    it('should fill a burning room with smoke over the room and under its blur, the room strip clear', async () => {
+      const wrapper = await openMission()
+      const mission = missionOf(wrapper)
+      const smoke = wrapper.get('main.game-room > .room-smoke')
+      expect(smoke.element.previousElementSibling?.classList.contains('game-room-view')).toBe(true)
+      expect(smoke.element.nextElementSibling?.classList.contains('game-room-breath')).toBe(true)
+      expect((smoke.element as HTMLElement).style.display).toBe('none')
+
+      mission.startFire('control')
+      await wait(1000)
+      const thin = Number((smoke.element as HTMLElement).style.opacity)
+      expect(thin).toBeGreaterThan(0)
+      await wait(2000)
+      const thick = Number((smoke.element as HTMLElement).style.opacity)
+      expect(thick).toBeGreaterThan(thin)
+      expect(thick).toBeCloseTo(mission.balance.smokeThickness * mission.fireWatch.smoke.control)
+      expect(wrapper.find('header.room-strip .room-smoke').exists()).toBe(false)
+    })
+
+    it('should stop the smoke changing while paused', async () => {
+      const wrapper = await openMission()
+      const mission = missionOf(wrapper)
+      mission.startFire('control')
+      await wait(1000)
+
+      await press('p')
+      const before = mission.fireWatch.smoke.control
+      await wait(2000)
+
+      expect(mission.fireWatch.smoke.control).toBe(before)
+    })
+  })
+
   describe('low oxygen', () => {
     /**
      * The see-through layer that blurs and darkens the room short of air.
@@ -848,7 +895,8 @@ describe('GameScreen', () => {
       const wrapper = await openMission()
 
       const breath = breathOf(wrapper)
-      expect(breath.element.previousElementSibling?.classList.contains('game-room-view')).toBe(true)
+      // Over the room and the smoke over it
+      expect(breath.element.previousElementSibling?.classList.contains('room-smoke')).toBe(true)
       expect(breath.element.nextElementSibling).toBeNull()
       expect(wrapper.get('main.game-room').element.nextElementSibling?.classList.contains('game-room-light')).toBe(true)
       expect(breath.attributes('aria-hidden')).toBe('true')

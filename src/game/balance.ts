@@ -145,6 +145,10 @@ const BALANCE_TABLE = {
   fireGrowthPerSecond: scaled(0.01, 0.02), // size a fire gains each second
   fireSpreadChancePerSecond: scaled(0, 0.03), // chance each second that a fully grown fire spreads to a neighbouring room
   extinguishPerSecond: scaled(0.3, 0.15), // size the extinguisher takes off a fire each second
+  smokeBuildSeconds: 3, // time a burning room's smoke takes to catch up with its fire, to within 5%
+  smokeClearSeconds: 6, // time a room's smoke takes to clear once its fire is out, to within 5%
+  smokeThickness: 0.9, // how much of the room the smoke hides at its thickest, from 0 (nothing) to 1 (all of it)
+  smokeReach: 1, // share of the room's height the smoke fills down to at a fully grown fire
 
   // ==== Sonar ====
   sonarRange: 100, // metres a ping reaches

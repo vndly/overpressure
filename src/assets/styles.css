@@ -96,6 +96,9 @@
   --color-blackout: rgba(4, 6, 8, 0.75); /* the dark of a blackout */
   --color-light-dip: rgba(4, 6, 8, 0.5); /* the lights' dip near overload, at its darkest */
   --color-breathless-shade: rgba(2, 3, 4, 0.55); /* the dark closing in at the room's edges as the air runs out */
+  --color-smoke: rgba(68, 63, 59, 1); /* a fire's smoke, a grey with a little brown in it */
+  --color-smoke-lit: rgba(255, 250, 240, 0.16); /* the ceiling lamps' light on the crowns of the smoke's billows */
+  --color-smoke-shade: rgba(0, 0, 0, 0.28); /* the shadow under the smoke's billows */
 
   /* The tool cabinet in damage control: its red paint and glass, and what the welder, the extinguisher and the pump are
      made of; rubber is the dials' ink */
