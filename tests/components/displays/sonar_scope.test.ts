@@ -27,7 +27,7 @@ function reactiveMission(): Mission {
 }
 
 /**
- * A stand-in 2D context that takes every drawing call and records it.
+ * A stand-in 2D context that takes every drawing call and records it, and every setting as a call to `set <name>`.
  * @param calls Where the calls are recorded.
  */
 function recordingContext(calls: CanvasCall[]): CanvasRenderingContext2D {
@@ -39,21 +39,30 @@ function recordingContext(calls: CanvasCall[]): CanvasRenderingContext2D {
       })
       return context
     },
-    set: () => true,
+    set: (_, property, value) => {
+      calls.push({
+        method: `set ${String(property)}`,
+        args: [value],
+      })
+      return true
+    },
   })
   return context as CanvasRenderingContext2D
 }
 
 /**
- * Lets canvases draw, recording every call, and lays them out at 240 × 240 CSS pixels.
+ * Lets canvases draw, recording every call, and lays them out square, 240 CSS pixels a side unless told otherwise.
+ * @param size The canvas's width and height, in CSS pixels.
  */
-function enableDrawing(): CanvasCall[] {
+function enableDrawing(size = 240): CanvasCall[] {
   const calls: CanvasCall[] = []
   vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(recordingContext(calls))
-  vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(240)
-  vi.spyOn(HTMLElement.prototype, 'clientHeight', 'get').mockReturnValue(240)
+  vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(size)
+  vi.spyOn(HTMLElement.prototype, 'clientHeight', 'get').mockReturnValue(size)
   return calls
 }
+
+const SCALE = (240 / 2 - 2) / 100 // CSS pixels per metre on the 240 px scope, whose range is 100 m
 
 /**
  * Mounts the scope of a mission.
@@ -215,7 +224,7 @@ describe('SonarScope', () => {
     expect(calls.some((call) => call.method === 'fillText' && call.args[0] === 'Gold')).toBe(true)
   })
 
-  it('should rest each deposit\'s ring on the seabed\'s line under it', () => {
+  it('should stand each deposit\'s triangle on the seabed\'s line under it, its name centred above', () => {
     const calls = enableDrawing()
     const mission = reactiveMission()
     hoverOver(mission, 'gold')
@@ -229,10 +238,110 @@ describe('SonarScope', () => {
     mission.time += 0.2
     drawFrame(calls)
 
-    const scale = (240 / 2 - 2) / mission.balance.sonarRange
-    const seabed = (deposit.y + mission.map.cellSize / 2 - mission.body.y) * scale
-    const ring = calls.find((call) => call.method === 'arc' && call.args[2] === 6 && call.args[0] === 0)
-    expect(Number(ring?.args[1]) + 6).toBeCloseTo(seabed)
+    const seabed = (deposit.y + mission.map.cellSize / 2 - mission.body.y) * SCALE
+    const corner = calls.find((call) => call.method === 'moveTo' && call.args[0] === -5 && Math.abs(Number(call.args[1]) - seabed) < 0.01)
+    expect(corner).toBeDefined()
+    expect(calls.some((call) => call.method === 'lineTo' && call.args[0] === 5 && Math.abs(Number(call.args[1]) - seabed) < 0.01)).toBe(true)
+    const name = calls.find((call) => call.method === 'fillText' && call.args[0] === 'Gold')
+    expect(name?.args[1]).toBe(0)
+    expect(Number(name?.args[2])).toBeLessThan(seabed - 9)
+    expect(calls.some((call) => call.method === 'arc' && call.args[2] === 6)).toBe(false)
+  })
+
+  it('should mark each mine as a ring with six spikes', () => {
+    const calls = enableDrawing()
+    const mission = reactiveMission()
+    const mine = mission.mines[0]
+    if (mine === undefined) {
+      throw new Error('No mine on the map')
+    }
+    mission.body.x = mine.x - 40
+    mission.body.y = mine.y
+    mountScope(mission)
+
+    expect(mission.ping()).toBe(true)
+    mission.time += 0.2
+    drawFrame(calls)
+
+    const x = 40 * SCALE
+    const ring = calls.find((call) => call.method === 'arc' && Math.abs(Number(call.args[0]) - x) < 0.01 && call.args[1] === 0)
+    const ringRadius = Number(ring?.args[2])
+    expect(ringRadius).toBeGreaterThan(3)
+    const spikes = calls.filter((call) => call.method === 'moveTo' && Math.abs(Math.hypot(Number(call.args[0]) - x, Number(call.args[1])) - ringRadius) < 0.01)
+    expect(spikes).toHaveLength(6)
+    expect(calls.some((call) => call.method === 'lineTo' && Math.abs(Number(call.args[0]) - x) < 0.01 && Math.abs(Number(call.args[1])) < 0.01)).toBe(false)
+  })
+
+  it('should outline the dock, named, once the ring reaches its edge', () => {
+    const calls = enableDrawing()
+    const mission = reactiveMission()
+    const dock = mission.map.destination
+    mission.body.x = dock.x - 40
+    mission.body.y = dock.y + 20
+    mountScope(mission)
+
+    expect(mission.ping()).toBe(true)
+    drawFrame(calls)
+    expect(calls.some((call) => call.method === 'fillText' && call.args[0] === 'Dock')).toBe(false)
+
+    mission.time += 0.2
+    drawFrame(calls)
+    expect(calls.some((call) => call.method === 'fillText' && call.args[0] === 'Dock')).toBe(true)
+    const outline = calls.find((call) => call.method === 'strokeRect')
+    expect(outline?.args.map((arg) => Number(Number(arg).toFixed(3)))).toEqual([
+      Number((40 * SCALE).toFixed(3)),
+      Number((-20 * SCALE).toFixed(3)),
+      Number((dock.width * SCALE).toFixed(3)),
+      Number((dock.height * SCALE).toFixed(3)),
+    ])
+  })
+
+  it.each([
+    [
+      240,
+      18,
+    ],
+    [
+      480,
+      30,
+    ],
+  ])('should letter names on a %i px scope at %i px', (size, lettering) => {
+    const calls = enableDrawing(size)
+    const mission = reactiveMission()
+    mountScope(mission)
+
+    drawFrame(calls)
+
+    const font = calls.find((call) => call.method === 'set font')
+    expect(String(font?.args[0])).toMatch(new RegExp(`^${lettering}px `))
+  })
+
+  it('should speckle the rock along its edge with another pattern each ping, gone once the picture fades', () => {
+    const calls = enableDrawing()
+    const mission = reactiveMission()
+    hoverOver(mission, 'gold')
+    mountScope(mission)
+    /**
+     * Where the last frame drew its specks.
+     */
+    const specks = (): string[] => calls.filter((call) => call.method === 'rect').map((call) => call.args.join(','))
+
+    expect(mission.ping()).toBe(true)
+    mission.time += 0.1
+    drawFrame(calls)
+    const first = specks()
+    expect(first.length).toBeGreaterThan(100)
+
+    mission.time += mission.balance.sonarFadeSeconds
+    drawFrame(calls)
+    expect(specks()).toHaveLength(0)
+
+    mission.sonar.cooldown = 0
+    expect(mission.ping()).toBe(true)
+    mission.time += 0.1
+    drawFrame(calls)
+    expect(specks().length).toBeGreaterThan(100)
+    expect(specks()).not.toEqual(first)
   })
 
   it('should circle the arm\'s reach round the boat, to the scope\'s scale', () => {

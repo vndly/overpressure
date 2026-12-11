@@ -611,6 +611,7 @@ export class Mission {
       this.body,
       this.mines.filter((mine) => !mine.detonated),
       this.deposits.filter((deposit) => !deposit.extracted),
+      this.map.destination,
     )
     this.events.push({
       kind: 'ping',

@@ -3,7 +3,7 @@
  */
 import type {Balance} from '@/game/balance'
 import type {ResourceKind} from '@/game/catalog'
-import type {DepositLayout, Point} from '@/game/mission_map'
+import type {Area, DepositLayout, Point} from '@/game/mission_map'
 
 /** Where and when an echo lights up */
 interface Echo extends Point {
@@ -21,16 +21,24 @@ export interface DepositReturn extends Echo {
   resource: ResourceKind // what the deposit is
 }
 
+/** The dock's echo: its whole area, from its top left corner */
+export interface DockReturn extends Echo {
+  kind: 'dock' // the dock echoed
+  width: number // metres across
+  height: number // metres down
+}
+
 /** One echo on the scope; the seabed itself shows from the ping's ring, not as echoes */
-export type SonarReturn = MineReturn | DepositReturn
+export type SonarReturn = MineReturn | DepositReturn | DockReturn
 
 /** Where and when the last ping went out */
 export interface Ping extends Point {
   time: number // mission time it went out
+  number: number // how many pings the sonar has sent, this one included
 }
 
 /**
- * Sends pings that light up the seabed, mines and deposits in range for a few seconds.
+ * Sends pings that light up the seabed, mines, deposits and the dock in range for a few seconds.
  * Each ping costs a burst of energy and the sonar needs a moment before the next. Its Auto switch has it ping again
  * the moment it can.
  */
@@ -38,6 +46,7 @@ export class Sonar {
   cooldown = 0 // seconds before the sonar can ping again
   burstSeconds = 0 // seconds left of the last ping's energy burst
   lastPing: Ping | null = null // the latest ping, for drawing its ring
+  pingCount = 0 // pings sent this mission
   returns: SonarReturn[] = [] // echoes still glowing or about to light up
   auto = false // the Auto switch: thrown up, the sonar pings again the moment it can
   private readonly balance: Balance // the mission's balance values
@@ -56,20 +65,23 @@ export class Sonar {
   }
 
   /**
-   * Sends a ping from a point: every mine and deposit in range echoes once the ring reaches it.
+   * Sends a ping from a point: every mine and deposit in range, and the dock, echo once the ring reaches them.
    * The caller has paid for it.
    * @param time The mission time.
    * @param origin Where the boat is.
    * @param mines Mines still in the water.
    * @param deposits Deposits still on the seabed.
+   * @param dock Where the boat must arrive; it echoes once the ring reaches its nearest edge.
    */
-  ping(time: number, origin: Point, mines: readonly Point[], deposits: readonly DepositLayout[]): void {
+  ping(time: number, origin: Point, mines: readonly Point[], deposits: readonly DepositLayout[], dock: Area): void {
     this.cooldown = this.balance.sonarCooldown
     this.burstSeconds = this.balance.sonarPingSeconds
+    this.pingCount++
     this.lastPing = {
       x: origin.x,
       y: origin.y,
       time: time,
+      number: this.pingCount,
     }
     /**
      * When the ring reaches a point in range, or null when the point is out of range.
@@ -102,6 +114,20 @@ export class Sonar {
           appearsAt: appearsAt,
         })
       }
+    }
+    const dockAppearsAt = reached({
+      x: Math.max(dock.x, Math.min(dock.x + dock.width, origin.x)),
+      y: Math.max(dock.y, Math.min(dock.y + dock.height, origin.y)),
+    })
+    if (dockAppearsAt !== null) {
+      echoes.push({
+        kind: 'dock',
+        x: dock.x,
+        y: dock.y,
+        width: dock.width,
+        height: dock.height,
+        appearsAt: dockAppearsAt,
+      })
     }
     this.returns = [
       ...this.returns,

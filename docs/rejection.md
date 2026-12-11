@@ -407,6 +407,12 @@ Each entry: the idea, the date, why it was cut, and what was chosen instead. Gro
 - **Why cut:** passed over while scoping the sonar alternatives review.
 - **Instead:** the review tries echoes that dim with distance and an echo for the dock.
 
+### Other sonar pictures: rock drawn as the chart draws it (faint fill, inner contours, glowing edge), solid or outlined; mines as crosses, blips or target brackets; deposits as rings, chemical symbols or lit tags; a rotating sweep, stacked afterglow, a frozen snapshot or a blooming ring; echoes that dim with distance
+
+- **Date:** 2026-12-11
+- **Why cut:** passed over in the sonar alternatives review (https://claude.ai/artifact/CWLBAP3pPgm2ueE7cCDHBG, round 1).
+- **Instead:** rock as grain, speckled returns along its face new each ping over a faint fill; mines as a ring with spikes; deposits as a triangle on the seabed with the name above, lettered half as large again; today's ring and 5 s fade; and an echo for the dock.
+
 ### A blind mining room with the arm, fuel and cargo hold panels side by side in one row
 
 - **Date:** 2026-12-10
@@ -417,7 +423,7 @@ Each entry: the idea, the date, why it was cut, and what was chosen instead. Gro
 
 - **Date:** 2026-12-10
 - **Why cut:** passed over in the blind rooms review (https://claude.ai/artifact/5B8LMJy3Nf444tfkdwWMZp, round 2).
-- **Instead:** option B: a printed hydrographic chart (buff rock, blue shallows, magenta zones, folds and a coffee ring) and a scope that lights the terrain the way the chart draws it, uncharted rock included.
+- **Instead:** option B: a printed hydrographic chart (buff rock, blue shallows, magenta zones, folds and a coffee ring) and a scope that lights the terrain the way the chart draws it, uncharted rock included (since 2026-12-11 the rock as grain along its face).
 
 ### A Low charge lamp under the Ping button and a Tanks full lamp under Burn methane
 

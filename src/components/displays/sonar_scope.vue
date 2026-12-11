@@ -1,11 +1,13 @@
 <!-- The sonar scope: a round phosphor screen centred on the boat, the control room's only view outside. Each ping's ring
-     sweeps out and lights the seabed it passes, rock missing from the chart included, drawn as the chart draws rock;
-     the picture fades until the next ping. Mines echo as crosses and deposits as rings named for their resource, and a
-     dashed circle shows the arm's reach. Rings mark distance only, never depth. -->
+     sweeps out and lights the seabed it passes, rock missing from the chart included: grain along the rock's face, in
+     another pattern each ping, over a faint fill. The picture fades until the next ping. Mines echo as rings with
+     spikes, deposits as triangles on the seabed named for their resource, and the dock as its dashed outline, named;
+     a dashed circle shows the arm's reach. Rings mark distance only, never depth. -->
 <script setup lang="ts">
 import {onMounted, ref} from 'vue'
 import {colorWithAlpha, prepareCanvas, tokenColor, useAnimationFrame} from '@/components/displays/canvas_support'
 import {COASTLINE_LEVEL, contourLines, type ContourLine} from '@/components/displays/chart_contours'
+import {grainSpecks} from '@/components/displays/sonar_grain'
 import {useScreenWear} from '@/components/rooms/part_paint'
 import {RESOURCE_NAMES} from '@/game/catalog'
 import type {Mission} from '@/game/mission'
@@ -20,22 +22,25 @@ const props = defineProps<{
 const canvas = ref<HTMLCanvasElement | null>(null)
 const drawWear = useScreenWear(canvas, 'sonar', true) // the round glass's smudges, over the picture
 const FLASH_SECONDS = 0.18 // how long an echo glows blue-white before fading through yellow-green
-const DEPOSIT_RING = 6 // a deposit's ring's radius, in CSS pixels
-const ROCK_FILL = 0.13 // opacity of the glow that fills the rock
-const SMALLEST_LETTERING = 12 // pixel size of the deposits' names on the smallest scope
-const LARGEST_LETTERING = 20 // and on the largest
-
-// The contour lines inside the rock: cells from open water and how bright each is
-const INNER_CONTOURS = [
-  [
-    1.5,
-    0.34,
-  ],
-  [
-    2.5,
-    0.2,
-  ],
-] as const
+const MINE_RING = 4.2 // a mine's ring's radius, in CSS pixels
+const MINE_SPIKE = 7.8 // how far its spikes reach from its centre
+const MINE_SPIKES = 6 // spikes round a mine
+const DEPOSIT_HALF_BASE = 5 // half a deposit's triangle's base, in CSS pixels
+const DEPOSIT_HEIGHT = 9 // its height
+const DEPOSIT_NAME_GAP = 4 // between its tip and its name's baseline
+const DOCK_NAME_INSET = 4 // the dock's name from its outline's left edge, in CSS pixels
+const DOCK_NAME_GAP = 5 // and above it
+const ROCK_FILL = 0.15 // opacity of the glow that fills the rock
+const ROCK_EDGE = 0.3 // opacity of the faint line along the rock's edge
+const SPECK_BRIGHTNESSES = [
+  0.3,
+  0.5,
+  0.75,
+  1,
+] // opacity of the grain's specks, faintest first
+const SMALLEST_LETTERING = 18 // pixel size of the names on the smallest scope
+const LARGEST_LETTERING = 30 // and on the largest
+const LETTERING_SHARE = 1.5 / 11 // pixel size of the names per pixel of the scope's radius, between the two
 
 /** What every part of the scope is drawn with */
 interface Scope {
@@ -73,70 +78,100 @@ function traceLines(scope: Scope, lines: ContourLine[], closeAll: boolean): void
 }
 
 /**
- * Draws the seabed the ping's ring has passed: the rock's glow, its fainter inner lines, then its glowing edge.
+ * Draws the seabed the ping's ring has passed: the rock's faint glow, the grain inside it along its face, then a faint
+ * line along its edge.
  * @param scope The scope.
- * @param glow The edge's glow, in CSS pixels.
+ * @param glow The specks' glow, in CSS pixels.
+ * @param pattern Which grain to draw: the ping's number.
  */
-function drawSeabed(scope: Scope, glow: number): void {
+function drawSeabed(scope: Scope, glow: number, pattern: number): void {
   const {
-    ctx, phosphor,
+    ctx, scale, phosphor,
   } = scope
-  const map = props.mission.map
-  const coastline = contourLines(map, COASTLINE_LEVEL, 'heard')
+  const mission = props.mission
+  const boat = mission.body
+  const range = mission.balance.sonarRange
+  const coastline = contourLines(mission.map, COASTLINE_LEVEL, 'heard')
   ctx.beginPath()
   traceLines(scope, coastline, true)
   ctx.fillStyle = colorWithAlpha(phosphor, ROCK_FILL)
   ctx.fill('evenodd')
-  ctx.lineJoin = 'round'
-  ctx.lineWidth = 1
-  for (const [
-    level,
-    brightness,
-  ] of INNER_CONTOURS) {
-    ctx.strokeStyle = colorWithAlpha(phosphor, brightness)
-    ctx.beginPath()
-    traceLines(scope, contourLines(map, level, 'heard'), false)
-    ctx.stroke()
-  }
+  ctx.save()
+  ctx.clip('evenodd')
   ctx.shadowColor = phosphor
   ctx.shadowBlur = glow
-  ctx.strokeStyle = colorWithAlpha(phosphor, 0.95)
-  ctx.lineWidth = 1.6
+  // One path per brightness, of the specks on the scope only
+  const specks = grainSpecks(mission.map, pattern).filter((speck) => Math.abs(speck.x - boat.x) <= range && Math.abs(speck.y - boat.y) <= range)
+  SPECK_BRIGHTNESSES.forEach((opacity, brightness) => {
+    ctx.fillStyle = colorWithAlpha(phosphor, opacity)
+    ctx.beginPath()
+    for (const speck of specks) {
+      if (speck.brightness === brightness) {
+        const size = speck.size * scale
+        ctx.rect((speck.x - boat.x) * scale - size / 2, (speck.y - boat.y) * scale - size / 2, size, size)
+      }
+    }
+    ctx.fill()
+  })
+  ctx.restore()
+  ctx.strokeStyle = colorWithAlpha(phosphor, ROCK_EDGE)
+  ctx.lineJoin = 'round'
+  ctx.lineWidth = 1
   ctx.beginPath()
   traceLines(scope, coastline, true)
   ctx.stroke()
-  ctx.shadowBlur = 0
 }
 
 /**
- * Draws one echo: a mine as a cross, a deposit as a ring with its resource's name.
+ * Draws one echo: a mine as a ring with spikes, a deposit as a triangle standing on the seabed with its resource's
+ * name above, the dock as its dashed outline with its name over its corner.
  * @param scope The scope.
  * @param echo The echo.
- * @param x Its position on the scope.
- * @param y Its position on the scope.
+ * @param x Its place on the scope: a mine's centre, the foot of a deposit's triangle, the dock's top left corner.
+ * @param y Its place on the scope.
  */
 function drawEcho(scope: Scope, echo: SonarReturn, x: number, y: number): void {
   const {
-    ctx,
+    ctx, scale,
   } = scope
-  ctx.lineWidth = 2
   ctx.beginPath()
   if (echo.kind === 'mine') {
-    ctx.moveTo(x - 6, y - 6)
-    ctx.lineTo(x + 6, y + 6)
-    ctx.moveTo(x + 6, y - 6)
-    ctx.lineTo(x - 6, y + 6)
+    ctx.lineWidth = 1.6
+    ctx.arc(x, y, MINE_RING, 0, Math.PI * 2)
+    for (let i = 0; i < MINE_SPIKES; i++) {
+      const angle = (i * Math.PI * 2) / MINE_SPIKES - Math.PI / 2
+      ctx.moveTo(x + Math.cos(angle) * MINE_RING, y + Math.sin(angle) * MINE_RING)
+      ctx.lineTo(x + Math.cos(angle) * MINE_SPIKE, y + Math.sin(angle) * MINE_SPIKE)
+    }
     ctx.stroke()
     return
   }
-  ctx.arc(x, y, DEPOSIT_RING, 0, Math.PI * 2)
+  if (echo.kind === 'dock') {
+    ctx.lineWidth = 1.5
+    ctx.setLineDash([
+      5,
+      4,
+    ])
+    ctx.strokeRect(x, y, echo.width * scale, echo.height * scale)
+    ctx.setLineDash([])
+    ctx.textAlign = 'left'
+    ctx.fillText('Dock', x + DOCK_NAME_INSET, y - DOCK_NAME_GAP)
+    return
+  }
+  ctx.lineWidth = 1.6
+  ctx.moveTo(x - DEPOSIT_HALF_BASE, y)
+  ctx.lineTo(x + DEPOSIT_HALF_BASE, y)
+  ctx.lineTo(x, y - DEPOSIT_HEIGHT)
+  ctx.closePath()
   ctx.stroke()
-  ctx.fillText(RESOURCE_NAMES[echo.resource], x + 9, y - 7)
+  ctx.textAlign = 'center'
+  ctx.fillText(RESOURCE_NAMES[echo.resource], x, y - DEPOSIT_HEIGHT - DEPOSIT_NAME_GAP)
 }
 
 /**
  * Where an echo is drawn on the scope, in CSS pixels from the boat. A deposit lies in the water cell over the rock it
- * stands on, at the cell's centre, so its ring is let down to rest on the seabed's line, which runs along the cell's foot.
+ * stands on, at the cell's centre, so its triangle is let down to stand on the seabed's line, which runs along the
+ * cell's foot.
  * @param scope The scope.
  * @param echo The echo.
  */
@@ -148,7 +183,7 @@ function echoPlace(scope: Scope, echo: SonarReturn): Point {
   if (echo.kind === 'deposit' && mission.map.isSolid(echo.x, echo.y + half + 1)) {
     return {
       x: x,
-      y: (echo.y + half - mission.body.y) * scope.scale - DEPOSIT_RING,
+      y: (echo.y + half - mission.body.y) * scope.scale,
     }
   }
   return {
@@ -263,7 +298,7 @@ function draw(): void {
         ctx.arc(originX, originY, reach * scale, 0, Math.PI * 2)
         ctx.clip()
         ctx.globalAlpha = fade
-        drawSeabed(scope, Math.max(2, radius / 40))
+        drawSeabed(scope, Math.max(1, radius / 80), ping.number)
         ctx.restore()
       }
       if (reach < balance.sonarRange) {
@@ -277,17 +312,19 @@ function draw(): void {
     }
 
     // Echoes: a blue-white flash, then a yellow-green afterglow that fades
-    const lettering = Math.max(SMALLEST_LETTERING, Math.min(LARGEST_LETTERING, radius / 11))
+    const lettering = Math.max(SMALLEST_LETTERING, Math.min(LARGEST_LETTERING, radius * LETTERING_SHARE))
     ctx.font = `${lettering}px ${getComputedStyle(canvas.value).getPropertyValue('--font-screen')}`
     for (const echo of mission.sonar.returns) {
       const age = mission.time - echo.appearsAt
-      if (age < 0) {
+      const fade = 1 - age / balance.sonarFadeSeconds
+      // Not reached yet, or faded out before the sonar's next step drops it
+      if (age < 0 || fade <= 0) {
         continue
       }
       const colour = age < FLASH_SECONDS ? flash : phosphor
       ctx.fillStyle = colour
       ctx.strokeStyle = colour
-      ctx.globalAlpha = Math.max(0, 1 - age / balance.sonarFadeSeconds)
+      ctx.globalAlpha = fade
       const place = echoPlace(scope, echo)
       drawEcho(scope, echo, place.x, place.y)
     }

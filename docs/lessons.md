@@ -234,7 +234,7 @@ Each entry: the rule, then one line on what broke and one on what now guards it,
 #### Place what stands on a drawn line by the line exactly as drawn, every nudge included
 
 - **Bug:** the arm camera's deposits could float up to a metre above the rough seabed or sink into it, because their placement ignored how far each outline point was nudged across. Again when the sonar scope replaced the camera: its deposit rings floated half a cell above the seabed's line, drawn at the deposits' cell centres while the line runs along the cells' feet; caught in the browser before it shipped.
-- **Guard:** the sonar lets a deposit's ring down onto the seabed's line under it (`echoPlace` in `src/components/displays/sonar_scope.vue`); `tests/components/displays/sonar_scope.test.ts`, "should rest each deposit's ring on the seabed's line under it".
+- **Guard:** the sonar stands a deposit's triangle on the seabed's line under it (`echoPlace` in `src/components/displays/sonar_scope.vue`); `tests/components/displays/sonar_scope.test.ts`, "should stand each deposit's triangle on the seabed's line under it, its name centred above".
 - **Seen:** 2026-12-06, 2026-12-10
 
 #### Skip a canvas frame while the canvas has no size: one error ends a display's frames for good

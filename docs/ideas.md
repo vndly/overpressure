@@ -1,3 +1,9 @@
+- Reactor sound
+- Do we have collision sounds?
+- Add sonar zoom in/out feature
+
+---
+
 ## Multiplayer
 
 - add difficulty level when starting a match (for playtesting)
