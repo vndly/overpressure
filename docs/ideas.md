@@ -7,34 +7,8 @@
 - create new maps
 - how to make the rooms more balanced so there is the same amount of work to do in each of them
 - translate the game to spanish and french
-- propose new map hazards (thermal vents, silt clouds, brine pools, rockfalls, animals, etc)
-  - **More seabed hazards (thermal vents, silt clouds, brine pools, rockfalls)** (_Barotrauma_, _Subnautica_, _Hadal_, _In Other Waters_) — Hot vents that shove the boat up and spike steam, kicked-up silt that temporarily blinds sonar, dense brine layers that abruptly shift buoyancy, and unstable cave roofs shaken down by blasts or heavy pings.
+- **More seabed hazards (thermal vents, silt clouds, brine pools, rockfalls)** (_Barotrauma_, _Subnautica_, _Hadal_, _In Other Waters_) — Hot vents that shove the boat up and spike steam, kicked-up silt that temporarily blinds sonar, dense brine layers that abruptly shift buoyancy, and unstable cave roofs shaken down by blasts or heavy pings. What about animals. What about eathquakes (screen shake) that cause rockfalls?
 - **Non-mining objectives & side salvage** (_Hadal_, _Barotrauma_, _Darkwater_, _Sortie_, _Wreck Runners_, _Blacktide Salvage_) — Optional wrecks, black-box recoveries, freight deliveries, or stranded escape pods along the route that pay bonuses or add unique weight and power demands.
-
----
-
-## Purchasing improvements
-
-If a mission is completed, the cargo can be sold.
-
-- Increase size of cargo
-- Improve hull to allow to go deeper
-- Improve fuel tanks (to go longer)
-- Improve batteries (max energy capacity)
-- Improve sonar (uses less energy, higher range)
-- Improve engine
-- Improve oxygen pump
-- Improve hydraulic pump
-- Improve battery
-- Improve tools (extinguisher, pump, welder)
-- Increase fuel capacity
-- Faster travel between rooms
-- Use less energy in some systems
-- Automation (a small pump in every room that slowly drains its water on its own, auto-oxygen)
-- Better cooling
-- Faster mining
-- Buy an automatic crew member
-- Repair the boath from the previous mission
 
 ---
 
@@ -61,14 +35,26 @@ If a mission is completed, the cargo can be sold.
 
 ---
 
-## From other games
+## Purchasing improvements
 
-- **Underwater beacon & frequency tuning** (_HighFleet_, _Voices of the Void_, _Signal Simulator_, _Morse Operator_) — Turning an analog frequency knob against an oscilloscope waveform to triangulate hidden wrecks or rare deposits that do not show up cleanly on standard sonar.
-- **Crew injuries & first-aid station** (_Barotrauma_, _UBOAT_, _Space Station 13_, _Bomber Crew_) — Fires, burst pipes, or mine blasts can burn or stun anyone standing in that room, slowing them until patched up at a medkit and raising the stakes of staying in a burning room to finish a job.
-- **External EVA airlock tasks** (_Barotrauma_, _What'Sub_, _Star Trucker_, _Murky Divers_, _Ostranauts_) — Sending a crewmate outside through an airlock to clear a fouled screw, cut into a wreck, or patch an external fitting while the crew watches their tether and air from inside.
-- **Asymmetric fault-code troubleshooting** (_Keep Talking and Nobody Explodes_, _Tin Can_, _Deep Sixed_, _PVKK_) — Complex failures flash a lamp code whose reset sequence lives on a physical schematic card in another room, rewarding clear spoken teamwork.
-- **Optional locked-station crew mode** (_Captain Sonar_, _Deep Water_, _Sync or Sink_, _Artemis_, _EmptyEpsilon_) — A crew mode where each player stays bound to assigned stations rather than walking everywhere, making verbal handoffs mandatory.
-- **Escalating run pressure** (_FTL_, _Pacific Drive_, _Space Alert_, _Lethal Company_, _Murky Divers_) — Seismic tremors gradually collapsing tunnels behind you or a closing dock window, forcing a push-your-luck call on when to stop mining and head for the exit.
-- **Between-mission upgrades, pre-dive loadouts & persistent hull repair** (_What'Sub_, _Barotrauma_, _Pacific Drive_, _Star Trucker_, _We Need to Go Deeper_, _ΔV: Rings of Saturn_) — Spend earnings across runs on deeper crush ratings, bigger holds, quieter drives, lasting hull repairs, and chosen spares or air bottles (each adding weight).
-- **Rival submarine cat-and-mouse** (_Captain Sonar_, _SubMachina_, _BATHYSPHERE_, _Contact_) — A second sub (AI or another crew) sharing the trench, competing for deposits or hunting each other by listening for pings and hiding in caves.
-- **Post-mission black-box chart replay** (_Captain Sonar_, _HighFleet_, _Submarine Sonar_) — On the mission report, overlay the boat's real path, hits, and extractions on the paper chart alongside where the player moved their grease-pencil mark, turning blind-navigation mistakes into a debrief without spoiling navigation during play.
+If a mission is completed, the cargo can be sold.
+
+- Increase size of cargo
+- Improve hull to allow to go deeper
+- Improve fuel tanks (to go longer)
+- Improve batteries (max energy capacity)
+- Improve sonar (uses less energy, higher range)
+- Improve engine
+- Improve oxygen pump
+- Improve hydraulic pump
+- Improve battery
+- Improve tools (extinguisher, pump, welder)
+- Increase fuel capacity
+- Faster travel between rooms
+- Use less energy in some systems
+- Automation (a small pump in every room that slowly drains its water on its own, auto-oxygen)
+- Better cooling
+- Faster mining
+- Buy an automatic crew member
+- Repair the boath from the previous mission
+- Increase max depth (to be able to play some missions)
