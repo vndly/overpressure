@@ -8,13 +8,9 @@
 ## Multiplayer
 
 - add difficulty level when starting a match (for playtesting)
-- how can we differentiate the different players in the top bar? how can we know where each player is and where it's going?
 - create new maps
-- The player creating the game is the captain. It's the one that selects the missions, spends money in improvements, etc
 - how to make the rooms more balanced so there is the same amount of work to do in each of them
 - translate the game to spanish and french
-- show in which room each player is and what they are doing (e.g. holding button for the oxygen generator)
-- sync all players when they all finish the load the game (new loading screen) and then make all show the rooms at the same time
 
 ---
 
