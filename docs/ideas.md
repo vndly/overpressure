@@ -1,11 +1,15 @@
 ## Todo
 
 - apocalypse review
+- improve map selector to see the map bigger
+- why the label says "Running\*"?
 - nickel and coal?
 - create new maps
 - how to make the rooms more balanced so there is the same amount of work to do in each of them
 - translate the game to spanish and french
-- propose new map hazards (falling rocks, vents, animals, etc)
+- propose new map hazards (thermal vents, silt clouds, brine pools, rockfalls, animals, etc)
+  - **More seabed hazards (thermal vents, silt clouds, brine pools, rockfalls)** (_Barotrauma_, _Subnautica_, _Hadal_, _In Other Waters_) — Hot vents that shove the boat up and spike steam, kicked-up silt that temporarily blinds sonar, dense brine layers that abruptly shift buoyancy, and unstable cave roofs shaken down by blasts or heavy pings.
+- **Non-mining objectives & side salvage** (_Hadal_, _Barotrauma_, _Darkwater_, _Sortie_, _Wreck Runners_, _Blacktide Salvage_) — Optional wrecks, black-box recoveries, freight deliveries, or stranded escape pods along the route that pay bonuses or add unique weight and power demands.
 
 ---
 
@@ -59,19 +63,6 @@ If a mission is completed, the cargo can be sold.
 
 ## From other games
 
-- **Watertight bulkhead doors** (_Barotrauma_, _FTL_, _UBOAT_, _Ballast_) — Heavy doors between rooms that can be dogged shut to block smoke, stop fires spreading, or starve a fire of oxygen at the cost of locking out that room's controls.
-- **Engine-order telegraph & room call buzzers** (_Wolfpack_, _HighFleet_, _Sync or Sink_, _Captain Sonar_) — Analog order dials (e.g., Ahead Slow / Stop / Full) and buzzers linking rooms so the navigator or pilot can signal orders to engineering without needing chat.
-- **Safety flip covers, interlocks & multi-step sequences** (_PVKK_, _Nauticrawl_, _HighFleet_, _Interkosmos_, _Nucleares_) — Hinged red safety flaps over risky controls (emergency blow, reactor scram, cargo jettison) and arm-then-trigger sequences so critical actions feel physical and cannot be hit by accident.
-- **Hands-on mining arm controls** (_Deep Water_, _Deep Salvage_, _Sub-Optimal_, _Drillmarine_, _Crabbin' Crew_) — Replace the single extract button with manual boom angle/extension dials or drill torque and jam gauges, turning blind mining guided by sonar callouts into a skill.
-- **Volatile and hazardous cargo** (_Barotrauma_, _Star Trucker_, _Pressure Express_, _Void Cargo: Equilibrium_) — Deep deposits or salvage with active hazards in the hold (shock-sensitive on impacts, heat-producing, or oxygen-draining), turning cargo dumping into an urgent tactical decision.
-- **Tethered scouting or retrieval ROV** (_Project SEVER_, _subROV_, _Scavenger SV-4_, _Duskers_) — A small tethered probe flown on a small monitor into shafts too narrow for the sub to scout mines or fetch small salvage, with a cable that can snag or snap if the boat drifts.
-- **More seabed hazards (thermal vents, silt clouds, brine pools, rockfalls)** (_Barotrauma_, _Subnautica_, _Hadal_, _In Other Waters_) — Hot vents that shove the boat up and spike steam, kicked-up silt that temporarily blinds sonar, dense brine layers that abruptly shift buoyancy, and unstable cave roofs shaken down by blasts or heavy pings.
-- **Drifting or sticky gauges & mechanical quirks** (_Pacific Drive_, _Deep Sixed_, _Tin Can_) — Impacts or deep pressure introduce subtle hardware faults (a stuck needle, drifting depth reading, or misbehaving relay) that the crew catches by cross-checking rooms and fixes by calibrating or tapping the unit.
-- **CO2 scrubbing alongside oxygen** (_Tin Can_, _Stationeers_, _Submersa_, _Ostranauts_, _Life Support_) — Track carbon dioxide buildup separately from oxygen supply, requiring periodic scrubbing or filter swaps before stale air impairs the crew.
-- **Consumable tool charges** (_HighFleet_, _Barotrauma_, _We Need to Go Deeper_, _Void Crew_) — Finite extinguisher pressure or welding rods that must be topped up or swapped at damage control after heavy emergencies.
-- **Mine-clearing or decoy charges** (_Barotrauma_, _Abyss Crew_, _Cold Waters_, _Full Metal Coffin_) — Scarce decoys or small charges launched to detonate a blocking mine from a safe distance, trading limited stock (and noise) to open a shortcut.
-- **Manual docking procedure** (_Ostranauts_, _Star Trucker_, _ΔV: Rings of Saturn_, _Reentry_, _Rogue System_) — Finish a mission by matching speed and depth inside the dock bay and throwing docking clamps or equalising pressure rather than ending on contact.
-- **Non-mining objectives & side salvage** (_Hadal_, _Barotrauma_, _Darkwater_, _Sortie_, _Wreck Runners_, _Blacktide Salvage_) — Optional wrecks, black-box recoveries, freight deliveries, or stranded escape pods along the route that pay bonuses or add unique weight and power demands.
 - **Underwater beacon & frequency tuning** (_HighFleet_, _Voices of the Void_, _Signal Simulator_, _Morse Operator_) — Turning an analog frequency knob against an oscilloscope waveform to triangulate hidden wrecks or rare deposits that do not show up cleanly on standard sonar.
 - **Crew injuries & first-aid station** (_Barotrauma_, _UBOAT_, _Space Station 13_, _Bomber Crew_) — Fires, burst pipes, or mine blasts can burn or stun anyone standing in that room, slowing them until patched up at a medkit and raising the stakes of staying in a burning room to finish a job.
 - **External EVA airlock tasks** (_Barotrauma_, _What'Sub_, _Star Trucker_, _Murky Divers_, _Ostranauts_) — Sending a crewmate outside through an airlock to clear a fouled screw, cut into a wreck, or patch an external fitting while the crew watches their tether and air from inside.

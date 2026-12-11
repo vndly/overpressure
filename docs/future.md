@@ -11,8 +11,8 @@
 - Crew play, postponed when it was built (2026-12-11): host migration, so a crew goes on when its host drops out; Play again for a crew; a Start now button for a crew not yet full; chat; protection against cheating clients (rules that let each player write only their own seat and actions); a local database emulator for the dev server; clearing finished crews out of the database
 - Add doors between rooms. By default they start closed.
   - Closed:
-    - Pros: floods and fires are contained within the room
+    - Pros: floods, fires and smoke are contained within the room
     - Cons: crossing from one room to the next takes more time because the character has to open a door, cross it and close it behind (all automatic).
   - Opened:
     - Pros: crossing from one room to the next is faster
-    - Cons: fires and flooding can affect neighbour rooms
+    - Cons: fires, smoke and flooding can affect neighbour rooms
