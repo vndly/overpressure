@@ -919,3 +919,59 @@ Each entry: the idea, the date, why it was cut, and what was chosen instead. Gro
 - **Date:** 2026-12-10
 - **Why cut:** passed over in the favicon review's third round (https://claude.ai/artifact/6shnAaS7qpM44x7pMK5n5k), which asked for a more realistic sonar circle; the user chose the range rings.
 - **Instead:** option C, "Range rings": a shaded scope face with a bright phosphor rim, two faint range rings and a crosshair, and a glowing sweep line whose trail fades smoothly behind it.
+
+## Multiplayer
+
+### Two players on the same job: their progress adding up, or the second player's button dead
+
+- **Date:** 2026-12-11
+- **Why cut:** progress adding up breaks the crew-size balance, which assumes one pair of hands per job; a dead button doesn't tell the player that someone else is pressing it.
+- **Instead:** one player per job; a job a crewmate holds shows its button pushed in, and it can't be pressed again.
+
+### Starting a crew mission short-handed: a host's Start now button, or no preset crew size with the host always starting
+
+- **Date:** 2026-12-11
+- **Why cut:** passed over; the user wants the simplest lobby.
+- **Instead:** the host picks the number of players, and the mission starts by itself once exactly that many have joined and loaded.
+
+### Solo play through the lobby, as a crew of one
+
+- **Date:** 2026-12-11
+- **Why cut:** passed over; solo would need a network and a sign-in for nothing.
+- **Instead:** Start mission stays offline as before; crew play is a separate path.
+
+### Showing crewmates only on the room strip, or on the strip with their job named
+
+- **Date:** 2026-12-11
+- **Why cut:** passed over; the strip alone doesn't point at the control a crewmate is working.
+- **Instead:** a name tag for each crewmate on the room strip, plus a floating label over the control a crewmate works in the room being viewed.
+
+### Drop-outs: any drop ending the match, a dropped player's tool going back to the rack, another player taking over as host
+
+- **Date:** 2026-12-11
+- **Why cut:** passed over; ending the match on any drop is harsh on flaky connections, and taking over as host is too much work for a prototype.
+- **Instead:** the mission ends for everyone if the host drops; a crewmate who drops leaves their crew member idle, keeping its tool, and can rejoin.
+
+### Other ways into crew play on the home screen: Solo and Crew tabs on the card, a separate Crew play dialog
+
+- **Date:** 2026-12-11
+- **Why cut:** passed over in the crew play review (https://claude.ai/artifact/AUymf1mGjQrGGmWkwXjKT6); the user chose the crew size on the card.
+- **Instead:** option C, "Crew size on the card": keys 1 to 4 under the map's plate, 1 starting a solo mission as before and 2 to 4 creating a crew, with a Join a crew panel (code field and open crews) beside the card, below it on phones.
+
+### Other lobbies: today's loading card with a code and a bar per player, a phosphor screen listing the crew
+
+- **Date:** 2026-12-11
+- **Why cut:** passed over in the crew play review (https://claude.ai/artifact/AUymf1mGjQrGGmWkwXjKT6); the user chose the seats on the chart card.
+- **Instead:** option B, "Seats on the chart card": over the home screen's photograph, the map's chart, the crew's code with Copy, and a seat per player with a lamp (dark empty, amber loading, green ready).
+
+### Other crewmate marks on the room strip: name plates hanging under the room and sliding along a walk, lettered lamps in the room's box
+
+- **Date:** 2026-12-11
+- **Why cut:** passed over in the crew play review (https://claude.ai/artifact/AUymf1mGjQrGGmWkwXjKT6); the user chose names in the room's box.
+- **Instead:** option C, "Names in the room, dashed while walking": a crewmate's name plate in their room's box, moved to the destination at once and dashed until they arrive.
+
+### Other marks on a control a crewmate works: a paper lockout tag, a floating phosphor callout
+
+- **Date:** 2026-12-11
+- **Why cut:** passed over in the crew play review (https://claude.ai/artifact/AUymf1mGjQrGGmWkwXjKT6); the user chose the engraved name plate.
+- **Instead:** option A, "Name plate on the control": an engraved plate with the crewmate's colour stripe, pinned to the control's top-right corner.

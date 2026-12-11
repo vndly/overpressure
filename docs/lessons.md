@@ -50,6 +50,18 @@ Each entry: the rule, then one line on what broke and one on what now guards it,
 - **Guard:** `hullWarning` and `mineShoveSpeed` in `src/game/balance.ts`; `tests/components/rooms/control_room.test.ts`, "should mark the hull gauge red below the hull warning"; `tests/game/mission.test.ts`, "should set off a mine the boat runs into, …" checks the shove.
 - **Seen:** 2026-12-07
 
+#### When several crew members work in one step, a job checked at the step's start checks again for what it takes before taking it
+
+- **Bug:** with a crew of several, one crew member's dump and another's burn of the last unit of methane could finish on the same step: both were cleared to work at the step's start, so the burn fed a full unit of fuel the hold no longer had, or the dump sounded for a unit already gone. Caught by review.
+- **Guard:** the burn feeds only while methane is aboard and the dump tells only of a unit it truly let out (`work` and `dump` in `src/game/mission.ts`); `tests/game/mission.test.ts`, "should take the last unit of methane once when one crew member's dump and another's burn finish on the same step", both orders.
+- **Seen:** 2026-12-11
+
+#### Copy the mission's data through JSON, never `structuredClone`: the game screen keeps the mission inside Vue's reactive wrapper, which can't be cloned
+
+- **Bug:** the mission's snapshot copied its parts with `structuredClone`, which throws on the reactive wrapper the game screen keeps every mission in, so the first snapshot taken in the game would have failed. Caught by review.
+- **Guard:** `snapshot` and `restore` copy through JSON (`src/game/mission.ts`); `tests/game/mission.test.ts`, "should take and restore a snapshot through the reactive wrapper the game screen keeps the mission in".
+- **Seen:** 2026-12-11
+
 ### Interface
 
 #### A new state that holds the game must be checked against every way the other holds are set, not only the keys

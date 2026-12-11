@@ -2,7 +2,7 @@
  * Seeded pseudo-random numbers (mulberry32), so a mission and its tests can be replayed exactly.
  */
 export class Random {
-  private state: number // advances on every draw
+  state: number // advances on every draw; read and set to carry a mission over to another computer
 
   /**
    * Starts the sequence.

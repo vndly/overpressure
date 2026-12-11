@@ -27,7 +27,7 @@ export class Hull {
     damage: 0,
   } // water standing in each room, on the flood level's scale
   leaks: Leak[] = [] // open leaks, oldest first
-  private nextLeakId = 1 // the id the next leak gets
+  nextLeakId = 1 // the id the next leak gets
   private readonly balance: Balance // the mission's balance values
 
   /**

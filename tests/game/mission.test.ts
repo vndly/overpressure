@@ -1,6 +1,8 @@
 import {describe, it, expect, vi, afterEach} from 'vitest'
+import {reactive} from 'vue'
 import {MAX_CREW, RESOURCE_BALANCE, TOOL_WALK_FACTORS} from '@/game/balance'
-import type {RoomId} from '@/game/catalog'
+import {ROOMS_BOW_TO_STERN, type RoomId} from '@/game/catalog'
+import type {CrewInput} from '@/game/crew_input'
 import {KESTREL_TRENCH} from '@/game/kestrel_trench_layout'
 import {Mission, type HeldAction} from '@/game/mission'
 import type {MapLayout} from '@/game/mission_map'
@@ -60,6 +62,36 @@ function testMission(crewSize = 1): Mission {
     crewSize: crewSize,
     seed: 1,
   })
+}
+
+/**
+ * A mission on the test sea with a crew aboard.
+ * @param members How many crew members.
+ * @param local The crew member this computer's player works.
+ */
+function crewMission(members: number, local = 0): Mission {
+  return new Mission({
+    layout: TEST_SEA,
+    crewSize: Math.max(1, members),
+    seed: 1,
+    crewMembers: members,
+    localMember: local,
+  })
+}
+
+/**
+ * Stands a crew member in a room at once.
+ * @param mission The mission.
+ * @param index The crew member.
+ * @param room Where to stand.
+ */
+function placeMember(mission: Mission, index: number, room: RoomId): void {
+  const member = mission.crewMembers[index]
+  if (member === undefined) {
+    throw new Error(`The test expects crew member ${index}`)
+  }
+  member.destination = room
+  member.position = ROOMS_BOW_TO_STERN.indexOf(room)
 }
 
 /**
@@ -2044,6 +2076,800 @@ describe('Mission', () => {
       })
       expect(mission.time).toBeGreaterThan(200)
       expect(mission.time).toBeLessThan(600)
+    })
+  })
+
+  describe('crew of several', () => {
+    it('should put the whole crew in the control room, this computer\'s player the crew member named', () => {
+      const mission = crewMission(3, 2)
+      expect(mission.crewMembers.map((member) => member.room)).toEqual([
+        'control',
+        'control',
+        'control',
+      ])
+      expect(mission.crew).toBe(mission.crewMembers[2])
+    })
+
+    it.each([
+      [
+        3,
+        3,
+      ],
+      [
+        2,
+        -1,
+      ],
+      [
+        0,
+        0,
+      ],
+    ])('should refuse to start with no crew member %i of a crew of %i', (members, local) => {
+      expect(() => crewMission(members, local)).toThrow(RangeError)
+    })
+
+    it('should walk every crew member at once and tell each arrival', () => {
+      const mission = crewMission(2)
+      mission.apply(0, {
+        kind: 'walk',
+        room: 'pilot',
+      })
+      mission.apply(1, {
+        kind: 'walk',
+        room: 'engine',
+      })
+      run(mission, 10)
+      expect(mission.crewMembers.map((member) => member.room)).toEqual([
+        'pilot',
+        'engine',
+      ])
+      expect(mission.takeEvents().filter((event) => event.kind === 'arrived')).toEqual([
+        {
+          kind: 'arrived',
+          room: 'pilot',
+        },
+        {
+          kind: 'arrived',
+          room: 'engine',
+        },
+      ])
+    })
+
+    it('should keep a job to the one crew member holding it, while another works the next control', () => {
+      const mission = crewMission(2)
+      placeMember(mission, 0, 'maintenance')
+      placeMember(mission, 1, 'maintenance')
+      mission.oxygen.level = 50
+      mission.hydraulics.pressure = 50
+      const oxygen: HeldAction = {
+        kind: 'oxygen',
+      }
+      expect(mission.apply(0, {
+        kind: 'hold',
+        action: oxygen,
+      })).toBe(true)
+      expect(mission.apply(1, {
+        kind: 'hold',
+        action: oxygen,
+      })).toBe(false)
+      expect(mission.holderOf(oxygen)).toBe(0)
+      expect(mission.apply(1, {
+        kind: 'hold',
+        action: {
+          kind: 'hydraulics',
+        },
+      })).toBe(true)
+      mission.step(Mission.STEP_SECONDS)
+      expect(mission.oxygen.level).toBeGreaterThan(50)
+      expect(mission.hydraulics.pressure).toBeGreaterThan(50)
+    })
+
+    it('should let a crew member take over a job once its holder lets go', () => {
+      const mission = crewMission(2)
+      placeMember(mission, 0, 'maintenance')
+      placeMember(mission, 1, 'maintenance')
+      mission.oxygen.level = 50
+      const oxygen: HeldAction = {
+        kind: 'oxygen',
+      }
+      mission.apply(0, {
+        kind: 'hold',
+        action: oxygen,
+      })
+      mission.apply(0, {
+        kind: 'release',
+      })
+      expect(mission.apply(1, {
+        kind: 'hold',
+        action: oxygen,
+      })).toBe(true)
+      expect(mission.holderOf(oxygen)).toBe(1)
+    })
+
+    it('should count the arm as one job, whatever deposit each crew member aims it at', () => {
+      const mission = crewMission(2)
+      first(mission.crewMembers).holding = {
+        kind: 'extract',
+        depositId: 1,
+      }
+      expect(mission.holderOf({
+        kind: 'extract',
+        depositId: 2,
+      })).toBe(0)
+    })
+
+    it('should tell a pump job by the room it is held in', () => {
+      const mission = crewMission(2)
+      placeMember(mission, 1, 'engine')
+      const pumper = mission.crewMembers[1]
+      if (pumper === undefined) {
+        throw new Error('The test expects a second crew member')
+      }
+      pumper.holding = {
+        kind: 'pump',
+      }
+      expect(mission.holderOf({
+        kind: 'pump',
+      }, 'engine')).toBe(1)
+      expect(mission.holderOf({
+        kind: 'pump',
+      }, 'pilot')).toBeNull()
+    })
+
+    it('should keep the rack\'s one tool of each kind in one crew member\'s hands', () => {
+      const mission = crewMission(2)
+      placeMember(mission, 0, 'damage')
+      placeMember(mission, 1, 'damage')
+      expect(mission.apply(0, {
+        kind: 'takeTool',
+        tool: 'welder',
+      })).toBe(true)
+      expect(mission.apply(1, {
+        kind: 'takeTool',
+        tool: 'welder',
+      })).toBe(false)
+      expect(mission.apply(1, {
+        kind: 'takeTool',
+        tool: 'pump',
+      })).toBe(true)
+      expect(mission.toolsOffRack).toEqual([
+        'welder',
+        'pump',
+      ])
+      mission.apply(0, {
+        kind: 'returnTool',
+        tool: 'welder',
+      })
+      expect(mission.apply(1, {
+        kind: 'returnTool',
+        tool: 'welder',
+      })).toBe(false)
+      expect(mission.toolsOffRack).toEqual(['pump'])
+    })
+
+    it('should let go of a crew member\'s job when they walk off, leaving the others\' alone', () => {
+      const mission = crewMission(2)
+      placeMember(mission, 0, 'maintenance')
+      placeMember(mission, 1, 'maintenance')
+      mission.oxygen.level = 50
+      mission.hydraulics.pressure = 50
+      mission.apply(0, {
+        kind: 'hold',
+        action: {
+          kind: 'oxygen',
+        },
+      })
+      mission.apply(1, {
+        kind: 'hold',
+        action: {
+          kind: 'hydraulics',
+        },
+      })
+      mission.apply(0, {
+        kind: 'walk',
+        room: 'engine',
+      })
+      mission.step(Mission.STEP_SECONDS)
+      expect(mission.crewMembers.map((member) => member.holding)).toEqual([
+        null,
+        {
+          kind: 'hydraulics',
+        },
+      ])
+    })
+
+    it('should ping on Auto while anyone stands in the control room, and only then', () => {
+      const mission = crewMission(2)
+      mission.apply(1, {
+        kind: 'sonarAuto',
+        on: true,
+      })
+      mission.apply(0, {
+        kind: 'walk',
+        room: 'pilot',
+      })
+      mission.takeEvents()
+      run(mission, 12)
+      expect(mission.takeEvents().filter((event) => event.kind === 'ping').length).toBeGreaterThan(0)
+      mission.apply(1, {
+        kind: 'walk',
+        room: 'pilot',
+      })
+      run(mission, 4)
+      mission.takeEvents()
+      run(mission, 12)
+      expect(mission.takeEvents().filter((event) => event.kind === 'ping')).toEqual([])
+    })
+
+    it('should keep one pencil mark on the chart for the whole crew', () => {
+      const mission = crewMission(2, 0)
+      mission.apply(1, {
+        kind: 'chartMark',
+        point: {
+          x: 100,
+          y: 50,
+        },
+      })
+      expect(mission.chartMark).toEqual({
+        x: 100,
+        y: 50,
+      })
+    })
+
+    it('should let two crew members dump two resources at once without undoing each other\'s work', () => {
+      const mission = crewMission(2)
+      placeMember(mission, 0, 'mining')
+      placeMember(mission, 1, 'mining')
+      mission.cargo.add('methane')
+      mission.cargo.add('lithium')
+      mission.apply(0, {
+        kind: 'hold',
+        action: {
+          kind: 'dump',
+          resource: 'methane',
+        },
+      })
+      mission.apply(1, {
+        kind: 'hold',
+        action: {
+          kind: 'dump',
+          resource: 'lithium',
+        },
+      })
+      run(mission, mission.balance.dumpSecondsPerUnit + 0.1)
+      expect(mission.cargo.units.methane).toBe(0)
+      expect(mission.cargo.units.lithium).toBe(0)
+    })
+
+    it.each([
+      [
+        'dump',
+        'burn',
+      ],
+      [
+        'burn',
+        'dump',
+      ],
+    ])('should take the last unit of methane once when one crew member\'s %s and another\'s %s finish on the same step', (firstJob, secondJob) => {
+      const mission = crewMission(2)
+      placeMember(mission, 0, 'mining')
+      placeMember(mission, 1, 'mining')
+      mission.cargo.add('methane')
+      mission.reactor.fuel = 10
+      // Both jobs half a step from finishing their unit
+      mission.reactor.burnSeconds = mission.balance.burnSecondsPerUnit - Mission.STEP_SECONDS / 2
+      for (const member of mission.crewMembers) {
+        member.dumpResource = 'methane'
+        member.dumpSeconds = mission.balance.dumpSecondsPerUnit - Mission.STEP_SECONDS / 2
+      }
+      const jobs: Record<string, HeldAction> = {
+        dump: {
+          kind: 'dump',
+          resource: 'methane',
+        },
+        burn: {
+          kind: 'burn',
+        },
+      }
+      const [
+        firstAction,
+        secondAction,
+      ] = [
+        jobs[firstJob],
+        jobs[secondJob],
+      ]
+      if (firstAction === undefined || secondAction === undefined) {
+        throw new Error('The test expects a dump and a burn')
+      }
+      mission.apply(0, {
+        kind: 'hold',
+        action: firstAction,
+      })
+      mission.apply(1, {
+        kind: 'hold',
+        action: secondAction,
+      })
+      mission.takeEvents()
+      mission.step(Mission.STEP_SECONDS)
+      const kinds = mission.takeEvents().map((event) => event.kind)
+      const burnt = kinds.filter((kind) => kind === 'burnt').length
+      const dumped = kinds.filter((kind) => kind === 'dumped').length
+      expect(burnt + dumped).toBe(1)
+      expect(mission.cargo.units.methane).toBe(0)
+      // The reactor burns a little fuel over the step
+      expect(mission.reactor.fuel).toBeCloseTo(10 + burnt * mission.balance.fuelPerMethane, 1)
+    })
+
+    it('should let go of every crew member\'s job when the mission ends', () => {
+      const mission = crewMission(2)
+      placeMember(mission, 0, 'maintenance')
+      placeMember(mission, 1, 'maintenance')
+      mission.oxygen.level = 50
+      mission.hydraulics.pressure = 50
+      mission.apply(0, {
+        kind: 'hold',
+        action: {
+          kind: 'oxygen',
+        },
+      })
+      mission.apply(1, {
+        kind: 'hold',
+        action: {
+          kind: 'hydraulics',
+        },
+      })
+      mission.end({
+        kind: 'lost',
+        cause: 'hull',
+      })
+      expect(mission.crewMembers.map((member) => member.holding)).toEqual([
+        null,
+        null,
+      ])
+    })
+
+    it.each(Array.from({
+      length: MAX_CREW,
+    }, (_, i) => i + 1))('should add up the draw of every crew member\'s job, for a crew of %i', (crewSize) => {
+      const oneJob = new Mission({
+        layout: TEST_SEA,
+        crewSize: crewSize,
+        seed: 1,
+        crewMembers: 2,
+      })
+      const twoJobs = new Mission({
+        layout: TEST_SEA,
+        crewSize: crewSize,
+        seed: 1,
+        crewMembers: 2,
+      })
+      for (const mission of [
+        oneJob,
+        twoJobs,
+      ]) {
+        placeMember(mission, 0, 'maintenance')
+        placeMember(mission, 1, 'maintenance')
+        mission.oxygen.level = 50
+        mission.hydraulics.pressure = 50
+        mission.apply(0, {
+          kind: 'hold',
+          action: {
+            kind: 'oxygen',
+          },
+        })
+      }
+      twoJobs.apply(1, {
+        kind: 'hold',
+        action: {
+          kind: 'hydraulics',
+        },
+      })
+      oneJob.step(Mission.STEP_SECONDS)
+      twoJobs.step(Mission.STEP_SECONDS)
+      expect(twoJobs.grid.battery).toBeLessThan(oneJob.grid.battery)
+    })
+  })
+
+  describe('apply', () => {
+    it.each([
+      [
+        'pilot',
+        {
+          kind: 'thrust',
+          value: 0.5,
+        },
+      ],
+      [
+        'pilot',
+        {
+          kind: 'ballast',
+          value: 0.2,
+        },
+      ],
+      [
+        'engine',
+        {
+          kind: 'powerValve',
+          radians: 1,
+        },
+      ],
+      [
+        'control',
+        {
+          kind: 'sonarAuto',
+          on: true,
+        },
+      ],
+      [
+        'control',
+        {
+          kind: 'chartMark',
+          point: {
+            x: 10,
+            y: 10,
+          },
+        },
+      ],
+      [
+        'damage',
+        {
+          kind: 'takeTool',
+          tool: 'welder',
+        },
+      ],
+    ] satisfies [RoomId, CrewInput][])('should work a control in the %s for any crew member standing there, and only there', (room, input) => {
+      const away = crewMission(2)
+      placeMember(away, 1, room === 'pilot' ? 'engine' : 'pilot')
+      expect(away.apply(1, input)).toBe(false)
+      const there = crewMission(2)
+      placeMember(there, 1, room)
+      expect(there.apply(1, input)).toBe(true)
+    })
+
+    it('should do for a crew member what this computer\'s player\'s own controls do', () => {
+      const byHand = crewMission(2, 1)
+      const byMessage = crewMission(2, 0)
+      placeMember(byHand, 1, 'pilot')
+      placeMember(byMessage, 1, 'pilot')
+      byHand.setThrust(0.75)
+      byMessage.apply(1, {
+        kind: 'thrust',
+        value: 0.75,
+      })
+      expect(byMessage.helm.thrust).toBe(byHand.helm.thrust)
+      expect(byMessage.helm.thrust).toBe(0.75)
+    })
+
+    it('should tell the listener of this computer\'s player\'s actions only', () => {
+      const mission = crewMission(2)
+      const heard: CrewInput[] = []
+      mission.onLocalInput = (input) => heard.push(input)
+      mission.walkTo('pilot')
+      mission.apply(1, {
+        kind: 'walk',
+        room: 'engine',
+      })
+      expect(heard).toEqual([
+        {
+          kind: 'walk',
+          room: 'pilot',
+        },
+      ])
+    })
+
+    it('should refuse a crew member who isn\'t aboard, and every action once the mission is over', () => {
+      const mission = crewMission(2)
+      expect(mission.apply(2, {
+        kind: 'walk',
+        room: 'pilot',
+      })).toBe(false)
+      mission.end({
+        kind: 'lost',
+        cause: 'hull',
+      })
+      expect(mission.apply(0, {
+        kind: 'walk',
+        room: 'pilot',
+      })).toBe(false)
+      expect(first(mission.crewMembers).destination).toBe('control')
+    })
+  })
+
+  describe('touches', () => {
+    it('should remember whose hand last worked a lever, and when', () => {
+      const mission = crewMission(2)
+      placeMember(mission, 0, 'pilot')
+      placeMember(mission, 1, 'pilot')
+      mission.apply(1, {
+        kind: 'thrust',
+        value: 0.5,
+      })
+      expect(mission.touches.thrust).toEqual({
+        member: 1,
+        time: 0,
+      })
+      run(mission, 1)
+      mission.apply(0, {
+        kind: 'thrust',
+        value: 0.25,
+      })
+      expect(mission.touches.thrust?.member).toBe(0)
+      expect(mission.touches.thrust?.time).toBeCloseTo(mission.time)
+    })
+
+    it('should leave a control untouched by a crew member who couldn\'t reach it', () => {
+      const mission = crewMission(2)
+      mission.apply(1, {
+        kind: 'thrust',
+        value: 0.5,
+      })
+      expect(mission.touches.thrust).toBeUndefined()
+    })
+  })
+
+  describe('snapshot', () => {
+    /**
+     * The crew's actions for one step of a scripted mission: walks, jobs, levers and valves, each crew member busy in
+     * their own room.
+     * @param mission The mission to act on.
+     * @param step The step's number.
+     */
+    function script(mission: Mission, step: number): void {
+      const at = (index: number, when: number, input: CrewInput): void => {
+        if (step === when && index < mission.crewMembers.length) {
+          mission.apply(index, input)
+        }
+      }
+      at(0, 0, {
+        kind: 'sonarAuto',
+        on: true,
+      })
+      at(0, 10, {
+        kind: 'walk',
+        room: 'pilot',
+      })
+      at(0, 120, {
+        kind: 'thrust',
+        value: 1,
+      })
+      at(0, 400, {
+        kind: 'ballast',
+        value: 0.8,
+      })
+      at(1, 5, {
+        kind: 'walk',
+        room: 'maintenance',
+      })
+      at(1, 200, {
+        kind: 'hold',
+        action: {
+          kind: 'oxygen',
+        },
+      })
+      at(2, 5, {
+        kind: 'walk',
+        room: 'damage',
+      })
+      at(2, 250, {
+        kind: 'takeTool',
+        tool: 'welder',
+      })
+      at(3, 5, {
+        kind: 'walk',
+        room: 'engine',
+      })
+      if (step >= 200 && step < 260 && mission.crewMembers.length > 3) {
+        mission.apply(3, {
+          kind: 'powerValve',
+          radians: 0.05,
+        })
+      }
+      if (step === 350) {
+        const leak = mission.hull.leaks.find((candidate) => candidate.room === 'damage')
+        if (leak !== undefined) {
+          at(2, 350, {
+            kind: 'hold',
+            action: {
+              kind: 'weld',
+              leakId: leak.id,
+            },
+          })
+        }
+      }
+    }
+
+    /**
+     * A snapshot as the crew's database hands it back: through JSON, with every null, empty list and empty record
+     * dropped.
+     * @param value The snapshot, or a part of it.
+     */
+    function throughDatabase<T>(value: T): T {
+      const tidy = (part: unknown): unknown => {
+        if (Array.isArray(part)) {
+          const items = part.map(tidy).filter((item) => item !== undefined)
+          return items.length === 0 ? undefined : items
+        }
+        if (part !== null && typeof part === 'object') {
+          const entries = Object.entries(part).map(([
+            key,
+            item,
+          ]) => [
+            key,
+            tidy(item),
+          ]).filter(([
+            , item,
+          ]) => item !== undefined)
+          return entries.length === 0 ? undefined : Object.fromEntries(entries)
+        }
+        return part === null ? undefined : part
+      }
+      return tidy(JSON.parse(JSON.stringify(value))) as T
+    }
+
+    it.each(Array.from({
+      length: MAX_CREW,
+    }, (_, i) => i + 1))('should carry a crew of %i over to another computer, where it runs on exactly as it would have', (crewSize) => {
+      const make = (seed: number): Mission => new Mission({
+        layout: KESTREL_TRENCH,
+        crewSize: crewSize,
+        seed: seed,
+        crewMembers: crewSize,
+      })
+      const original = make(7)
+      for (let step = 0; step < 300; step++) {
+        if (step === 30) {
+          original.mineBlast('damage')
+        }
+        script(original, step)
+        original.step(Mission.STEP_SECONDS)
+      }
+      // Work the script leaves at its start, set midway so the copy can't match it by starting from scratch
+      original.extractSeconds = 1.25
+      original.extractDepositId = first(original.deposits).id
+      const member = first(original.crewMembers)
+      member.pumpSeconds = 0.5
+      member.dumpSeconds = 0.25
+      member.dumpResource = 'gold'
+      const copy = make(999)
+      copy.restore(throughDatabase(original.snapshot))
+      expect(copy.snapshot).toEqual(original.snapshot)
+      for (let step = 300; step < 900; step++) {
+        script(original, step)
+        script(copy, step)
+        original.step(Mission.STEP_SECONDS)
+        copy.step(Mission.STEP_SECONDS)
+      }
+      expect(copy.snapshot).toEqual(original.snapshot)
+    })
+
+    it('should take and restore a snapshot through the reactive wrapper the game screen keeps the mission in', () => {
+      const original = crewMission(2)
+      original.mineBlast('engine')
+      original.hold({
+        kind: 'oxygen',
+      })
+      const wrapped = reactive(crewMission(2))
+      wrapped.restore(reactive(original.snapshot))
+      expect(wrapped.snapshot).toEqual(original.snapshot)
+    })
+
+    it('should write a restored state into the systems already aboard', () => {
+      const original = crewMission(2)
+      original.mineBlast('engine')
+      const copy = crewMission(2)
+      const grid = copy.grid
+      const hull = copy.hull
+      const member = copy.crewMembers[1]
+      copy.restore(original.snapshot)
+      expect(copy.grid).toBe(grid)
+      expect(copy.hull).toBe(hull)
+      expect(copy.crewMembers[1]).toBe(member)
+      expect(copy.hull.leaks).toEqual(original.hull.leaks)
+    })
+
+    it('should keep no part of a snapshot shared with the mission it was taken from or restored into', () => {
+      const original = crewMission(2)
+      original.mineBlast('engine')
+      const snapshot = original.snapshot
+      const copy = crewMission(2)
+      copy.restore(snapshot)
+      first(original.hull.leaks).size = 0.01
+      first(copy.hull.leaks).size = 0.02
+      expect(first(snapshot.hull.leaks ?? []).size).toBe(1)
+    })
+  })
+
+  describe('authority', () => {
+    /**
+     * A mission on a sea that leaves chance and the mission's end to another computer.
+     * @param layout The seabed.
+     */
+    function follower(layout: MapLayout = TEST_SEA): Mission {
+      return new Mission({
+        layout: layout,
+        crewSize: 2,
+        seed: 1,
+        crewMembers: 2,
+        authority: false,
+      })
+    }
+
+    it('should let no fire spread, and draw no chance, without authority', () => {
+      const mission = follower()
+      const before = mission.snapshot.random
+      mission.startFire('engine')
+      first(mission.fireWatch.fires).size = 1
+      runAtOxygen(mission, 120, 100)
+      expect(mission.fireWatch.fires.map((fire) => fire.room)).toEqual(['engine'])
+      expect(mission.snapshot.random).toBe(before)
+    })
+
+    it('should open no seam below the depth limit without authority, though the hull still suffers', () => {
+      const mission = follower(DEEP_SEA)
+      mission.body.y = mission.balance.depthLimit + 100
+      const before = mission.snapshot.random
+      runAtOxygen(mission, 60, 100, () => {
+        mission.body.y = mission.balance.depthLimit + 100
+      })
+      expect(mission.hull.leaks).toEqual([])
+      expect(mission.hull.strength).toBeLessThan(100)
+      expect(mission.snapshot.random).toBe(before)
+    })
+
+    it('should leave a hit against rock to the host', () => {
+      const mission = follower(WALLED_SEA)
+      mission.body.x = 480
+      mission.body.velocityX = 6
+      run(mission, 2)
+      expect(mission.takeEvents().filter((event) => event.kind === 'collision')).toEqual([])
+      expect(mission.hull.strength).toBe(100)
+    })
+
+    it('should leave a mine to the host', () => {
+      const mission = follower()
+      const host = testMission(2)
+      for (const each of [
+        mission,
+        host,
+      ]) {
+        const mine = first(each.mines)
+        each.body.x = mine.x
+        each.body.y = mine.y
+        each.step(Mission.STEP_SECONDS)
+      }
+      expect(first(mission.mines).detonated).toBe(false)
+      expect(first(host.mines).detonated).toBe(true)
+    })
+
+    it('should leave the mission\'s end to the host', () => {
+      const mission = follower()
+      mission.oxygen.level = 0
+      mission.step(Mission.STEP_SECONDS)
+      expect(mission.outcome).toBeNull()
+    })
+
+    it('should send no ping on Auto without authority, leaving the host\'s to come', () => {
+      const mission = follower()
+      mission.apply(0, {
+        kind: 'sonarAuto',
+        on: true,
+      })
+      run(mission, 6)
+      expect(mission.takeEvents().filter((event) => event.kind === 'ping')).toEqual([])
+    })
+
+    it('should take on the host\'s fires, leaks, trips and end from its snapshot', () => {
+      const mission = follower()
+      const host = crewMission(2)
+      host.mineBlast('engine')
+      host.end({
+        kind: 'lost',
+        cause: 'hull',
+      })
+      mission.restore(host.snapshot)
+      expect(mission.fireWatch.fires).toEqual(host.fireWatch.fires)
+      expect(mission.hull.leaks).toEqual(host.hull.leaks)
+      expect(mission.breakers.tripped).toEqual(host.breakers.tripped)
+      expect(mission.outcome).toEqual(host.outcome)
     })
   })
 })

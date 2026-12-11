@@ -14,12 +14,14 @@ import {RESOURCE_NAMES,
   type RoomId,
   type SystemId,
   type ToolId} from '@/game/catalog'
+import {INPUT_CONTROLS, type ControlId, type ControlTouch, type CrewInput} from '@/game/crew_input'
 import {CrewMember} from '@/game/crew_member'
 import {FireWatch} from '@/game/fire_watch'
 import {Helm} from '@/game/helm'
 import {Hull} from '@/game/hull'
 import {Hydraulics} from '@/game/hydraulics'
 import {MissionMap, type DepositLayout, type MapLayout, type MineLayout, type Point} from '@/game/mission_map'
+import type {MissionSnapshot} from '@/game/mission_snapshot'
 import {OxygenSupply} from '@/game/oxygen_supply'
 import {PowerGrid} from '@/game/power_grid'
 import {Random} from '@/game/random'
@@ -148,11 +150,15 @@ export interface MissionOptions {
   layout: MapLayout // the seabed
   crewSize: number // sets the balance; 1 is the most forgiving
   seed: number // drives every random event, so a mission can be replayed
+  crewMembers?: number // how many players are aboard, each with a crew member; one unless told
+  localMember?: number // the crew member this computer's player works, by index; the first unless told
+  authority?: boolean // whether this computer decides what chance brings (fires, leaks, trips, hits) and the end; true unless told
 }
 
 /**
  * Runs one mission. The screens call its actions when the player works a control and `step` on every
- * tick; everything else follows from the rules here.
+ * tick; everything else follows from the rules here. Every crew member aboard walks, holds a job and carries a tool of
+ * their own; the actions without a crew member named are this computer's player's.
  */
 export class Mission {
   static readonly STEP_SECONDS = 1 / 30 // the simulation's fixed step
@@ -161,7 +167,11 @@ export class Mission {
   readonly crewSize: number // how many players the balance is set for
   readonly map: MissionMap // the seabed
   time = 0 // seconds since the mission started
-  crew: CrewMember // the one player aboard
+  crewMembers: CrewMember[] // everyone aboard, a crew member per player
+  readonly localMember: number // the crew member this computer's player works, by index
+  readonly authority: boolean // whether this computer decides what chance brings and how the mission ends
+  onLocalInput: ((input: CrewInput) => void) | null = null // told of every action this computer's player takes
+  touches: Partial<Record<ControlId, ControlTouch>> = {} // whose hand last worked each lever, wheel and switch
   grid: PowerGrid // battery and load
   breakers = new BreakerBox() // tripped breakers
   reactor: Reactor // power, fuel and steam pressure
@@ -175,30 +185,33 @@ export class Mission {
   cargo: CargoHold // what has been mined
   deposits: Deposit[] // every deposit on the seabed
   mines: Mine[] // every mine in the water
-  holding: HeldAction | null = null // what the player is holding down, if anything
   extractSeconds = 0 // work done on the deposit the arm is on
   extractDepositId: number | null = null // the deposit the arm is on
-  dumpSeconds = 0 // time spent letting the current unit of cargo out of the hold
-  dumpResource: ResourceKind | null = null // the resource being let out of the hold
-  pumpSeconds = 0 // how long the pump has run since it was last pressed
-  chartMark: Point // the player's pencil mark on the paper chart: where they think the boat is
-  private footfalls = 0 // feet landed on the walk under way, so they alternate
-  private lastStride = -1 // the walk's change of step the last foot landed on, so no stride lands twice
+  chartMark: Point // the crew's one pencil mark on the paper chart: where they think the boat is
   outcome: MissionOutcome | null = null // set once the mission is over
   private events: MissionEvent[] = [] // what happened since the screens last asked
   private readonly random: Random // every random roll
 
   /**
-   * Sets up a mission at the start of its map, the player in the control room.
-   * @param options The map, crew size and seed.
+   * Sets up a mission at the start of its map, the whole crew in the control room.
+   * @param options The map, crew size and seed, and who is aboard.
    */
   constructor(options: MissionOptions) {
+    const members = options.crewMembers ?? 1
+    const local = options.localMember ?? 0
+    if (!Number.isInteger(members) || members < 1 || !Number.isInteger(local) || local < 0 || local >= members) {
+      throw new RangeError(`No crew member ${local} in a crew of ${members}`)
+    }
     this.crewSize = options.crewSize
     this.balance = resolveBalance(options.crewSize)
     this.map = new MissionMap(options.layout)
     this.random = new Random(options.seed)
     this.cargo = new CargoHold(this.balance.priceFactor)
-    this.crew = new CrewMember('control')
+    this.crewMembers = Array.from({
+      length: members,
+    }, () => new CrewMember('control'))
+    this.localMember = local
+    this.authority = options.authority ?? true
     this.grid = new PowerGrid(this.balance)
     this.reactor = new Reactor(this.balance)
     this.oxygen = new OxygenSupply(this.balance)
@@ -224,9 +237,32 @@ export class Mission {
 
   // ==== Reading the state ====
 
-  /** The room the player stands in, or null while walking */
+  /** The crew member this computer's player works */
+  get crew(): CrewMember {
+    const member = this.crewMembers[this.localMember]
+    if (member === undefined) {
+      throw new RangeError(`No crew member ${this.localMember}`)
+    }
+    return member
+  }
+
+  /** What this computer's player is holding down, if anything */
+  get holding(): HeldAction | null {
+    return this.crew.holding
+  }
+
+  set holding(action: HeldAction | null) {
+    this.crew.holding = action
+  }
+
+  /** The room this computer's player stands in, or null while walking */
   get here(): RoomId | null {
     return this.crew.room
+  }
+
+  /** Every tool off the rack, in whoever's hands */
+  get toolsOffRack(): ToolId[] {
+    return this.crewMembers.flatMap((member) => member.tools)
   }
 
   /** What the boat weighs, part by part, against the water it displaces */
@@ -273,9 +309,17 @@ export class Mission {
     return this.balance.toolSlots
   }
 
-  /** Time to walk from one room to the next, longer with a heavy tool in hand and short of air */
+  /** Time for this computer's player to walk from one room to the next, longer with a heavy tool in hand and short of air */
   get walkSecondsPerRoom(): number {
-    const factor = Math.max(1, ...this.crew.tools.map((tool) => TOOL_WALK_FACTORS[tool]))
+    return this.walkSecondsPerRoomFor(this.crew)
+  }
+
+  /**
+   * Time for a crew member to walk from one room to the next, longer with a heavy tool in hand and short of air.
+   * @param member The crew member.
+   */
+  private walkSecondsPerRoomFor(member: CrewMember): number {
+    const factor = Math.max(1, ...member.tools.map((tool) => TOOL_WALK_FACTORS[tool]))
     return this.balance.walkSecondsPerRoom * factor / this.lowOxygenShare(this.balance.lowOxygenWorkSpeed)
   }
 
@@ -314,7 +358,8 @@ export class Mission {
    */
   get armTarget(): Deposit | null {
     const inReach = this.depositsInReach
-    const held = this.holding
+    // The arm is one: whoever holds its button, it keeps to the deposit being extracted
+    const held = this.crewMembers.map((member) => member.holding).find((action) => action?.kind === 'extract')
     const worked = held?.kind === 'extract' ? inReach.find((deposit) => deposit.id === held.depositId) : undefined
     if (worked !== undefined) {
       return worked
@@ -406,57 +451,67 @@ export class Mission {
   }
 
   /**
-   * Why a held action can't work right now, or null when it can.
+   * Why a held action can't work right now for this computer's player, or null when it can.
    * @param action The action to check.
    */
   blocker(action: HeldAction): string | null {
+    return this.blockerFor(this.crew, action)
+  }
+
+  /**
+   * Why a held action can't work right now for a crew member, or null when it can.
+   * @param member The crew member holding it.
+   * @param action The action to check.
+   */
+  private blockerFor(member: CrewMember, action: HeldAction): string | null {
     if (this.outcome !== null) {
       return 'The mission is over'
     }
     switch (action.kind) {
       case 'oxygen':
-        return this.roomBlocker('maintenance') ?? this.powerBlocker('oxygenGenerator')
+        return Mission.roomBlocker(member, 'maintenance') ?? this.powerBlocker('oxygenGenerator')
           ?? (this.oxygen.level >= 100 ? 'The supply is full' : null)
       case 'hydraulics':
-        return this.roomBlocker('maintenance') ?? this.powerBlocker('hydraulicPump')
+        return Mission.roomBlocker(member, 'maintenance') ?? this.powerBlocker('hydraulicPump')
           ?? (this.hydraulics.pressure >= 100 ? 'The pressure is full' : null)
       case 'pump': {
-        const room = this.here
+        const room = member.room
         if (room === null) {
           return 'Walking between rooms'
         }
-        return this.toolBlocker('pump') ?? (this.hull.water[room] <= 0 ? 'The room is dry' : null)
+        return Mission.toolBlocker(member, 'pump') ?? (this.hull.water[room] <= 0 ? 'The room is dry' : null)
       }
       case 'burn':
         if (this.cargo.units.methane <= 0) {
           return 'No methane in the hold'
         }
-        return this.roomBlocker('mining') ?? (this.reactor.fuel >= this.balance.fuelCapacity ? 'The tanks are full' : null)
+        return Mission.roomBlocker(member, 'mining')
+          ?? (this.reactor.fuel >= this.balance.fuelCapacity ? 'The tanks are full' : null)
       case 'dump':
         if (this.cargo.units[action.resource] <= 0) {
           return `No ${RESOURCE_NAMES[action.resource].toLowerCase()} in the hold`
         }
-        return this.roomBlocker('mining')
+        return Mission.roomBlocker(member, 'mining')
       case 'weld': {
         const leak = this.hull.leaks.find((candidate) => candidate.id === action.leakId)
         if (leak === undefined) {
           return 'Sealed'
         }
-        return this.roomBlocker(leak.room) ?? this.toolBlocker('welder') ?? this.powerBlocker('welder')
+        return Mission.roomBlocker(member, leak.room) ?? Mission.toolBlocker(member, 'welder') ?? this.powerBlocker('welder')
       }
       case 'extinguish': {
         const fire = this.fireWatch.fires.find((candidate) => candidate.id === action.fireId)
         if (fire === undefined) {
           return 'Out'
         }
-        return this.roomBlocker(fire.room) ?? this.toolBlocker('extinguisher')
+        return Mission.roomBlocker(member, fire.room) ?? Mission.toolBlocker(member, 'extinguisher')
       }
       case 'extract': {
         const deposit = this.deposits.find((candidate) => candidate.id === action.depositId)
         if (deposit === undefined || deposit.extracted) {
           return 'Already taken'
         }
-        return this.roomBlocker('mining') ?? this.powerBlocker('miningArm')
+        return Mission.roomBlocker(member, 'mining') ?? this.powerBlocker('miningArm')
           ?? (this.distanceTo(deposit) > this.balance.armReach ? 'Out of reach' : null)
           ?? (this.steady ? null : 'Too fast to mine')
           ?? (this.cargo.fits(deposit.resource, this.balance.cargoCapacity) ? null : 'The hold is full')
@@ -464,14 +519,57 @@ export class Mission {
     }
   }
 
-  /** The held action, while nothing blocks it so it gets its work done; null otherwise */
+  /** This computer's player's held action, while nothing blocks it so it gets its work done; null otherwise */
   get working(): HeldAction | null {
-    const held = this.holding
-    return held !== null && this.blocker(held) === null ? held : null
+    return this.workingFor(this.crew)
   }
 
   /**
-   * Whether the player is holding down a given action.
+   * A crew member's held action, while nothing blocks it so it gets its work done; null otherwise.
+   * @param member The crew member.
+   */
+  private workingFor(member: CrewMember): HeldAction | null {
+    const held = member.holding
+    return held !== null && this.blockerFor(member, held) === null ? held : null
+  }
+
+  /**
+   * The crew member holding down a job, by index, or null while no one is. A job is one control: a fire, a leak or a
+   * resource's dump button each have their own, the arm has one button whatever its target, and the pump works the
+   * water of the room it is held in.
+   * @param action The job.
+   * @param room The room its control is in, for the pump; this computer's player's room unless told.
+   */
+  holderOf(action: HeldAction, room: RoomId | null = this.here): number | null {
+    const index = this.crewMembers.findIndex((member) => member.holding !== null
+      && Mission.sameJob(member.holding, member.room, action, room))
+    return index === -1 ? null : index
+  }
+
+  /**
+   * Whether two held actions work the same control.
+   * @param first One action.
+   * @param firstRoom Where the first is held.
+   * @param second The other action.
+   * @param secondRoom Where the second is held.
+   */
+  private static sameJob(first: HeldAction, firstRoom: RoomId | null, second: HeldAction, secondRoom: RoomId | null): boolean {
+    switch (second.kind) {
+      case 'weld':
+        return first.kind === 'weld' && first.leakId === second.leakId
+      case 'extinguish':
+        return first.kind === 'extinguish' && first.fireId === second.fireId
+      case 'dump':
+        return first.kind === 'dump' && first.resource === second.resource
+      case 'pump':
+        return first.kind === 'pump' && firstRoom !== null && firstRoom === secondRoom
+      default:
+        return first.kind === second.kind
+    }
+  }
+
+  /**
+   * Whether this computer's player is holding down a given action.
    * @param action The action to compare with the one held.
    */
   isHolding(action: HeldAction): boolean {
@@ -505,47 +603,177 @@ export class Mission {
   // ==== Player actions ====
 
   /**
+   * Applies an action at the controls for a crew member, wherever its player sits. Returns false when it did nothing:
+   * the crew member isn't where the control is, the control won't take it, or the mission is over.
+   * @param index The crew member, by index.
+   * @param input The action.
+   */
+  apply(index: number, input: CrewInput): boolean {
+    const member = this.crewMembers[index]
+    if (member === undefined || this.outcome !== null) {
+      return false
+    }
+    const done = this.act(member, input)
+    const control = INPUT_CONTROLS[input.kind]
+    if (done && control !== undefined) {
+      this.touches[control] = {
+        member: index,
+        time: this.time,
+      }
+    }
+    return done
+  }
+
+  /**
+   * Applies an action for this computer's player and tells whoever listens for them.
+   * @param input The action.
+   */
+  private actLocally(input: CrewInput): boolean {
+    const done = this.apply(this.localMember, input)
+    this.onLocalInput?.(input)
+    return done
+  }
+
+  /**
+   * Does what an action asks of a crew member.
+   * @param member The crew member.
+   * @param input The action.
+   */
+  private act(member: CrewMember, input: CrewInput): boolean {
+    switch (input.kind) {
+      case 'walk':
+        member.holding = null
+        member.walkTo(input.room)
+        return true
+      case 'hold': {
+        // A job takes one pair of hands: a control a crewmate holds stays theirs
+        const holder = this.holderOf(input.action, member.room)
+        if (holder !== null && this.crewMembers[holder] !== member) {
+          return false
+        }
+        member.holding = input.action
+        member.pumpSeconds = 0
+        return true
+      }
+      case 'release':
+        member.holding = null
+        return true
+      case 'powerValve':
+        if (!Mission.isIn(member, 'engine')) {
+          return false
+        }
+        this.reactor.turnPowerValve(input.radians)
+        return true
+      case 'ventValve':
+        return Mission.isIn(member, 'engine') && this.vent(input.radians)
+      case 'thrust':
+        if (!Mission.isIn(member, 'pilot')) {
+          return false
+        }
+        this.helm.setThrust(input.value)
+        return true
+      case 'ballast':
+        if (!Mission.isIn(member, 'pilot')) {
+          return false
+        }
+        this.helm.setBallast(input.value)
+        return true
+      case 'ping':
+        return Mission.isIn(member, 'control') && this.sendPing()
+      case 'sonarAuto':
+        if (!Mission.isIn(member, 'control')) {
+          return false
+        }
+        this.sonar.auto = input.on
+        return true
+      case 'chartMark':
+        if (!Mission.isIn(member, 'control')) {
+          return false
+        }
+        this.chartMark = {
+          x: Math.min(this.map.width, Math.max(0, input.point.x)),
+          y: Math.min(this.map.height, Math.max(0, input.point.y)),
+        }
+        return true
+      case 'resetBreaker':
+        if (!Mission.isIn(member, SYSTEM_ROOMS[input.system]) || this.breakers.isOn(input.system)) {
+          return false
+        }
+        this.breakers.reset(input.system)
+        this.events.push({
+          kind: 'restored',
+          system: input.system,
+        })
+        return true
+      case 'takeTool':
+        // The rack holds one of each tool, so a tool in anyone's hands isn't there to take
+        if (!Mission.isIn(member, 'damage') || this.toolsOffRack.includes(input.tool)
+          || !member.takeTool(input.tool, this.toolSlots)) {
+          return false
+        }
+        this.events.push({
+          kind: 'taken',
+          tool: input.tool,
+        })
+        return true
+      case 'returnTool':
+        if (!Mission.isIn(member, 'damage') || !member.tools.includes(input.tool)) {
+          return false
+        }
+        member.returnTool(input.tool)
+        this.events.push({
+          kind: 'returned',
+          tool: input.tool,
+        })
+        return true
+    }
+  }
+
+  /**
    * Walks to a room, letting go of whatever was held.
    * @param room Where to go.
    */
   walkTo(room: RoomId): void {
-    if (this.outcome !== null) {
-      return
-    }
-    this.holding = null
-    this.crew.walkTo(room)
+    this.actLocally({
+      kind: 'walk',
+      room: room,
+    })
   }
 
   /**
-   * Stands the player in a room at once, letting go of whatever was held, with no walk and no arrival. For the
-   * loading screen, which stands them in every room in turn before the mission starts, so each room's wear is painted.
+   * Stands this computer's player in a room at once, letting go of whatever was held, with no walk and no arrival. For
+   * the loading screen, which stands them in every room in turn before the mission starts, so each room's wear is
+   * painted; no one else is told.
    * @param room Where to stand.
    */
   standIn(room: RoomId): void {
     if (this.outcome !== null) {
       return
     }
-    this.holding = null
+    this.crew.holding = null
     this.crew.destination = room
     this.crew.position = ROOMS_BOW_TO_STERN.indexOf(room)
   }
 
   /**
-   * Starts holding a control down; it works on every step until released, whenever nothing blocks it.
+   * Starts holding a control down; it works on every step until released, whenever nothing blocks it. A control a
+   * crewmate holds can't be held as well.
    * @param action What the control does.
    */
   hold(action: HeldAction): void {
-    if (this.outcome === null) {
-      this.holding = action
-      this.pumpSeconds = 0
-    }
+    this.actLocally({
+      kind: 'hold',
+      action: action,
+    })
   }
 
   /**
    * Lets go of the held control.
    */
   release(): void {
-    this.holding = null
+    this.actLocally({
+      kind: 'release',
+    })
   }
 
   /**
@@ -553,9 +781,10 @@ export class Mission {
    * @param radians The turn, positive clockwise (more power).
    */
   turnPowerValve(radians: number): void {
-    if (this.canActIn('engine')) {
-      this.reactor.turnPowerValve(radians)
-    }
+    this.actLocally({
+      kind: 'powerValve',
+      radians: radians,
+    })
   }
 
   /**
@@ -563,9 +792,104 @@ export class Mission {
    * @param radians The turn.
    */
   turnVentValve(radians: number): void {
-    if (!this.canActIn('engine')) {
-      return
-    }
+    this.actLocally({
+      kind: 'ventValve',
+      radians: radians,
+    })
+  }
+
+  /**
+   * Sets the thrust lever at the helm.
+   * @param value From -1 (full astern) to 1 (full ahead).
+   */
+  setThrust(value: number): void {
+    this.actLocally({
+      kind: 'thrust',
+      value: value,
+    })
+  }
+
+  /**
+   * Sets the ballast lever at the helm.
+   * @param value How full the tanks should be, from 0 (empty) to 1 (full).
+   */
+  setBallast(value: number): void {
+    this.actLocally({
+      kind: 'ballast',
+      value: value,
+    })
+  }
+
+  /**
+   * Sends a sonar ping from the control room. Returns false when it couldn't go out.
+   */
+  ping(): boolean {
+    return this.actLocally({
+      kind: 'ping',
+    })
+  }
+
+  /**
+   * Throws the sonar's Auto switch, in the control room.
+   * @param on Up, so the sonar pings again the moment it can; down, so it waits for the ping button.
+   */
+  setSonarAuto(on: boolean): void {
+    this.actLocally({
+      kind: 'sonarAuto',
+      on: on,
+    })
+  }
+
+  /**
+   * Moves the pencil mark on the paper chart, in the control room; the paper ends at the map's edges.
+   * @param point Where the player puts it, in metres.
+   */
+  moveChartMark(point: Point): void {
+    this.actLocally({
+      kind: 'chartMark',
+      point: point,
+    })
+  }
+
+  /**
+   * Resets a tripped breaker once its wires are matched; the player must be in the breaker's room.
+   * @param system The system to restore.
+   */
+  resetBreaker(system: SystemId): void {
+    this.actLocally({
+      kind: 'resetBreaker',
+      system: system,
+    })
+  }
+
+  /**
+   * Takes a tool from the rack in damage control. Returns false when it couldn't be taken.
+   * @param tool The tool.
+   */
+  takeTool(tool: ToolId): boolean {
+    return this.actLocally({
+      kind: 'takeTool',
+      tool: tool,
+    })
+  }
+
+  /**
+   * Puts a tool back on the rack in damage control.
+   * @param tool The tool.
+   */
+  returnTool(tool: ToolId): void {
+    this.actLocally({
+      kind: 'returnTool',
+      tool: tool,
+    })
+  }
+
+  /**
+   * Lets steam out through the vent valve. Like the power valve's, any turn works the wheel, so it always returns
+   * true, whether or not steam came out.
+   * @param radians The turn.
+   */
+  private vent(radians: number): boolean {
     const released = this.reactor.vent(radians)
     if (released > 0) {
       this.events.push({
@@ -574,33 +898,14 @@ export class Mission {
         pressure: this.reactor.pressure,
       })
     }
+    return true
   }
 
   /**
-   * Sets the thrust lever at the helm.
-   * @param value From -1 (full astern) to 1 (full ahead).
+   * Sends a ping out, if the sonar has power, is ready and the battery can pay for it. Returns false when it couldn't.
    */
-  setThrust(value: number): void {
-    if (this.canActIn('pilot')) {
-      this.helm.setThrust(value)
-    }
-  }
-
-  /**
-   * Sets the ballast lever at the helm.
-   * @param value How full the tanks should be, from 0 (empty) to 1 (full).
-   */
-  setBallast(value: number): void {
-    if (this.canActIn('pilot')) {
-      this.helm.setBallast(value)
-    }
-  }
-
-  /**
-   * Sends a sonar ping from the control room. Returns false when it couldn't go out.
-   */
-  ping(): boolean {
-    if (!this.canActIn('control') || !this.isPowered('sonar') || !this.sonar.ready) {
+  private sendPing(): boolean {
+    if (!this.isPowered('sonar') || !this.sonar.ready) {
       return false
     }
     if (!this.grid.spend(this.balance.sonarPingEnergy)) {
@@ -619,73 +924,145 @@ export class Mission {
     return true
   }
 
-  /**
-   * Throws the sonar's Auto switch, in the control room.
-   * @param on Up, so the sonar pings again the moment it can; down, so it waits for the ping button.
-   */
-  setSonarAuto(on: boolean): void {
-    if (this.canActIn('control')) {
-      this.sonar.auto = on
+  // ==== Carrying the mission between computers ====
+
+  /** The mission's whole state as plain data, for the rest of the crew to restore */
+  get snapshot(): MissionSnapshot {
+    // Copied through JSON, which reads through the reactive wrapper the game screen keeps the mission in, where
+    // structuredClone throws; the snapshot goes through JSON to the rest of the crew anyway
+    const copy = <T>(value: T): T => (value === undefined ? value : JSON.parse(JSON.stringify(value)) as T)
+    return {
+      time: this.time,
+      random: this.random.state,
+      crew: this.crewMembers.map((member) => ({
+        position: member.position,
+        destination: member.destination,
+        legRooms: member.legRooms,
+        tools: [...member.tools],
+        holding: copy(member.holding),
+        pumpSeconds: member.pumpSeconds,
+        dumpSeconds: member.dumpSeconds,
+        dumpResource: member.dumpResource,
+        footfalls: member.footfalls,
+        lastStride: member.lastStride,
+      })),
+      touches: copy(this.touches),
+      grid: {
+        battery: this.grid.battery,
+        blackout: this.grid.blackout,
+        load: this.grid.load,
+        wasted: this.grid.wasted,
+        overloadSeconds: this.grid.overloadSeconds,
+      },
+      tripped: copy(this.breakers.tripped),
+      reactor: {
+        power: this.reactor.power,
+        fuel: this.reactor.fuel,
+        pressure: this.reactor.pressure,
+        shutdownSeconds: this.reactor.shutdownSeconds,
+        burnSeconds: this.reactor.burnSeconds,
+      },
+      oxygen: this.oxygen.level,
+      hydraulics: this.hydraulics.pressure,
+      helm: {
+        thrust: this.helm.thrust,
+        ballast: this.helm.ballast,
+        actualThrust: this.helm.actualThrust,
+        actualBallast: this.helm.actualBallast,
+      },
+      body: {
+        x: this.body.x,
+        y: this.body.y,
+        velocityX: this.body.velocityX,
+        velocityY: this.body.velocityY,
+      },
+      hull: {
+        strength: this.hull.strength,
+        water: copy(this.hull.water),
+        leaks: copy(this.hull.leaks),
+        nextLeakId: this.hull.nextLeakId,
+      },
+      fireWatch: {
+        fires: copy(this.fireWatch.fires),
+        smoke: copy(this.fireWatch.smoke),
+        nextFireId: this.fireWatch.nextFireId,
+      },
+      sonar: {
+        cooldown: this.sonar.cooldown,
+        burstSeconds: this.sonar.burstSeconds,
+        lastPing: copy(this.sonar.lastPing),
+        pingCount: this.sonar.pingCount,
+        returns: copy(this.sonar.returns),
+        auto: this.sonar.auto,
+      },
+      cargo: copy(this.cargo.units),
+      extracted: this.deposits.filter((deposit) => deposit.extracted).map((deposit) => deposit.id),
+      detonated: this.mines.filter((mine) => mine.detonated).map((mine) => mine.id),
+      extractSeconds: this.extractSeconds,
+      extractDepositId: this.extractDepositId,
+      chartMark: copy(this.chartMark),
+      outcome: copy(this.outcome),
     }
   }
 
   /**
-   * Moves the pencil mark on the paper chart, in the control room; the paper ends at the map's edges.
-   * @param point Where the player puts it, in metres.
+   * Takes on another computer's state of the same mission, written into the systems already aboard so whatever shows
+   * them keeps up. Lists, records and values the snapshot leaves out count as empty.
+   * @param snapshot The state to take on.
    */
-  moveChartMark(point: Point): void {
-    if (!this.canActIn('control')) {
-      return
-    }
-    this.chartMark = {
-      x: Math.min(this.map.width, Math.max(0, point.x)),
-      y: Math.min(this.map.height, Math.max(0, point.y)),
-    }
-  }
-
-  /**
-   * Resets a tripped breaker once its wires are matched; the player must be in the breaker's room.
-   * @param system The system to restore.
-   */
-  resetBreaker(system: SystemId): void {
-    if (!this.canActIn(SYSTEM_ROOMS[system]) || this.breakers.isOn(system)) {
-      return
-    }
-    this.breakers.reset(system)
-    this.events.push({
-      kind: 'restored',
-      system: system,
+  restore(snapshot: MissionSnapshot): void {
+    const state = JSON.parse(JSON.stringify(snapshot)) as MissionSnapshot
+    this.time = state.time
+    this.random.state = state.random
+    state.crew.forEach((saved, index) => {
+      const member = this.crewMembers[index] ?? new CrewMember(saved.destination)
+      member.position = saved.position
+      member.destination = saved.destination
+      member.legRooms = saved.legRooms
+      member.tools = saved.tools ?? []
+      member.holding = saved.holding ?? null
+      member.pumpSeconds = saved.pumpSeconds
+      member.dumpSeconds = saved.dumpSeconds
+      member.dumpResource = saved.dumpResource ?? null
+      member.footfalls = saved.footfalls
+      member.lastStride = saved.lastStride
+      this.crewMembers[index] = member
     })
-  }
-
-  /**
-   * Takes a tool from the rack in damage control. Returns false when it couldn't be taken.
-   * @param tool The tool.
-   */
-  takeTool(tool: ToolId): boolean {
-    if (!this.canActIn('damage') || !this.crew.takeTool(tool, this.toolSlots)) {
-      return false
+    this.crewMembers.length = state.crew.length
+    this.touches = state.touches ?? {}
+    Object.assign(this.grid, state.grid)
+    this.breakers.tripped = state.tripped ?? []
+    Object.assign(this.reactor, state.reactor)
+    this.oxygen.level = state.oxygen
+    this.hydraulics.pressure = state.hydraulics
+    Object.assign(this.helm, state.helm)
+    Object.assign(this.body, state.body)
+    this.hull.strength = state.hull.strength
+    this.hull.water = state.hull.water
+    this.hull.leaks = state.hull.leaks ?? []
+    this.hull.nextLeakId = state.hull.nextLeakId
+    this.fireWatch.fires = state.fireWatch.fires ?? []
+    this.fireWatch.smoke = state.fireWatch.smoke
+    this.fireWatch.nextFireId = state.fireWatch.nextFireId
+    this.sonar.cooldown = state.sonar.cooldown
+    this.sonar.burstSeconds = state.sonar.burstSeconds
+    this.sonar.lastPing = state.sonar.lastPing ?? null
+    this.sonar.pingCount = state.sonar.pingCount
+    this.sonar.returns = state.sonar.returns ?? []
+    this.sonar.auto = state.sonar.auto
+    this.cargo.units = state.cargo
+    const extracted = new Set(state.extracted ?? [])
+    for (const deposit of this.deposits) {
+      deposit.extracted = extracted.has(deposit.id)
     }
-    this.events.push({
-      kind: 'taken',
-      tool: tool,
-    })
-    return true
-  }
-
-  /**
-   * Puts a tool back on the rack in damage control.
-   * @param tool The tool.
-   */
-  returnTool(tool: ToolId): void {
-    if (!this.canActIn('damage') || !this.crew.tools.includes(tool)) {
-      return
+    const detonated = new Set(state.detonated ?? [])
+    for (const mine of this.mines) {
+      mine.detonated = detonated.has(mine.id)
     }
-    this.crew.returnTool(tool)
-    this.events.push({
-      kind: 'returned',
-      tool: tool,
-    })
+    this.extractSeconds = state.extractSeconds
+    this.extractDepositId = state.extractDepositId ?? null
+    this.chartMark = state.chartMark
+    this.outcome = state.outcome ?? null
   }
 
   // ==== Simulation ====
@@ -700,24 +1077,22 @@ export class Mission {
     }
     const timeBefore = this.time
     this.time += seconds
-    const wasWalking = this.crew.walking
-    if (wasWalking) {
-      this.landFeet(timeBefore)
-    } else {
-      this.footfalls = 0
-    }
-    this.crew.step(seconds, this.walkSecondsPerRoom)
-    if (this.crew.walking) {
-      this.holding = null
-    } else if (wasWalking) {
-      this.events.push({
-        kind: 'arrived',
-        room: this.crew.destination,
-      })
+    for (const member of this.crewMembers) {
+      this.walk(member, timeBefore, seconds)
     }
 
     // Steady draws, and the systems drawing beyond their idle needs, which a breaker trip can hit
-    const working = this.working
+    const jobs = this.crewMembers.flatMap((member) => {
+      const action = this.workingFor(member)
+      return action === null
+        ? []
+        : [
+          {
+            member: member,
+            action: action,
+          },
+        ]
+    })
     const helmPowered = this.isPowered('helm')
     const leverRate = this.hydraulics.leverRate
     const tanksBefore = this.helm.actualBallast
@@ -740,10 +1115,10 @@ export class Mission {
         draw += idleDraw
       }
     }
-    if (working !== null) {
-      draw += this.actionDraw(working)
-      const system = Mission.actionSystem(working)
-      if (system !== null) {
+    for (const job of jobs) {
+      draw += this.actionDraw(job.action)
+      const system = Mission.actionSystem(job.action)
+      if (system !== null && !busy.includes(system)) {
         busy.push(system)
       }
     }
@@ -753,14 +1128,15 @@ export class Mission {
       busy.push('sonar')
     }
 
-    if (this.reactor.step(seconds)) {
+    // A computer without authority leaves everything chance decides, and the mission's end, to the host's
+    if (this.reactor.step(seconds) && this.authority) {
       this.events.push({
         kind: 'burst',
       })
       this.startFire('engine')
       this.openLeak('engine', this.balance.burstLeakSize)
     }
-    if (this.grid.step(seconds, this.reactor.output, draw, burst)) {
+    if (this.grid.step(seconds, this.reactor.output, draw, burst) && this.authority) {
       const system = this.random.pick(busy.filter((candidate) => this.breakers.isOn(candidate)))
         ?? this.random.pick(SYSTEMS.filter((candidate) => this.breakers.isOn(candidate)))
       if (system !== undefined) {
@@ -768,25 +1144,30 @@ export class Mission {
       }
     }
     // Jobs done by hand go on through a blackout; anything on a breaker needs the battery
-    if (working !== null && (Mission.actionSystem(working) === null || this.grid.live)) {
-      this.work(working, seconds)
+    for (const job of jobs) {
+      if (Mission.actionSystem(job.action) === null || this.grid.live) {
+        this.work(job.member, job.action, seconds)
+      }
     }
 
     const weights = this.weights
     const collision = this.body.step(seconds, thrust, weights.total, weights.displacement, this.map, this.balance)
-    if (collision !== null && collision.speed >= this.balance.collisionMinimumSpeed) {
+    if (collision !== null && collision.speed >= this.balance.collisionMinimumSpeed && this.authority) {
       this.collide(collision)
     }
-    this.checkMines()
+    if (this.authority) {
+      this.checkMines()
+    }
 
-    const seam = this.hull.step(seconds, this.body.depth, this.random.next())
-    if (seam !== null) {
+    const seam = this.hull.step(seconds, this.body.depth, this.authority ? this.random.next() : 1)
+    if (seam !== null && this.authority) {
       const room = this.random.pick(ROOMS_BOW_TO_STERN)
       if (room !== undefined) {
         this.openLeak(room, seam)
       }
     }
-    for (const room of this.fireWatch.step(seconds, this.random, this.lowOxygenShare(this.balance.lowOxygenFireGrowth))) {
+    const spreading = this.authority ? this.random : null
+    for (const room of this.fireWatch.step(seconds, spreading, this.lowOxygenShare(this.balance.lowOxygenFireGrowth))) {
       this.events.push({
         kind: 'fire',
         room: room,
@@ -795,11 +1176,13 @@ export class Mission {
     this.oxygen.step(seconds, this.fireWatch.totalSize)
     this.hydraulics.step(seconds, steering)
     this.sonar.step(seconds, this.time)
-    // Thrown up, the Auto switch pings the moment a ping can go out: from the control room only, as by hand
-    if (this.sonar.auto) {
-      this.ping()
+    // Thrown up, the Auto switch pings the moment a ping can go out, while anyone stands in the control room, as by hand
+    if (this.authority && this.sonar.auto && this.crewMembers.some((member) => Mission.isIn(member, 'control'))) {
+      this.sendPing()
     }
-    this.checkOutcome()
+    if (this.authority) {
+      this.checkOutcome()
+    }
   }
 
   /** What each always-on system draws per second */
@@ -899,10 +1282,11 @@ export class Mission {
 
   /**
    * Does one step of a held action's work.
+   * @param member The crew member holding it.
    * @param action The action, already checked to be unblocked.
    * @param seconds The length of the step.
    */
-  private work(action: HeldAction, seconds: number): void {
+  private work(member: CrewMember, action: HeldAction, seconds: number): void {
     switch (action.kind) {
       case 'oxygen':
         this.oxygen.generate(seconds)
@@ -911,10 +1295,11 @@ export class Mission {
         this.hydraulics.pump(seconds)
         return
       case 'pump':
-        this.pump(seconds * this.lowOxygenShare(this.balance.lowOxygenPumpSpeed))
+        this.pump(member, seconds * this.lowOxygenShare(this.balance.lowOxygenPumpSpeed))
         return
       case 'burn':
-        if (this.reactor.feed(seconds)) {
+        // A crewmate's dump earlier in the step may have let the last unit go
+        if (this.cargo.units.methane > 0 && this.reactor.feed(seconds)) {
           this.cargo.remove('methane')
           this.events.push({
             kind: 'burnt',
@@ -922,11 +1307,11 @@ export class Mission {
         }
         return
       case 'dump':
-        this.dump(action.resource, seconds)
+        this.dump(member, action.resource, seconds)
         return
       case 'weld':
         if (this.hull.weld(action.leakId, seconds * this.lowOxygenShare(this.balance.lowOxygenWorkSpeed))) {
-          this.holding = null
+          member.holding = null
           this.events.push({
             kind: 'sealed',
           })
@@ -934,67 +1319,94 @@ export class Mission {
         return
       case 'extinguish':
         if (this.fireWatch.extinguish(action.fireId, seconds * this.lowOxygenShare(this.balance.lowOxygenWorkSpeed))) {
-          this.holding = null
+          member.holding = null
           this.events.push({
             kind: 'extinguished',
           })
         }
         return
       case 'extract':
-        this.extract(action.depositId, seconds)
+        this.extract(member, action.depositId, seconds)
     }
   }
 
   /**
-   * Lands a foot on each stride the walk takes during this step: a walk changes step on the mission clock and
+   * Walks a crew member on for one step: their feet land, a walk lets go of the job held, and an arrival is told.
+   * @param member The crew member.
+   * @param timeBefore The mission clock at the start of the step.
+   * @param seconds The length of the step.
+   */
+  private walk(member: CrewMember, timeBefore: number, seconds: number): void {
+    const wasWalking = member.walking
+    if (wasWalking) {
+      this.landFeet(member, timeBefore)
+    } else {
+      member.footfalls = 0
+    }
+    member.step(seconds, this.walkSecondsPerRoomFor(member))
+    if (member.walking) {
+      member.holding = null
+    } else if (wasWalking) {
+      this.events.push({
+        kind: 'arrived',
+        room: member.destination,
+      })
+    }
+  }
+
+  /**
+   * Lands a foot on each stride a walk takes during this step: a walk changes step on the mission clock and
    * strides on every other change, so the feet fall at a steady pace, the first one as soon as a walk sets off on a
    * stride.
+   * @param member The crew member walking.
    * @param timeBefore The mission clock at the start of the step.
    */
-  private landFeet(timeBefore: number): void {
+  private landFeet(member: CrewMember, timeBefore: number): void {
     const last = Math.floor(this.time * CrewMember.STEPS_PER_SECOND)
     for (let change = Math.floor(timeBefore * CrewMember.STEPS_PER_SECOND); change <= last; change++) {
-      if (change % 2 === 0 && change > this.lastStride) {
-        this.lastStride = change
+      if (change % 2 === 0 && change > member.lastStride) {
+        member.lastStride = change
         this.events.push({
           kind: 'footstep',
-          foot: this.footfalls % 2 === 0 ? 'left' : 'right',
+          foot: member.footfalls % 2 === 0 ? 'left' : 'right',
         })
-        this.footfalls++
+        member.footfalls++
       }
     }
   }
 
   /**
-   * Pumps water out of the room the player stands in for one step, sounding at the start of each stroke. Lets go
+   * Pumps water out of the room a crew member stands in for one step, sounding at the start of each stroke. Lets go
    * once the room is dry with no leak left to refill it, as its water plate then leaves the screen under the
    * player's finger, so water coming back later isn't pumped without a new press.
+   * @param member The crew member pumping.
    * @param seconds The length of the step.
    */
-  private pump(seconds: number): void {
-    const room = this.here
+  private pump(member: CrewMember, seconds: number): void {
+    const room = member.room
     if (room === null) {
       return
     }
-    const strokesBefore = Math.ceil(this.pumpSeconds / Mission.PUMP_STROKE_SECONDS)
-    this.pumpSeconds += seconds
-    if (Math.ceil(this.pumpSeconds / Mission.PUMP_STROKE_SECONDS) > strokesBefore) {
+    const strokesBefore = Math.ceil(member.pumpSeconds / Mission.PUMP_STROKE_SECONDS)
+    member.pumpSeconds += seconds
+    if (Math.ceil(member.pumpSeconds / Mission.PUMP_STROKE_SECONDS) > strokesBefore) {
       this.events.push({
         kind: 'pumped',
       })
     }
     this.hull.pump(room, seconds)
     if (this.hull.water[room] <= 0 && !this.hull.leaks.some((leak) => leak.room === room)) {
-      this.holding = null
+      member.holding = null
     }
   }
 
   /**
    * Works the arm on a deposit for one step, loading it into the hold once it comes free.
+   * @param member The crew member holding the arm's button.
    * @param depositId The deposit, already checked to be in reach.
    * @param seconds The length of the step.
    */
-  private extract(depositId: number, seconds: number): void {
+  private extract(member: CrewMember, depositId: number, seconds: number): void {
     const deposit = this.deposits.find((candidate) => candidate.id === depositId)
     if (deposit === undefined) {
       return
@@ -1011,7 +1423,7 @@ export class Mission {
     this.cargo.add(deposit.resource)
     this.extractDepositId = null
     this.extractSeconds = 0
-    this.holding = null
+    member.holding = null
     this.events.push({
       kind: 'extracted',
       resource: deposit.resource,
@@ -1020,21 +1432,25 @@ export class Mission {
 
   /**
    * Lets cargo out of the hold for one step, one unit each time the dump's time per unit has passed. Work on a unit
-   * carries over between presses of the same resource's button.
+   * carries over between a crew member's presses of the same resource's button.
+   * @param member The crew member holding the dump button.
    * @param resource The resource let out, already checked to be aboard.
    * @param seconds The length of the step.
    */
-  private dump(resource: ResourceKind, seconds: number): void {
-    if (this.dumpResource !== resource) {
-      this.dumpResource = resource
-      this.dumpSeconds = 0
+  private dump(member: CrewMember, resource: ResourceKind, seconds: number): void {
+    if (member.dumpResource !== resource) {
+      member.dumpResource = resource
+      member.dumpSeconds = 0
     }
-    this.dumpSeconds += seconds
-    if (this.dumpSeconds < this.balance.dumpSecondsPerUnit) {
+    member.dumpSeconds += seconds
+    if (member.dumpSeconds < this.balance.dumpSecondsPerUnit) {
       return
     }
-    this.dumpSeconds = 0
-    this.cargo.remove(resource)
+    member.dumpSeconds = 0
+    // A crewmate's burn earlier in the step may have taken the last unit
+    if (!this.cargo.remove(resource)) {
+      return
+    }
     this.events.push({
       kind: 'dumped',
       resource: resource,
@@ -1147,7 +1563,9 @@ export class Mission {
       return
     }
     this.outcome = outcome
-    this.holding = null
+    for (const member of this.crewMembers) {
+      member.holding = null
+    }
     this.events.push({
       kind: 'ended',
       outcome: outcome,
@@ -1208,19 +1626,21 @@ export class Mission {
   }
 
   /**
-   * Whether the player stands in a room and the mission is still on.
+   * Whether a crew member stands in a room.
+   * @param member The crew member.
    * @param room The room an action belongs to.
    */
-  private canActIn(room: RoomId): boolean {
-    return this.outcome === null && this.here === room
+  private static isIn(member: CrewMember, room: RoomId): boolean {
+    return member.room === room
   }
 
   /**
-   * Why an action can't be done from where the player is, or null when they are in its room.
+   * Why an action can't be done from where a crew member is, or null when they are in its room.
+   * @param member The crew member.
    * @param room The room the action belongs to.
    */
-  private roomBlocker(room: RoomId): string | null {
-    return this.here === room ? null : `Only from ${ROOM_IN_SENTENCE[room]}`
+  private static roomBlocker(member: CrewMember, room: RoomId): string | null {
+    return member.room === room ? null : `Only from ${ROOM_IN_SENTENCE[room]}`
   }
 
   /**
@@ -1235,11 +1655,12 @@ export class Mission {
   }
 
   /**
-   * Why a tool job can't start, or null when the tool is in hand.
+   * Why a tool job can't start, or null when the tool is in a crew member's hand.
+   * @param member The crew member.
    * @param tool The tool the job needs.
    */
-  private toolBlocker(tool: ToolId): string | null {
-    return this.crew.tools.includes(tool) ? null : `No ${tool} in hand`
+  private static toolBlocker(member: CrewMember, tool: ToolId): string | null {
+    return member.tools.includes(tool) ? null : `No ${tool} in hand`
   }
 
   /**

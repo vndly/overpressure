@@ -30,7 +30,7 @@ export class FireWatch {
     mining: 0,
     damage: 0,
   } // smoke in each room, from 0 (clear) to 1 (as thick as a fully grown fire makes it)
-  private nextFireId = 1 // the id the next fire gets
+  nextFireId = 1 // the id the next fire gets
   private readonly balance: Balance // the mission's balance values
 
   /**
@@ -68,15 +68,16 @@ export class FireWatch {
   /**
    * Grows every fire for one step and lets fully grown ones spread. Returns the rooms that newly caught fire.
    * @param seconds The length of the step.
-   * @param random Decides whether and where a fire spreads.
+   * @param random Decides whether and where a fire spreads; with none, no fire spreads, as on a computer that leaves
+   * that to the host's.
    * @param growthShare The share of their normal growth the fires make, less when starved of air; their spread is
    * left alone.
    */
-  step(seconds: number, random: Random, growthShare = 1): RoomId[] {
+  step(seconds: number, random: Random | null, growthShare = 1): RoomId[] {
     const spreadTo: RoomId[] = []
     for (const fire of [...this.fires]) {
       fire.size = Math.min(1, fire.size + this.balance.fireGrowthPerSecond * growthShare * seconds)
-      if (fire.size < 1 || !random.chance(this.balance.fireSpreadChancePerSecond * seconds)) {
+      if (random === null || fire.size < 1 || !random.chance(this.balance.fireSpreadChancePerSecond * seconds)) {
         continue
       }
       const index = ROOMS_BOW_TO_STERN.indexOf(fire.room)

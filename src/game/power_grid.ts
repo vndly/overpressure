@@ -13,7 +13,7 @@ export class PowerGrid {
   blackout = false // true from the moment the battery runs flat until it recharges past the restart level
   load = 0 // energy per second drawn during the last step, short bursts included
   wasted = 0 // energy per second the full battery could not store during the last step
-  private overloadSeconds = 0 // how long the load has stayed above the breaker limit
+  overloadSeconds = 0 // how long the load has stayed above the breaker limit
   private readonly balance: Balance // the mission's balance values
 
   /**
