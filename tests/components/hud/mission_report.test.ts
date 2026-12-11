@@ -128,6 +128,16 @@ describe('MissionReport', () => {
     expect(wrapper.find('.mission-report-money').exists()).toBe(false)
   })
 
+  it('should say the host left when a crew mission was abandoned', () => {
+    const wrapper = mountReport(reactiveMission(), {
+      kind: 'abandoned',
+    })
+
+    expect(wrapper.get('h2').text()).toBe('Mission abandoned')
+    expect(wrapper.text()).toContain('The host left.')
+    expect(wrapper.find('.mission-report-money').exists()).toBe(false)
+  })
+
   it('should show how long the mission took', () => {
     const mission = reactiveMission()
     mission.time = 125.9

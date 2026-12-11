@@ -1,10 +1,10 @@
 import {describe, it, expect, vi, afterEach} from 'vitest'
 import {reactive} from 'vue'
 import {MAX_CREW, RESOURCE_BALANCE, TOOL_WALK_FACTORS} from '@/game/balance'
-import {ROOMS_BOW_TO_STERN, type RoomId} from '@/game/catalog'
+import {ROOMS_BOW_TO_STERN, type RoomId, type ToolId} from '@/game/catalog'
 import type {CrewInput} from '@/game/crew_input'
 import {KESTREL_TRENCH} from '@/game/kestrel_trench_layout'
-import {Mission, type HeldAction} from '@/game/mission'
+import {Mission, type HeldAction, type MissionEvent} from '@/game/mission'
 import type {MapLayout} from '@/game/mission_map'
 import {Random} from '@/game/random'
 
@@ -346,6 +346,7 @@ describe('Mission', () => {
         {
           kind: 'arrived',
           room: 'engine',
+          member: 0,
         },
       ])
     })
@@ -461,6 +462,7 @@ describe('Mission', () => {
         {
           kind: 'taken',
           tool: 'welder',
+          member: 0,
         },
       ])
     })
@@ -481,6 +483,7 @@ describe('Mission', () => {
         {
           kind: 'returned',
           tool: 'welder',
+          member: 0,
         },
       ])
     })
@@ -689,6 +692,7 @@ describe('Mission', () => {
         {
           kind: 'restored',
           system: 'sonar',
+          member: 0,
         },
       ])
     })
@@ -937,6 +941,7 @@ describe('Mission', () => {
           {
             kind: 'dumped',
             resource: 'gold',
+            member: 0,
           },
         ])
 
@@ -2126,10 +2131,12 @@ describe('Mission', () => {
         {
           kind: 'arrived',
           room: 'pilot',
+          member: 0,
         },
         {
           kind: 'arrived',
           room: 'engine',
+          member: 1,
         },
       ])
     })
@@ -2466,6 +2473,231 @@ describe('Mission', () => {
       oneJob.step(Mission.STEP_SECONDS)
       twoJobs.step(Mission.STEP_SECONDS)
       expect(twoJobs.grid.battery).toBeLessThan(oneJob.grid.battery)
+    })
+  })
+
+  describe('crew events', () => {
+    /**
+     * The crew member each event of a kind is tagged with, in order; undefined for one left untagged.
+     * @param mission The mission.
+     * @param kind The kind of event.
+     */
+    function tagsOf(mission: Mission, kind: MissionEvent['kind']): (number | undefined)[] {
+      return mission.takeEvents().filter((event) => event.kind === kind)
+        .map((event) => ('member' in event ? event.member : undefined))
+    }
+
+    /**
+     * Has crew member 1 take a tool from the rack, then stands them in a room.
+     * @param mission The mission.
+     * @param tool The tool.
+     * @param room Where to stand them with it.
+     */
+    function equip(mission: Mission, tool: ToolId, room: RoomId): void {
+      placeMember(mission, 1, 'damage')
+      mission.apply(1, {
+        kind: 'takeTool',
+        tool: tool,
+      })
+      placeMember(mission, 1, room)
+      mission.takeEvents()
+    }
+
+    it.each([
+      [
+        'footstep',
+        (mission: Mission) => {
+          mission.apply(1, {
+            kind: 'walk',
+            room: 'engine',
+          })
+          run(mission, 10)
+        },
+      ],
+      [
+        'arrived',
+        (mission: Mission) => {
+          mission.apply(1, {
+            kind: 'walk',
+            room: 'engine',
+          })
+          run(mission, 10)
+        },
+      ],
+      [
+        'taken',
+        (mission: Mission) => {
+          placeMember(mission, 1, 'damage')
+          mission.apply(1, {
+            kind: 'takeTool',
+            tool: 'welder',
+          })
+        },
+      ],
+      [
+        'returned',
+        (mission: Mission) => {
+          equip(mission, 'welder', 'damage')
+          mission.apply(1, {
+            kind: 'returnTool',
+            tool: 'welder',
+          })
+        },
+      ],
+      [
+        'vented',
+        (mission: Mission) => {
+          placeMember(mission, 1, 'engine')
+          mission.reactor.pressure = mission.balance.ventPerTurn * 1.5
+          mission.apply(1, {
+            kind: 'ventValve',
+            radians: -Math.PI * 2,
+          })
+        },
+      ],
+      [
+        'sealed',
+        (mission: Mission) => {
+          equip(mission, 'welder', 'engine')
+          const leak = mission.hull.openLeak('engine')
+          mission.apply(1, {
+            kind: 'hold',
+            action: {
+              kind: 'weld',
+              leakId: leak.id,
+            },
+          })
+          // Kept dry, so the weld takes its plain time
+          for (let time = 0; time < mission.balance.weldSeconds + 0.2; time += Mission.STEP_SECONDS) {
+            mission.hull.water.engine = 0
+            mission.step(Mission.STEP_SECONDS)
+          }
+        },
+      ],
+      [
+        'extinguished',
+        (mission: Mission) => {
+          equip(mission, 'extinguisher', 'damage')
+          const fire = mission.fireWatch.ignite('damage')
+          mission.apply(1, {
+            kind: 'hold',
+            action: {
+              kind: 'extinguish',
+              fireId: fire.id,
+            },
+          })
+          run(mission, 3)
+        },
+      ],
+      [
+        'extracted',
+        (mission: Mission) => {
+          const deposit = first(mission.deposits)
+          mission.body.x = deposit.x
+          mission.body.y = deposit.y - 10
+          placeMember(mission, 1, 'mining')
+          mission.apply(1, {
+            kind: 'hold',
+            action: {
+              kind: 'extract',
+              depositId: deposit.id,
+            },
+          })
+          run(mission, mission.extractTime(deposit.resource) + 0.2)
+        },
+      ],
+      [
+        'burnt',
+        (mission: Mission) => {
+          mission.cargo.add('methane')
+          mission.reactor.fuel = 50
+          placeMember(mission, 1, 'mining')
+          mission.apply(1, {
+            kind: 'hold',
+            action: {
+              kind: 'burn',
+            },
+          })
+          run(mission, mission.balance.burnSecondsPerUnit + 0.1)
+        },
+      ],
+      [
+        'dumped',
+        (mission: Mission) => {
+          mission.cargo.add('gold')
+          placeMember(mission, 1, 'mining')
+          mission.apply(1, {
+            kind: 'hold',
+            action: {
+              kind: 'dump',
+              resource: 'gold',
+            },
+          })
+          run(mission, mission.balance.dumpSecondsPerUnit + 0.1)
+        },
+      ],
+      [
+        'pumped',
+        (mission: Mission) => {
+          equip(mission, 'pump', 'damage')
+          mission.hull.water.damage = 30
+          mission.apply(1, {
+            kind: 'hold',
+            action: {
+              kind: 'pump',
+            },
+          })
+          run(mission, Mission.PUMP_STROKE_SECONDS * 1.5)
+        },
+      ],
+      [
+        'restored',
+        (mission: Mission) => {
+          mission.breakers.tripped.push({
+            system: 'sonar',
+            puzzleSeed: 1,
+          })
+          mission.apply(1, {
+            kind: 'resetBreaker',
+            system: 'sonar',
+          })
+        },
+      ],
+      [
+        'ping',
+        (mission: Mission) => {
+          mission.apply(1, {
+            kind: 'ping',
+          })
+        },
+      ],
+    ] satisfies [MissionEvent['kind'], (mission: Mission) => void][])('should tag each %s event with the crew member it belongs to', (kind, act) => {
+      // This computer's player stays in the control room, doing nothing, while crew member 1 acts
+      const mission = crewMission(2)
+      mission.takeEvents()
+
+      act(mission)
+
+      const tags = tagsOf(mission, kind)
+      expect(tags).not.toHaveLength(0)
+      expect(tags.filter((tag) => tag !== 1)).toEqual([])
+    })
+
+    it('should leave a ping the Auto switch sent untagged', () => {
+      const mission = crewMission(2)
+      mission.apply(1, {
+        kind: 'sonarAuto',
+        on: true,
+      })
+      mission.takeEvents()
+
+      mission.step(Mission.STEP_SECONDS)
+
+      expect(mission.takeEvents().filter((event) => event.kind === 'ping')).toEqual([
+        {
+          kind: 'ping',
+        },
+      ])
     })
   })
 

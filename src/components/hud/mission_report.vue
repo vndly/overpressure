@@ -1,4 +1,4 @@
-<!-- The end of a mission: what the cargo sold for, or how the boat was lost -->
+<!-- The end of a mission: what the cargo sold for, how the boat was lost, or that the host left a crew mission -->
 <script setup lang="ts">
 import {computed, onMounted, ref} from 'vue'
 import {vWorn} from '@/components/rooms/part_paint'
@@ -54,6 +54,10 @@ const duration = computed(() => {
           <li v-for="line in manifest" :key="line.name">{{ line.units }} × {{ line.name }}: ${{ line.value }}</li>
         </ul>
         <p v-else class="mission-report-line">The hold was empty, so nothing was sold.</p>
+      </template>
+      <template v-else-if="outcome.kind === 'abandoned'">
+        <h2 id="mission-report-title" class="mission-report-title">Mission abandoned</h2>
+        <p class="mission-report-line">The host left.</p>
       </template>
       <template v-else>
         <h2 id="mission-report-title" class="mission-report-title">Boat lost</h2>

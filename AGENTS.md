@@ -25,6 +25,7 @@ src/
     petrel_grotto_layout.ts       the second map: a hollow massif whose caves hold the riches, the dock in a sea cave
     harrier_warren_layout.ts      the third map: two reefs up to the surface, crossed only through tunnels
     map_catalog.ts                the maps by id, the one ?map= names, and each map's seabed parsed once for its chart pictures
+  net/                            crew play's network core, free of Vue and of the Firebase SDK: the messages between a crew's computers, the host's side of a mission step (applies crewmates' actions, numbers its events) and the follower that keeps a crewmate's mission on the host's state, the outbox that paces a player's actions, the database interface with an in-memory version for tests, crew codes, the lobby (create, join, ready, start, presence) and the mission link that ties them together
   components/
     screens/                      one component per route (home and game screens), and the name screen that stands in for them until the player gives a name
     settings/                     the name form (on the name screen and in settings) and the settings dialog the home screen opens

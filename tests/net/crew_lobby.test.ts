@@ -1,0 +1,363 @@
+import {describe, it, expect, vi, afterEach} from 'vitest'
+import {isCrewCode} from '@/net/crew_codes'
+import {CrewLobby, JOIN_REFUSALS, type CrewMatch} from '@/net/crew_lobby'
+import {MemoryDatabase} from '@/net/memory_database'
+
+/** A shared database and a lobby per player, by user id */
+interface Players {
+  database: MemoryDatabase // the shared database
+  lobby: (uid: string) => CrewLobby // the lobby as a player's browser sees it
+}
+
+/**
+ * Players meeting in one in-memory database.
+ */
+function players(): Players {
+  const database = new MemoryDatabase()
+  const lobbies = new Map<string, CrewLobby>()
+  return {
+    database: database,
+    lobby: (uid) => {
+      const known = lobbies.get(uid)
+      if (known !== undefined) {
+        return known
+      }
+      const lobby = new CrewLobby(database.client(uid))
+      lobbies.set(uid, lobby)
+      return lobby
+    },
+  }
+}
+
+/**
+ * Makes a crew with Ana as its host.
+ * @param group The players.
+ * @param crewSize How many seats.
+ */
+async function anasCrew(group: Players, crewSize: number): Promise<string> {
+  return group.lobby('ana').create({
+    name: 'Ana',
+    map: 'kestrel',
+    crewSize: crewSize,
+  })
+}
+
+/**
+ * Reads a crew as it is now.
+ * @param group The players.
+ * @param code The crew's code.
+ */
+async function read(group: Players, code: string): Promise<CrewMatch | null> {
+  const lobby = group.lobby('reader')
+  return CrewLobby.parseMatch(code, await group.database.client('reader').get(lobby.path(code)))
+}
+
+/**
+ * Lets the writes started by listeners land.
+ */
+async function settle(): Promise<void> {
+  for (let i = 0; i < 5; i++) {
+    await Promise.resolve()
+  }
+}
+
+describe('CrewLobby', () => {
+  afterEach(() => {
+    vi.restoreAllMocks()
+  })
+
+  describe('create', () => {
+    it('should make a crew under the dev root, its host in the first seat', async () => {
+      const group = players()
+
+      const code = await anasCrew(group, 3)
+
+      expect(isCrewCode(code)).toBe(true)
+      expect(group.lobby('ana').path(code)).toBe(`dev/matches/${code}`)
+      const match = await read(group, code)
+      expect(match).toMatchObject({
+        host: 'ana',
+        hostName: 'Ana',
+        map: 'kestrel',
+        crewSize: 3,
+        status: 'lobby',
+        seats: {
+          ana: {
+            name: 'Ana',
+            member: 0,
+            ready: false,
+            online: true,
+          },
+        },
+      })
+    })
+
+    it('should try another code when the one drawn is taken, leaving that crew alone', async () => {
+      const group = players()
+      const random = vi.spyOn(Math, 'random')
+      random.mockReturnValue(0)
+      const first = await anasCrew(group, 2)
+      expect(first).toBe('AAAA')
+
+      // The seed, then a code that is taken, then a free one
+      random.mockReturnValueOnce(0.5).mockReturnValueOnce(0)
+        .mockReturnValueOnce(0)
+        .mockReturnValueOnce(0)
+        .mockReturnValueOnce(0)
+        .mockReturnValue(0.5)
+      const second = await group.lobby('ben').create({
+        name: 'Ben',
+        map: 'petrel',
+        crewSize: 2,
+      })
+
+      expect(second).not.toBe('AAAA')
+      expect((await read(group, 'AAAA'))?.host).toBe('ana')
+      expect((await read(group, second))?.host).toBe('ben')
+    })
+  })
+
+  describe('join', () => {
+    it('should seat each joiner as the next crew member, and give a returning browser its seat back', async () => {
+      const group = players()
+      const code = await anasCrew(group, 3)
+
+      expect(await group.lobby('ben').join(code, 'Ben')).toEqual({
+        joined: true,
+        member: 1,
+      })
+      expect(await group.lobby('ben').join(code, 'Ben')).toEqual({
+        joined: true,
+        member: 1,
+      })
+      expect(await group.lobby('cy').join(code, 'Cy')).toEqual({
+        joined: true,
+        member: 2,
+      })
+      expect(Object.keys((await read(group, code))?.seats ?? {})).toHaveLength(3)
+    })
+
+    it('should give one of two players racing for the last seat the seat, and turn the other away', async () => {
+      const group = players()
+      const code = await anasCrew(group, 3)
+      await group.lobby('ben').join(code, 'Ben')
+
+      const results = await Promise.all([
+        group.lobby('cy').join(code, 'Cy'),
+        group.lobby('dee').join(code, 'Dee'),
+      ])
+
+      expect(results).toContainEqual({
+        joined: true,
+        member: 2,
+      })
+      expect(results).toContainEqual({
+        joined: false,
+        reason: JOIN_REFUSALS.full,
+      })
+      expect(Object.keys((await read(group, code))?.seats ?? {})).toHaveLength(3)
+    })
+
+    it('should turn away a fourth joiner of a crew of 3', async () => {
+      const group = players()
+      const code = await anasCrew(group, 3)
+      await group.lobby('ben').join(code, 'Ben')
+      await group.lobby('cy').join(code, 'Cy')
+
+      expect(await group.lobby('dee').join(code, 'Dee')).toEqual({
+        joined: false,
+        reason: 'That crew is full',
+      })
+    })
+
+    it('should fail rather than seat a joiner whose seat the database never wrote', async () => {
+      const group = players()
+      const code = await anasCrew(group, 3)
+      const client = group.database.client('ben')
+      // The seats keep changing under the join until the database gives up
+      const busy = new CrewLobby({
+        ...client,
+        transaction: async (path, update) => {
+          const value = await client.get(path)
+          update(value)
+          return {
+            committed: false,
+            value: value,
+          }
+        },
+      })
+
+      await expect(busy.join(code, 'Ben')).rejects.toThrow('Could not take a seat. Try again.')
+      expect(Object.keys((await read(group, code))?.seats ?? {})).toEqual(['ana'])
+    })
+
+    it('should turn away a code no crew has', async () => {
+      expect(await players().lobby('ben').join('XXXX', 'Ben')).toEqual({
+        joined: false,
+        reason: 'No crew with that code',
+      })
+    })
+
+    it('should give a freed seat\'s crew member to the next joiner', async () => {
+      const group = players()
+      const code = await anasCrew(group, 3)
+      await group.lobby('ben').join(code, 'Ben')
+      await group.lobby('cy').join(code, 'Cy')
+
+      await group.lobby('ben').leave(code)
+
+      expect(await group.lobby('dee').join(code, 'Dee')).toEqual({
+        joined: true,
+        member: 1,
+      })
+    })
+  })
+
+  describe('leaving the lobby', () => {
+    it('should take the crew away when its host leaves, or drops out', async () => {
+      const group = players()
+      const left = await anasCrew(group, 2)
+      await group.lobby('ben').join(left, 'Ben')
+
+      await group.lobby('ana').leave(left)
+      expect(await read(group, left)).toBeNull()
+
+      const dropped = await group.lobby('cy').create({
+        name: 'Cy',
+        map: 'kestrel',
+        crewSize: 2,
+      })
+      group.database.disconnect('cy')
+      expect(await read(group, dropped)).toBeNull()
+    })
+
+    it('should never leave a crew that set off short of a seat, when a player leaves just as it sets off', async () => {
+      const group = players()
+      const code = await anasCrew(group, 2)
+      await group.lobby('ben').join(code, 'Ben')
+      await group.lobby('ana').setReady(code, true)
+      await group.lobby('ben').setReady(code, true)
+
+      const [
+        , started,
+      ] = await Promise.all([
+        group.lobby('ben').leave(code),
+        group.lobby('ana').start(code),
+      ])
+
+      const match = await read(group, code)
+      expect(started).toBe(match?.status === 'playing')
+      if (started) {
+        expect(match?.seats.ben).toMatchObject({
+          member: 1,
+          online: false,
+        })
+      } else {
+        expect(match?.seats.ben).toBeUndefined()
+      }
+    })
+
+    it('should free only the seat of a player who drops out', async () => {
+      const group = players()
+      const code = await anasCrew(group, 3)
+      await group.lobby('ben').join(code, 'Ben')
+
+      group.database.disconnect('ben')
+
+      expect(Object.keys((await read(group, code))?.seats ?? {})).toEqual(['ana'])
+    })
+  })
+
+  describe('start', () => {
+    it('should set off a full crew once every seat is ready, and not before', async () => {
+      const group = players()
+      const code = await anasCrew(group, 2)
+      await group.lobby('ana').setReady(code, true)
+      expect(await group.lobby('ana').start(code)).toBe(false)
+
+      await group.lobby('ben').join(code, 'Ben')
+      expect(await group.lobby('ana').start(code)).toBe(false)
+      expect(await group.lobby('ben').start(code)).toBe(false)
+
+      await group.lobby('ben').setReady(code, true)
+      expect(await group.lobby('ben').start(code)).toBe(false)
+      expect((await read(group, code))?.status).toBe('lobby')
+      expect(await group.lobby('ana').start(code)).toBe(true)
+      expect((await read(group, code))?.status).toBe('playing')
+    })
+
+    it('should turn away a new joiner once the crew has set off, but seat a returning one', async () => {
+      const group = players()
+      const code = await anasCrew(group, 2)
+      await group.lobby('ben').join(code, 'Ben')
+      await group.lobby('ana').setReady(code, true)
+      await group.lobby('ben').setReady(code, true)
+      await group.lobby('ana').start(code)
+
+      expect(await group.lobby('cy').join(code, 'Cy')).toEqual({
+        joined: false,
+        reason: 'That crew has already set off',
+      })
+      expect(await group.lobby('ben').join(code, 'Ben')).toEqual({
+        joined: true,
+        member: 1,
+      })
+    })
+
+    it('should mark a dropped seat offline once the crew has set off, keeping it, and online again on its return', async () => {
+      const group = players()
+      const code = await anasCrew(group, 2)
+      const watched: (CrewMatch | null)[] = []
+      group.lobby('ben').watch(code, (match) => watched.push(match))
+      await group.lobby('ben').join(code, 'Ben')
+      await group.lobby('ana').setReady(code, true)
+      await group.lobby('ben').setReady(code, true)
+      await group.lobby('ana').start(code)
+      await settle()
+      expect(watched.at(-1)?.status).toBe('playing')
+
+      group.database.disconnect('ben')
+      expect((await read(group, code))?.seats.ben).toMatchObject({
+        member: 1,
+        online: false,
+      })
+
+      await group.lobby('ben').join(code, 'Ben')
+      expect((await read(group, code))?.seats.ben?.online).toBe(true)
+
+      group.database.disconnect('ana')
+      const match = await read(group, code)
+      expect(match?.status).toBe('playing')
+      expect(match?.seats.ana?.online).toBe(false)
+      expect(match?.seats.ben?.online).toBe(true)
+    })
+  })
+
+  describe('watchOpen', () => {
+    it('should list the crews still gathering, newest first', async () => {
+      const group = players()
+      const now = vi.spyOn(Date, 'now')
+      now.mockReturnValue(1000)
+      const older = await anasCrew(group, 2)
+      now.mockReturnValue(2000)
+      const newer = await group.lobby('cy').create({
+        name: 'Cy',
+        map: 'petrel',
+        crewSize: 3,
+      })
+      const listed: string[][] = []
+
+      group.lobby('dee').watchOpen((matches) => listed.push(matches.map((match) => match.code)))
+      await group.lobby('ben').join(older, 'Ben')
+      await group.lobby('ana').setReady(older, true)
+      await group.lobby('ben').setReady(older, true)
+      await group.lobby('ana').start(older)
+
+      expect(listed[0]).toEqual([
+        newer,
+        older,
+      ])
+      expect(listed.at(-1)).toEqual([newer])
+    })
+  })
+})

@@ -47,14 +47,18 @@ export type HeldAction =
 /** Why a mission was lost */
 export type LossCause = 'oxygen' | 'hull' | 'flooded' | 'stranded'
 
-/** How a mission ended */
+/** How a mission ended; abandoned when the host's computer left a crew mission */
 export type MissionOutcome = {kind: 'docked',
   money: number} | {kind: 'lost',
-    cause: LossCause}
+    cause: LossCause} | {kind: 'abandoned'}
 
-/** Something that happened during a step, for sounds and flashes */
+/**
+ * Something that happened during a step, for sounds and flashes. What a crew member did carries their index in
+ * `member`, so each computer plays its own player's sounds from its own simulation and the rest from the host's.
+ */
 export type MissionEvent =
-  | {kind: 'ping'}
+  | {kind: 'ping',
+    member?: number} // left out when the Auto switch sent it
   | {kind: 'collision',
     speed: number,
     room: RoomId}
@@ -67,27 +71,39 @@ export type MissionEvent =
     room: RoomId}
   | {kind: 'fire',
     room: RoomId}
-  | {kind: 'sealed'}
-  | {kind: 'extinguished'}
+  | {kind: 'sealed',
+    member?: number}
+  | {kind: 'extinguished',
+    member?: number}
   | {kind: 'extracted',
-    resource: ResourceKind}
-  | {kind: 'burnt'}
+    resource: ResourceKind,
+    member?: number}
+  | {kind: 'burnt',
+    member?: number}
   | {kind: 'dumped',
-    resource: ResourceKind} // one unit of cargo let out of the hold into the sea
-  | {kind: 'pumped'}
+    resource: ResourceKind, // one unit of cargo let out of the hold into the sea
+    member?: number}
+  | {kind: 'pumped',
+    member?: number}
   | {kind: 'vented',
     turn: number, // the part of the vent valve's turn that let steam out, in radians
-    pressure: number} // the steam pressure left after it
+    pressure: number, // the steam pressure left after it
+    member?: number}
   | {kind: 'footstep',
-    foot: 'left' | 'right'} // a foot landing on the walk between rooms, on each stride
+    foot: 'left' | 'right', // a foot landing on the walk between rooms, on each stride
+    member?: number}
   | {kind: 'arrived',
-    room: RoomId}
+    room: RoomId,
+    member?: number}
   | {kind: 'taken',
-    tool: ToolId}
+    tool: ToolId,
+    member?: number}
   | {kind: 'returned',
-    tool: ToolId}
+    tool: ToolId,
+    member?: number}
   | {kind: 'restored',
-    system: SystemId}
+    system: SystemId,
+    member?: number}
   | {kind: 'ended',
     outcome: MissionOutcome}
 
@@ -258,6 +274,14 @@ export class Mission {
   /** The room this computer's player stands in, or null while walking */
   get here(): RoomId | null {
     return this.crew.room
+  }
+
+  /**
+   * A crew member's index aboard, which tags the events they cause.
+   * @param member The crew member.
+   */
+  private indexOf(member: CrewMember): number {
+    return this.crewMembers.indexOf(member)
   }
 
   /** Every tool off the rack, in whoever's hands */
@@ -613,7 +637,7 @@ export class Mission {
     if (member === undefined || this.outcome !== null) {
       return false
     }
-    const done = this.act(member, input)
+    const done = this.act(index, member, input)
     const control = INPUT_CONTROLS[input.kind]
     if (done && control !== undefined) {
       this.touches[control] = {
@@ -636,10 +660,11 @@ export class Mission {
 
   /**
    * Does what an action asks of a crew member.
+   * @param index The crew member's index.
    * @param member The crew member.
    * @param input The action.
    */
-  private act(member: CrewMember, input: CrewInput): boolean {
+  private act(index: number, member: CrewMember, input: CrewInput): boolean {
     switch (input.kind) {
       case 'walk':
         member.holding = null
@@ -665,7 +690,7 @@ export class Mission {
         this.reactor.turnPowerValve(input.radians)
         return true
       case 'ventValve':
-        return Mission.isIn(member, 'engine') && this.vent(input.radians)
+        return Mission.isIn(member, 'engine') && this.vent(index, input.radians)
       case 'thrust':
         if (!Mission.isIn(member, 'pilot')) {
           return false
@@ -679,7 +704,7 @@ export class Mission {
         this.helm.setBallast(input.value)
         return true
       case 'ping':
-        return Mission.isIn(member, 'control') && this.sendPing()
+        return Mission.isIn(member, 'control') && this.sendPing(index)
       case 'sonarAuto':
         if (!Mission.isIn(member, 'control')) {
           return false
@@ -703,6 +728,7 @@ export class Mission {
         this.events.push({
           kind: 'restored',
           system: input.system,
+          member: index,
         })
         return true
       case 'takeTool':
@@ -714,6 +740,7 @@ export class Mission {
         this.events.push({
           kind: 'taken',
           tool: input.tool,
+          member: index,
         })
         return true
       case 'returnTool':
@@ -724,6 +751,7 @@ export class Mission {
         this.events.push({
           kind: 'returned',
           tool: input.tool,
+          member: index,
         })
         return true
     }
@@ -887,15 +915,17 @@ export class Mission {
   /**
    * Lets steam out through the vent valve. Like the power valve's, any turn works the wheel, so it always returns
    * true, whether or not steam came out.
+   * @param member The index of the crew member turning it.
    * @param radians The turn.
    */
-  private vent(radians: number): boolean {
+  private vent(member: number, radians: number): boolean {
     const released = this.reactor.vent(radians)
     if (released > 0) {
       this.events.push({
         kind: 'vented',
         turn: (released / this.balance.ventPerTurn) * Math.PI * 2,
         pressure: this.reactor.pressure,
+        member: member,
       })
     }
     return true
@@ -903,8 +933,9 @@ export class Mission {
 
   /**
    * Sends a ping out, if the sonar has power, is ready and the battery can pay for it. Returns false when it couldn't.
+   * @param member The index of the crew member who pressed the button; left out when the Auto switch sends it.
    */
-  private sendPing(): boolean {
+  private sendPing(member?: number): boolean {
     if (!this.isPowered('sonar') || !this.sonar.ready) {
       return false
     }
@@ -918,9 +949,14 @@ export class Mission {
       this.deposits.filter((deposit) => !deposit.extracted),
       this.map.destination,
     )
-    this.events.push({
-      kind: 'ping',
-    })
+    this.events.push(member === undefined
+      ? {
+        kind: 'ping',
+      }
+      : {
+        kind: 'ping',
+        member: member,
+      })
     return true
   }
 
@@ -1303,6 +1339,7 @@ export class Mission {
           this.cargo.remove('methane')
           this.events.push({
             kind: 'burnt',
+            member: this.indexOf(member),
           })
         }
         return
@@ -1314,6 +1351,7 @@ export class Mission {
           member.holding = null
           this.events.push({
             kind: 'sealed',
+            member: this.indexOf(member),
           })
         }
         return
@@ -1322,6 +1360,7 @@ export class Mission {
           member.holding = null
           this.events.push({
             kind: 'extinguished',
+            member: this.indexOf(member),
           })
         }
         return
@@ -1350,6 +1389,7 @@ export class Mission {
       this.events.push({
         kind: 'arrived',
         room: member.destination,
+        member: this.indexOf(member),
       })
     }
   }
@@ -1369,6 +1409,7 @@ export class Mission {
         this.events.push({
           kind: 'footstep',
           foot: member.footfalls % 2 === 0 ? 'left' : 'right',
+          member: this.indexOf(member),
         })
         member.footfalls++
       }
@@ -1392,6 +1433,7 @@ export class Mission {
     if (Math.ceil(member.pumpSeconds / Mission.PUMP_STROKE_SECONDS) > strokesBefore) {
       this.events.push({
         kind: 'pumped',
+        member: this.indexOf(member),
       })
     }
     this.hull.pump(room, seconds)
@@ -1427,6 +1469,7 @@ export class Mission {
     this.events.push({
       kind: 'extracted',
       resource: deposit.resource,
+      member: this.indexOf(member),
     })
   }
 
@@ -1454,6 +1497,7 @@ export class Mission {
     this.events.push({
       kind: 'dumped',
       resource: resource,
+      member: this.indexOf(member),
     })
   }
 

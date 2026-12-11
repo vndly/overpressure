@@ -1,0 +1,397 @@
+/**
+ * Where a crew gathers before a mission: one player makes a crew and reads its code out, friends join with the code or
+ * from the list of open crews, everyone says they are ready, and the host sets off once every seat is taken.
+ */
+import {createCrewCode} from '@/net/crew_codes'
+import type {CrewDatabase, Unsubscribe} from '@/net/crew_database'
+
+/** Where a crew is: gathering, on its mission, or done */
+export type CrewStatus = 'lobby' | 'playing' | 'ended'
+
+/** One player's seat in a crew */
+export interface CrewSeat {
+  name: string // the player's name
+  member: number // the crew member they play, by index; the host is 0
+  ready: boolean // whether they said they are ready to set off
+  online: boolean // false once their computer dropped out of the mission
+}
+
+/** A crew as the database keeps it, without the mission's inputs and state */
+export interface CrewMatch {
+  code: string // the crew's code, which is also its key
+  host: string // the host's user id
+  hostName: string // the host's name, for the list of open crews
+  map: string // the map the mission is on, by id
+  crewSize: number // how many seats the crew has
+  seed: number // drives the mission's random events
+  status: CrewStatus // where the crew is
+  createdAt: number // when the crew was made, in milliseconds since 1970
+  seats: Record<string, CrewSeat> // every seat taken, by user id
+}
+
+/** What a join came to: a seat, or the reason there is none */
+export type JoinResult = {joined: true,
+  member: number} | {joined: false,
+    reason: string}
+
+/** The reasons a join is turned down, as the player reads them */
+export const JOIN_REFUSALS = {
+  missing: 'No crew with that code',
+  full: 'That crew is full',
+  started: 'That crew has already set off',
+} as const
+
+const CODE_TRIES = 5 // how many codes to try before giving up on finding a free one
+const STATUSES: readonly CrewStatus[] = [
+  'lobby',
+  'playing',
+  'ended',
+]
+
+/**
+ * Makes, lists, joins, readies and starts crews in the shared database, for this browser's user id. In the lobby a
+ * player's dropped connection takes their seat away, and the host's takes the whole crew; once the mission starts, a
+ * dropped connection only marks the seat offline, so the rest of the crew can tell.
+ */
+export class CrewLobby {
+  private readonly database: CrewDatabase // this browser's connection to the shared database
+  private readonly root: string // the tree's root: dev on the dev server, prod in the built game
+
+  /**
+   * Gathers crews in a database.
+   * @param database This browser's connection to the shared database.
+   * @param root The tree's root; dev on the dev server and prod in the built game unless told.
+   */
+  constructor(database: CrewDatabase, root: string = import.meta.env.DEV ? 'dev' : 'prod') {
+    this.database = database
+    this.root = root
+  }
+
+  /** This browser's user id */
+  get uid(): string {
+    return this.database.uid
+  }
+
+  /**
+   * The path of a crew, or of something inside it.
+   * @param code The crew's code.
+   * @param below The path inside the crew, if any.
+   */
+  path(code: string, below = ''): string {
+    return below === '' ? `${this.root}/matches/${code}` : `${this.root}/matches/${code}/${below}`
+  }
+
+  /**
+   * Makes a crew with this player as its host, crew member 0, and returns its code. The code is claimed by a write that
+   * fails if the crew exists, trying a few codes.
+   * @param options The host's name, the map and how many seats the crew has.
+   * @param options.name The host's name.
+   * @param options.map The map, by id.
+   * @param options.crewSize How many seats.
+   */
+  async create(options: {name: string,
+    map: string,
+    crewSize: number}): Promise<string> {
+    const seed = Math.floor(Math.random() * 2 ** 31)
+    for (let i = 0; i < CODE_TRIES; i++) {
+      const code = createCrewCode()
+      const match: Omit<CrewMatch, 'code'> = {
+        host: this.uid,
+        hostName: options.name,
+        map: options.map,
+        crewSize: options.crewSize,
+        seed: seed,
+        status: 'lobby',
+        createdAt: Date.now(),
+        seats: {
+          [this.uid]: {
+            name: options.name,
+            member: 0,
+            ready: false,
+            online: true,
+          },
+        },
+      }
+      const result = await this.database.transaction(this.path(code), (current) => (current === null ? match : undefined))
+      if (result.committed) {
+        await this.database.onDisconnect(this.path(code)).remove()
+        return code
+      }
+    }
+    throw new Error('Could not find a free crew code. Try again.')
+  }
+
+  /**
+   * Takes a seat in a crew, or the seat this browser already holds there: each joiner plays the lowest crew member no
+   * one plays. A crew that is full, or has set off without this browser, turns the join down.
+   * @param code The crew's code, normalised.
+   * @param name The player's name.
+   */
+  async join(code: string, name: string): Promise<JoinResult> {
+    const match = CrewLobby.parseMatch(code, await this.database.get(this.path(code)))
+    if (match === null) {
+      return CrewLobby.refused(JOIN_REFUSALS.missing)
+    }
+    const held = match.seats[this.uid]
+    if (held !== undefined) {
+      if (match.status === 'playing') {
+        await this.holdSeat(code)
+        await this.database.set(this.path(code, `seats/${this.uid}/online`), true)
+      }
+      return {
+        joined: true,
+        member: held.member,
+      }
+    }
+    if (match.status !== 'lobby') {
+      return CrewLobby.refused(JOIN_REFUSALS.started)
+    }
+
+    let outcome: JoinResult = CrewLobby.refused(JOIN_REFUSALS.missing)
+    const result = await this.database.transaction(this.path(code, 'seats'), (current) => {
+      // Firebase may first run this on a value it hasn't read yet; handing it back unchanged lets the server answer
+      if (current === null) {
+        outcome = CrewLobby.refused(JOIN_REFUSALS.missing)
+        return null
+      }
+      const seats = CrewLobby.parseSeats(current)
+      const mine = seats[this.uid]
+      if (mine !== undefined) {
+        outcome = {
+          joined: true,
+          member: mine.member,
+        }
+        return undefined
+      }
+      if (Object.keys(seats).length >= match.crewSize) {
+        outcome = CrewLobby.refused(JOIN_REFUSALS.full)
+        return undefined
+      }
+      const taken = new Set(Object.values(seats).map((seat) => seat.member))
+      let member = 0
+      while (taken.has(member)) {
+        member++
+      }
+      outcome = {
+        joined: true,
+        member: member,
+      }
+      return {
+        ...seats,
+        [this.uid]: {
+          name: name,
+          member: member,
+          ready: false,
+          online: true,
+        },
+      }
+    })
+    if (outcome.joined && CrewLobby.parseSeats(result.value)[this.uid] === undefined) {
+      throw new Error('Could not take a seat. Try again.')
+    }
+    if (outcome.joined) {
+      await this.database.onDisconnect(this.path(code, `seats/${this.uid}`)).remove()
+    }
+    return outcome
+  }
+
+  /**
+   * Leaves a crew: while it gathers, the host's leaving takes the crew away and anyone else's frees their seat; once it
+   * has set off, leaving marks the seat offline, as seats never go once a mission starts. One transaction decides
+   * which, so a leave racing the start can't take a seat from a crew that set off.
+   * @param code The crew's code.
+   */
+  async leave(code: string): Promise<void> {
+    await this.database.onDisconnect(this.path(code)).cancel()
+    await this.database.transaction(this.path(code), (current) => {
+      // Firebase may first run this on a value it hasn't read yet; handing it back unchanged lets the server answer
+      if (current === null) {
+        return null
+      }
+      const match = CrewLobby.parseMatch(code, current)
+      const seat = match?.seats[this.uid]
+      if (match === null || seat === undefined) {
+        return undefined
+      }
+      if (match.status === 'lobby' && match.host === this.uid) {
+        return null
+      }
+      const record = current as Record<string, unknown>
+      const seats = Object.fromEntries(Object.entries(match.seats).filter(([uid]) => uid !== this.uid))
+      return {
+        ...record,
+        seats: match.status === 'lobby'
+          ? seats
+          : {
+            ...seats,
+            [this.uid]: {
+              ...seat,
+              online: false,
+            },
+          },
+      }
+    })
+  }
+
+  /**
+   * Says whether this player is ready to set off.
+   * @param code The crew's code.
+   * @param ready Whether they are.
+   */
+  async setReady(code: string, ready: boolean): Promise<void> {
+    await this.database.set(this.path(code, `seats/${this.uid}/ready`), ready)
+  }
+
+  /**
+   * Sets the crew off, for the host: only once exactly the chosen number of seats are taken and every one is ready.
+   * Returns whether it set off.
+   * @param code The crew's code.
+   */
+  async start(code: string): Promise<boolean> {
+    const result = await this.database.transaction(this.path(code), (current) => {
+      // Firebase may first run this on a value it hasn't read yet; handing it back unchanged lets the server answer
+      if (current === null) {
+        return null
+      }
+      const match = CrewLobby.parseMatch(code, current)
+      if (match === null || match.host !== this.uid || !CrewLobby.canStart(match)) {
+        return undefined
+      }
+      return {
+        ...(current as Record<string, unknown>),
+        status: 'playing',
+      }
+    })
+    if (!result.committed || CrewLobby.parseMatch(code, result.value)?.status !== 'playing') {
+      return false
+    }
+    await this.holdSeat(code)
+    return true
+  }
+
+  /**
+   * Tells a crew as it is now and on every change, or null once it is gone. Once the crew sets off with this player
+   * seated, their dropped connection stops taking their seat (or, for the host, the crew) away and marks it offline
+   * instead.
+   * @param code The crew's code.
+   * @param listener Told the crew.
+   */
+  watch(code: string, listener: (match: CrewMatch | null) => void): Unsubscribe {
+    let holding = false
+    return this.database.onValue(this.path(code), (value) => {
+      const match = CrewLobby.parseMatch(code, value)
+      if (!holding && match?.status === 'playing' && match.seats[this.uid] !== undefined) {
+        holding = true
+        void this.holdSeat(code)
+      }
+      listener(match)
+    })
+  }
+
+  /**
+   * Tells the crews still gathering, newest first, now and on every change.
+   * @param listener Told the crews.
+   */
+  watchOpen(listener: (matches: CrewMatch[]) => void): Unsubscribe {
+    return this.database.query(`${this.root}/matches`, 'status', 'lobby', (children) => {
+      const matches = Object.entries(children).flatMap(([
+        code,
+        value,
+      ]) => {
+        const match = CrewLobby.parseMatch(code, value)
+        return match === null ? [] : [match]
+      })
+      listener(matches.sort((first, second) => second.createdAt - first.createdAt))
+    })
+  }
+
+  /**
+   * Whether a crew may set off: still gathering, exactly the chosen number of seats taken, every one ready.
+   * @param match The crew.
+   */
+  static canStart(match: CrewMatch): boolean {
+    const seats = Object.values(match.seats)
+    return match.status === 'lobby' && seats.length === match.crewSize && seats.every((seat) => seat.ready)
+  }
+
+  /**
+   * Turns this player's dropped connection from taking their seat, or the host's crew, away into marking the seat
+   * offline, for the mission.
+   * @param code The crew's code.
+   */
+  private async holdSeat(code: string): Promise<void> {
+    await this.database.onDisconnect(this.path(code)).cancel()
+    await this.database.onDisconnect(this.path(code, `seats/${this.uid}/online`)).set(false)
+  }
+
+  /**
+   * A turned-down join.
+   * @param reason Why, as the player reads it.
+   */
+  private static refused(reason: string): JoinResult {
+    return {
+      joined: false,
+      reason: reason,
+    }
+  }
+
+  /**
+   * A crew read from the database, or null when there is none or it isn't one.
+   * @param code The crew's code.
+   * @param value What the database holds there.
+   */
+  static parseMatch(code: string, value: unknown): CrewMatch | null {
+    if (!CrewLobby.isRecord(value)) {
+      return null
+    }
+    const status = STATUSES.find((candidate) => candidate === value.status)
+    if (typeof value.host !== 'string' || typeof value.map !== 'string' || typeof value.crewSize !== 'number'
+      || typeof value.seed !== 'number' || status === undefined) {
+      return null
+    }
+    return {
+      code: code,
+      host: value.host,
+      hostName: typeof value.hostName === 'string' ? value.hostName : '',
+      map: value.map,
+      crewSize: value.crewSize,
+      seed: value.seed,
+      status: status,
+      createdAt: typeof value.createdAt === 'number' ? value.createdAt : 0,
+      seats: CrewLobby.parseSeats(value.seats),
+    }
+  }
+
+  /**
+   * The seats read from the database, leaving out any that isn't one.
+   * @param value What the database holds there.
+   */
+  private static parseSeats(value: unknown): Record<string, CrewSeat> {
+    const seats: Record<string, CrewSeat> = {}
+    if (!CrewLobby.isRecord(value)) {
+      return seats
+    }
+    for (const [
+      uid,
+      seat,
+    ] of Object.entries(value)) {
+      if (CrewLobby.isRecord(seat) && typeof seat.member === 'number') {
+        seats[uid] = {
+          name: typeof seat.name === 'string' ? seat.name : '',
+          member: seat.member,
+          ready: seat.ready === true,
+          online: seat.online !== false,
+        }
+      }
+    }
+    return seats
+  }
+
+  /**
+   * Whether a value is a record, not a list.
+   * @param value The value.
+   */
+  private static isRecord(value: unknown): value is Record<string, unknown> {
+    return value !== null && typeof value === 'object' && !Array.isArray(value)
+  }
+}

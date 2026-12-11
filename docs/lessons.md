@@ -62,6 +62,36 @@ Each entry: the rule, then one line on what broke and one on what now guards it,
 - **Guard:** `snapshot` and `restore` copy through JSON (`src/game/mission.ts`); `tests/game/mission.test.ts`, "should take and restore a snapshot through the reactive wrapper the game screen keeps the mission in".
 - **Seen:** 2026-12-11
 
+#### When one computer's mission takes on another's state, carry across by hand everything that depends on the moment: where the player stood, clocks whose crossings sound, and a walk's end
+
+- **Bug:** the crew follower applied the player's unconfirmed actions again from the walk it kept, so a lever set or a tool taken just before walking off snapped back until the host confirmed it; a walk it didn't apply again left the held job held; applying a pump hold again reset the pump's clock, and the host's lagging clock replaced it, so strokes sounded twice or not at all; and the host, standing a crewmate in the room they were still walking to, never told their arrival. All caught by review.
+- **Guard:** `src/net/snapshot_follower.ts` stands the player where each action's message says before applying it, lets go of the job for each walk and keeps its own pump clock while pumping; `src/net/host_relay.ts` tells the arrival itself. `tests/net/snapshot_follower.test.ts`, "should keep a tool taken and a lever set just before walking off, …", "should let go of the job held on walking off, …" and "should sound each stroke of the player's pump once, …"; `tests/net/host_relay.test.ts`, "should tell the arrival of a crew member it still saw walking, …".
+- **Seen:** 2026-12-11
+
+#### Merge a control's repeated actions into one message only where applying the merge equals applying each in turn, and never past a later message
+
+- **Bug:** the crew outbox added up wheel turns by their signed sum: a vent valve rocked back and forth sent a zero turn although venting counts each turn's size, a power valve turned past its end and back landed elsewhere on the host, and a turn merged into one waiting behind another control's message let the host confirm the earlier turn before applying it, so the valve snapped back. All caught by review.
+- **Guard:** `src/net/input_outbox.ts` adds vent turns by size, sends the power valve's waiting turn before one the other way, and joins a wheel turn only to the newest message waiting; `tests/net/input_outbox.test.ts`, "should add up the size of each vent valve turn, …", "should send the power valve's waiting turn before a turn the other way, …" and "should not add a wheel turn to one waiting behind a later message, …".
+- **Seen:** 2026-12-11
+
+#### Make a stand-in for an outside service do what the service's code does, not what its summary says, and refuse what it refuses
+
+- **Bug:** the in-memory database standing in for Firebase in the tests read lists back by the docs' "more than half" rule while the SDK's code uses "highest under twice the keys" and leaves holes, not nulls; it ran a transaction again after its update gave up, where Firebase stops at once, so racing joins could pass in tests and be refused live; and it quietly dropped undefined fields and non-finite numbers that Firebase throws on. All caught by review against the SDK's source.
+- **Guard:** `src/net/memory_database.ts`; `tests/net/memory_database.test.ts`, "should hand back a list as a list, and a record keyed by whole numbers as a list with holes …", "should give up at once when the update returns undefined, …" and "should refuse a write holding %s, as Firebase does".
+- **Seen:** 2026-12-11
+
+#### Decide a write that depends on what others may change in the same transaction as the check, and read whether it committed
+
+- **Bug:** leaving the lobby read the crew's status, then removed the seat in a separate write, so a leave racing the host's start could take a seat from a crew that had set off; and a join ignored whether its transaction committed, so it could report a seat never written. Both caught by review.
+- **Guard:** `leave` and `join` in `src/net/crew_lobby.ts`; `tests/net/crew_lobby.test.ts`, "should never leave a crew that set off short of a seat, …" and "should fail rather than seat a joiner whose seat the database never wrote".
+- **Seen:** 2026-12-11
+
+#### Order a host's own reaction to a crewmate after the actions that crewmate already sent, and number a returning player's actions above their old ones
+
+- **Bug:** the crew link released a dropped crewmate's job the moment their seat went offline, before the actions they had sent were applied, so a hold sent just before dropping out stayed held for good; a crewmate's own mission, ended as abandoned when the host left, never handed its end over to play, as it is no one's own event; and a player back in the same crew numbered actions from 1 again, below what the host had already confirmed, so their first actions snapped back. All caught by review.
+- **Guard:** `src/net/crew_link.ts` releases at the next step, after the queued actions, and hands over the abandoned end; `src/net/snapshot_follower.ts` numbers from the clock. `tests/net/crew_link.test.ts`, "should let go of the job a crew member held down just before dropping out, …" and "should end every crew member's mission as abandoned when the host drops out"; `tests/net/snapshot_follower.test.ts`, "should number a returning player's actions above every number of their earlier visit, …".
+- **Seen:** 2026-12-11
+
 ### Interface
 
 #### A new state that holds the game must be checked against every way the other holds are set, not only the keys
