@@ -315,6 +315,12 @@ Each entry: the rule, then one line on what broke and one on what now guards it,
 - **Guard:** the arm camera went on 2026-12-10; the sonar scope draws the boat and the arm's reach in metres times its scale (`src/components/displays/sonar_scope.vue`); `tests/components/displays/sonar_scope.test.ts`, "should circle the arm's reach round the boat, to the scope's scale".
 - **Seen:** 2026-12-06
 
+#### Cull a display's work by what it shows, not by how far its data reaches: when the two part, every filter tied to one must follow the view
+
+- **Bug:** the sonar scope picked its rock grain by the ping's reach, which then also set the rim; once the range switch let the rim close in to 50 m and the ping reach 200 m, every frame of a ping's picture laid out and blurred up to 16 times the specks it showed, all clipped away. Caught by review.
+- **Guard:** the scope filters its specks by the range it shows this frame (`range` in the scope's drawing state, `src/components/displays/sonar_scope.vue`); `tests/components/displays/sonar_scope.test.ts`, "should lay out only the specks within the scope's range, though the ping reaches farther".
+- **Seen:** 2026-12-11
+
 #### Place what stands on a drawn line by the line exactly as drawn, every nudge included
 
 - **Bug:** the arm camera's deposits could float up to a metre above the rough seabed or sink into it, because their placement ignored how far each outline point was nudged across. Again when the sonar scope replaced the camera: its deposit rings floated half a cell above the seabed's line, drawn at the deposits' cell centres while the line runs along the cells' feet; caught in the browser before it shipped.

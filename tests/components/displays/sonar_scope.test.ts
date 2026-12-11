@@ -62,7 +62,7 @@ function enableDrawing(size = 240): CanvasCall[] {
   return calls
 }
 
-const SCALE = (240 / 2 - 2) / 100 // CSS pixels per metre on the 240 px scope, whose range is 100 m
+const SCALE = (240 / 2 - 2) / 100 // CSS pixels per metre on the 240 px scope, whose range starts at 100 m
 
 /**
  * Mounts the scope of a mission.
@@ -91,6 +91,20 @@ function drawFrame(calls: CanvasCall[]): void {
  */
 function linesTraced(calls: CanvasCall[]): number {
   return calls.filter((call) => call.method === 'lineTo').length
+}
+
+/**
+ * The radius of the dashed circle the last frame drew round the boat for the arm's reach, in CSS pixels.
+ * @param calls The recorded calls.
+ */
+function armReachCircle(calls: CanvasCall[]): number {
+  // The arm's reach is the arc drawn after the dash of 4 on, 4 off is set
+  const dashed = calls.findIndex((call) => call.method === 'setLineDash' && JSON.stringify(call.args[0]) === '[4,4]')
+  const circle = calls.slice(dashed).find((call) => call.method === 'arc' && call.args[0] === 0 && call.args[1] === 0)
+  if (dashed < 0 || circle === undefined) {
+    throw new Error('No arm\'s reach circle drawn')
+  }
+  return Number(circle.args[2])
 }
 
 /**
@@ -204,7 +218,8 @@ describe('SonarScope', () => {
     drawFrame(calls)
     expect(linesTraced(calls)).toBeGreaterThan(marksOnly + 50)
 
-    mission.time += mission.balance.sonarFadeSeconds
+    // The farthest echo lights up once the ring has swept out the whole range, and fades from then
+    mission.time += mission.balance.sonarFadeSeconds + mission.balance.sonarRange / mission.balance.sonarRingSpeed
     drawFrame(calls)
     expect(linesTraced(calls)).toBe(marksOnly)
   })
@@ -344,6 +359,30 @@ describe('SonarScope', () => {
     expect(specks()).not.toEqual(first)
   })
 
+  it('should lay out only the specks within the scope\'s range, though the ping reaches farther', () => {
+    const calls = enableDrawing()
+    const mission = reactiveMission()
+    hoverOver(mission, 'gold')
+    mission.sonar.scopeRange = 50
+    mountScope(mission)
+    const radius = 240 / 2 - 2
+    const scale = radius / 50
+
+    expect(mission.ping()).toBe(true)
+    mission.time += 1
+    drawFrame(calls)
+
+    const specks = calls.filter((call) => call.method === 'rect').map((call) => call.args.map(Number))
+    expect(specks.length).toBeGreaterThan(0)
+    const farthest = Math.max(...specks.map(([
+      x = 0,
+      y = 0,
+      size = 0,
+    ]) => Math.max(Math.abs(x + size / 2), Math.abs(y + size / 2))))
+    expect(farthest).toBeLessThanOrEqual(radius + 0.01)
+    expect(mission.balance.sonarRange * scale).toBeGreaterThan(radius)
+  })
+
   it('should circle the arm\'s reach round the boat, to the scope\'s scale', () => {
     const calls = enableDrawing()
     const mission = reactiveMission()
@@ -352,7 +391,54 @@ describe('SonarScope', () => {
     drawFrame(calls)
 
     const radius = 240 / 2 - 2
-    const reach = (mission.balance.armReach / mission.balance.sonarRange) * radius
-    expect(calls.some((call) => call.method === 'arc' && call.args[0] === 0 && call.args[1] === 0 && Math.abs(Number(call.args[2]) - reach) < 0.01)).toBe(true)
+    const reach = (mission.balance.armReach / mission.sonar.scopeRange) * radius
+    expect(armReachCircle(calls)).toBeCloseTo(reach, 2)
+  })
+
+  it('should ease the picture to the range the switch is turned to, slowing as it arrives, and hold it there', () => {
+    const calls = enableDrawing()
+    const clock = vi.spyOn(performance, 'now').mockReturnValue(1000)
+    const mission = reactiveMission()
+    mountScope(mission)
+    const radius = 240 / 2 - 2
+    const reachAt = (range: number): number => (mission.balance.armReach / range) * radius
+
+    drawFrame(calls)
+    expect(armReachCircle(calls)).toBeCloseTo(reachAt(100), 2)
+
+    mission.sonar.scopeRange = 200
+    drawFrame(calls)
+    expect(armReachCircle(calls)).toBeCloseTo(reachAt(100), 2)
+
+    clock.mockReturnValue(1000 + 175)
+    drawFrame(calls)
+    const halfway = armReachCircle(calls)
+    expect(halfway).toBeLessThan(reachAt(100))
+    expect(halfway).toBeGreaterThan(reachAt(200))
+    // Past half its time, it is most of the way: it slows as it arrives
+    expect(halfway).toBeLessThan((reachAt(100) + reachAt(200)) / 2)
+
+    clock.mockReturnValue(1000 + 350)
+    drawFrame(calls)
+    expect(armReachCircle(calls)).toBeCloseTo(reachAt(200), 2)
+
+    clock.mockReturnValue(1000 + 5000)
+    drawFrame(calls)
+    expect(armReachCircle(calls)).toBeCloseTo(reachAt(200), 2)
+  })
+
+  it('should jump to the new range at once for a player who asked for less motion', () => {
+    const calls = enableDrawing()
+    vi.spyOn(performance, 'now').mockReturnValue(1000)
+    vi.spyOn(window, 'matchMedia').mockReturnValue({
+      matches: true,
+    } as MediaQueryList)
+    const mission = reactiveMission()
+    mountScope(mission)
+
+    mission.sonar.scopeRange = 50
+    drawFrame(calls)
+
+    expect(armReachCircle(calls)).toBeCloseTo((mission.balance.armReach / 50) * (240 / 2 - 2), 2)
   })
 })

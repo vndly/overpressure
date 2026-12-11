@@ -1,6 +1,6 @@
 import {describe, it, expect, vi, afterEach} from 'vitest'
 import {reactive} from 'vue'
-import {MAX_CREW, RESOURCE_BALANCE, TOOL_WALK_FACTORS} from '@/game/balance'
+import {MAX_CREW, RESOURCE_BALANCE, SONAR_SCOPE_RANGES, TOOL_WALK_FACTORS} from '@/game/balance'
 import {ROOMS_BOW_TO_STERN, type RoomId, type ToolId} from '@/game/catalog'
 import type {CrewInput} from '@/game/crew_input'
 import {KESTREL_TRENCH} from '@/game/kestrel_trench_layout'
@@ -575,6 +575,31 @@ describe('Mission', () => {
       expect(mission.grid.battery).toBeCloseTo(battery - mission.balance.sonarPingEnergy)
       expect(mission.sonar.returns.some((echo) => echo.kind === 'mine')).toBe(true)
       expect(mission.ping()).toBe(false)
+    })
+
+    it('should start the scope at its first range of 100 m, and turn the range switch only to one of its stops, from the control room', () => {
+      const mission = testMission()
+      expect(mission.sonar.scopeRange).toBe(100)
+      expect(SONAR_SCOPE_RANGES).toEqual([
+        50,
+        100,
+        150,
+        200,
+      ])
+
+      walk(mission, 'damage')
+      mission.setSonarScope(200)
+      expect(mission.sonar.scopeRange).toBe(100)
+
+      walk(mission, 'control')
+      mission.setSonarScope(120)
+      expect(mission.sonar.scopeRange).toBe(100)
+      mission.setSonarScope(200)
+      expect(mission.sonar.scopeRange).toBe(200)
+
+      walk(mission, 'damage')
+      run(mission, 1)
+      expect(mission.sonar.scopeRange).toBe(200)
     })
 
     it('should ping again the moment the sonar is ready while the Auto switch is up, and wait once it is down', () => {
@@ -2820,6 +2845,13 @@ describe('Mission', () => {
       [
         'control',
         {
+          kind: 'sonarScope',
+          range: 50,
+        },
+      ],
+      [
+        'control',
+        {
           kind: 'chartMark',
           point: {
             x: 10,
@@ -2940,6 +2972,10 @@ describe('Mission', () => {
       at(0, 0, {
         kind: 'sonarAuto',
         on: true,
+      })
+      at(0, 1, {
+        kind: 'sonarScope',
+        range: 150,
       })
       at(0, 10, {
         kind: 'walk',

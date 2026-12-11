@@ -152,7 +152,8 @@ const BALANCE_TABLE = {
   smokeReach: 1, // share of the room's height the smoke fills down to at a fully grown fire
 
   // ==== Sonar ====
-  sonarRange: 100, // metres a ping reaches
+  sonarRange: 200, // metres a ping reaches
+  sonarScopeStart: 100, // metres from the boat to the scope's rim when a mission starts: one of the range switch's stops
   sonarCooldown: 5, // seconds before the sonar can ping again
   sonarFadeSeconds: 5, // seconds a return stays on the scope
   sonarRingSpeed: 600, // metres per second the ping's ring sweeps out on the scope
@@ -208,6 +209,14 @@ export const RESOURCE_BALANCE: Record<ResourceKind, ResourceBalance> = {
     extractSeconds: 12,
   },
 }
+
+/** The range switch's stops: metres from the boat to the scope's rim, closest first, the widest as far as a ping reaches */
+export const SONAR_SCOPE_RANGES: readonly number[] = [
+  50,
+  100,
+  150,
+  200,
+]
 
 /**
  * How much longer each room takes to cross with a tool in hand: the welder and the extinguisher are heavy to carry.

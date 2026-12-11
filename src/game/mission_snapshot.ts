@@ -78,6 +78,7 @@ export interface MissionSnapshot {
     pingCount: number,
     returns?: SonarReturn[],
     auto: boolean,
+    scopeRange: number, // the range switch's stop, in metres
   }
   cargo: Record<ResourceKind, number> // units of each resource in the hold
   extracted?: number[] // the deposits the arm has taken, by id

@@ -1,7 +1,7 @@
 /**
  * One mission from start to finish: every system aboard, the seabed, and the rules that tie them together.
  */
-import {resolveBalance, RESOURCE_BALANCE, TOOL_WALK_FACTORS, type Balance} from '@/game/balance'
+import {resolveBalance, RESOURCE_BALANCE, SONAR_SCOPE_RANGES, TOOL_WALK_FACTORS, type Balance} from '@/game/balance'
 import {BreakerBox} from '@/game/breaker_box'
 import {CargoHold} from '@/game/cargo_hold'
 import {RESOURCE_NAMES,
@@ -731,6 +731,12 @@ export class Mission {
         }
         this.sonar.auto = input.on
         return true
+      case 'sonarScope':
+        if (!Mission.isIn(member, 'control') || !SONAR_SCOPE_RANGES.includes(input.range)) {
+          return false
+        }
+        this.sonar.scopeRange = input.range
+        return true
       case 'chartMark':
         if (!Mission.isIn(member, 'control')) {
           return false
@@ -885,6 +891,17 @@ export class Mission {
     this.actLocally({
       kind: 'sonarAuto',
       on: on,
+    })
+  }
+
+  /**
+   * Turns the sonar's range switch, in the control room.
+   * @param range Metres from the boat to the scope's rim: one of the switch's stops.
+   */
+  setSonarScope(range: number): void {
+    this.actLocally({
+      kind: 'sonarScope',
+      range: range,
     })
   }
 
@@ -1050,6 +1067,7 @@ export class Mission {
         pingCount: this.sonar.pingCount,
         returns: copy(this.sonar.returns),
         auto: this.sonar.auto,
+        scopeRange: this.sonar.scopeRange,
       },
       cargo: copy(this.cargo.units),
       extracted: this.deposits.filter((deposit) => deposit.extracted).map((deposit) => deposit.id),
@@ -1106,6 +1124,7 @@ export class Mission {
     this.sonar.pingCount = state.sonar.pingCount
     this.sonar.returns = state.sonar.returns ?? []
     this.sonar.auto = state.sonar.auto
+    this.sonar.scopeRange = state.sonar.scopeRange
     this.cargo.units = state.cargo
     const extracted = new Set(state.extracted ?? [])
     for (const deposit of this.deposits) {

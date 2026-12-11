@@ -40,7 +40,7 @@ export interface Ping extends Point {
 /**
  * Sends pings that light up the seabed, mines, deposits and the dock in range for a few seconds.
  * Each ping costs a burst of energy and the sonar needs a moment before the next. Its Auto switch has it ping again
- * the moment it can.
+ * the moment it can, and its range switch sets how far round the boat the scope shows.
  */
 export class Sonar {
   cooldown = 0 // seconds before the sonar can ping again
@@ -49,6 +49,7 @@ export class Sonar {
   pingCount = 0 // pings sent this mission
   returns: SonarReturn[] = [] // echoes still glowing or about to light up
   auto = false // the Auto switch: thrown up, the sonar pings again the moment it can
+  scopeRange: number // the range switch: metres from the boat to the scope's rim
   private readonly balance: Balance // the mission's balance values
 
   /**
@@ -57,6 +58,7 @@ export class Sonar {
    */
   constructor(balance: Balance) {
     this.balance = balance
+    this.scopeRange = balance.sonarScopeStart
   }
 
   /** Whether a ping can go out now */

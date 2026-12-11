@@ -2,6 +2,7 @@
  * Every action a player takes at the controls, as a message the mission applies for one crew member: the same message
  * whether the player sits at this computer or another.
  */
+import {SONAR_SCOPE_RANGES} from '@/game/balance'
 import {RESOURCES, ROOMS_BOW_TO_STERN, SYSTEMS, TOOLS, type RoomId, type SystemId, type ToolId} from '@/game/catalog'
 import type {HeldAction} from '@/game/mission'
 import type {Point} from '@/game/mission_map'
@@ -24,6 +25,8 @@ export type CrewInput =
   | {kind: 'ping'}
   | {kind: 'sonarAuto',
     on: boolean}
+  | {kind: 'sonarScope',
+    range: number} // metres to the scope's rim: one of the range switch's stops
   | {kind: 'chartMark',
     point: Point}
   | {kind: 'resetBreaker',
@@ -34,7 +37,7 @@ export type CrewInput =
     tool: ToolId}
 
 /** A control that keeps no held job but shows whose hand last worked it */
-export type ControlId = 'thrust' | 'ballast' | 'powerValve' | 'ventValve' | 'ping' | 'sonarAuto' | 'chartMark'
+export type ControlId = 'thrust' | 'ballast' | 'powerValve' | 'ventValve' | 'ping' | 'sonarAuto' | 'sonarScope' | 'chartMark'
 
 /** Which crew member last worked a control, and when */
 export interface ControlTouch {
@@ -50,6 +53,7 @@ export const INPUT_CONTROLS: Partial<Record<CrewInput['kind'], ControlId>> = {
   ventValve: 'ventValve',
   ping: 'ping',
   sonarAuto: 'sonarAuto',
+  sonarScope: 'sonarScope',
   chartMark: 'chartMark',
 }
 
@@ -78,6 +82,8 @@ export function isCrewInput(value: unknown): value is CrewInput {
       return isFiniteNumber(value.value)
     case 'sonarAuto':
       return typeof value.on === 'boolean'
+    case 'sonarScope':
+      return SONAR_SCOPE_RANGES.some((range) => range === value.range)
     case 'chartMark':
       return isRecord(value.point) && isFiniteNumber(value.point.x) && isFiniteNumber(value.point.y)
     case 'resetBreaker':

@@ -1,10 +1,12 @@
-<!-- The control room, blind but for its sonar: the scope beside the alarm panel with a lamp for each alarm, the status panel
-     with every gauge across the room, and the navigator's paper chart across its foot -->
+<!-- The control room, blind but for its sonar: the scope, with its ping button, Auto switch and range switch, beside the
+     alarm panel with a lamp for each alarm, the status panel with every gauge across the room, and the navigator's paper
+     chart across its foot -->
 <script setup lang="ts">
 import {computed} from 'vue'
 import AnalogDial from '@/components/controls/analog_dial.vue'
 import IndicatorLamp from '@/components/controls/indicator_lamp.vue'
 import PingButton from '@/components/controls/ping_button.vue'
+import RangeSwitch from '@/components/controls/range_switch.vue'
 import ToggleSwitch from '@/components/controls/toggle_switch.vue'
 import CrewPin from '@/components/crew/crew_pin.vue'
 import {useCrewmates} from '@/components/crew/crewmates'
@@ -13,6 +15,7 @@ import SonarScope from '@/components/displays/sonar_scope.vue'
 import RoomHazards from '@/components/rooms/room_hazards.vue'
 import StationPanel from '@/components/rooms/station_panel.vue'
 import SystemPanel from '@/components/rooms/system_panel.vue'
+import {SONAR_SCOPE_RANGES} from '@/game/balance'
 import type {EmergencyKind, EmergencySeverity, Mission} from '@/game/mission'
 
 const props = defineProps<{
@@ -206,6 +209,14 @@ function ping(): void {
 function toggleAuto(): void {
   props.mission.setSonarAuto(!props.mission.sonar.auto)
 }
+
+/**
+ * Turns the range switch, setting how far round the boat the scope shows.
+ * @param range Metres from the boat to the scope's rim: one of the switch's stops.
+ */
+function turnRange(range: number): void {
+  props.mission.setSonarScope(range)
+}
 </script>
 
 <template>
@@ -232,17 +243,29 @@ function toggleAuto(): void {
             />
             <CrewPin :crewmate="toucher('ping')" />
           </div>
-          <div class="control-auto">
-            <IndicatorLamp
-              :state="autoLit ? 'on' : 'off'"
-              color="green"
-              label="Auto"
-              bare
-              class="control-auto-lamp"
-            />
-            <div class="crew-pin-host">
-              <ToggleSwitch :on="mission.sonar.auto" label="Auto" @toggle="toggleAuto" />
-              <CrewPin :crewmate="toucher('sonarAuto')" />
+          <div class="control-switches">
+            <div class="control-auto">
+              <IndicatorLamp
+                :state="autoLit ? 'on' : 'off'"
+                color="green"
+                label="Auto"
+                bare
+                class="control-auto-lamp"
+              />
+              <div class="crew-pin-host">
+                <ToggleSwitch :on="mission.sonar.auto" label="Auto" @toggle="toggleAuto" />
+                <CrewPin :crewmate="toucher('sonarAuto')" />
+              </div>
+            </div>
+            <div class="crew-pin-host control-range">
+              <RangeSwitch
+                :model-value="mission.sonar.scopeRange"
+                :stops="SONAR_SCOPE_RANGES"
+                label="Range m"
+                unit="metres"
+                @update:model-value="turnRange"
+              />
+              <CrewPin :crewmate="toucher('sonarScope')" />
             </div>
           </div>
         </div>
@@ -326,12 +349,18 @@ function toggleAuto(): void {
   box-shadow: inset 0 0.125rem 0.375rem var(--color-shadow), 0 1px 0 var(--color-panel-highlight);
 }
 
-/* The ping button with the Auto switch under it */
+/* The ping button with the Auto switch and the range switch under it */
 .control-ping {
   display: grid;
   justify-items: center;
   gap: 1rem;
   --lamp-size: 1.25rem;
+}
+
+.control-switches {
+  display: grid;
+  justify-items: center;
+  gap: 1rem;
 }
 
 /* The switch centred under the button, its lamp just left of its name plate and level with it */
@@ -403,12 +432,25 @@ function toggleAuto(): void {
   }
 }
 
-/* Phones: the scope fills the width, the ping button and the Auto switch under it */
+/* Phones: the scope fills the width; under it the ping button, and beside it the Auto switch and the range switch */
 @media (max-width: 30rem) {
   .control-sonar-layout {
     --ping-size: 5.5rem;
+    --range-switch-size: 6.25rem;
     grid-template-columns: minmax(0, 1fr);
     justify-items: center;
+  }
+
+  .control-ping {
+    grid-template-columns: auto auto;
+    align-items: center;
+    gap: 0.75rem;
+  }
+
+  .control-switches {
+    grid-auto-flow: column;
+    align-items: end;
+    gap: 0.75rem;
   }
 
   .control-gauges {

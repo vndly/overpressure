@@ -285,6 +285,25 @@ describe('ControlRoom', () => {
     expect(wrapper.find('[role="img"][aria-label="Auto, on"]').exists()).toBe(false)
   })
 
+  it('should turn the range switch from stop to stop, the scope showing as far round the boat as it says', async () => {
+    const mission = reactiveMission()
+    const wrapper = mountRoom(mission)
+    const rangeSwitch = wrapper.get('[role="slider"][aria-label="Range m"]')
+    expect(rangeSwitch.attributes('aria-valuetext')).toBe('100 metres')
+
+    await rangeSwitch.trigger('keydown', {
+      key: 'ArrowRight',
+    })
+    expect(mission.sonar.scopeRange).toBe(150)
+    expect(rangeSwitch.attributes('aria-valuetext')).toBe('150 metres')
+
+    await rangeSwitch.trigger('keydown', {
+      key: 'Home',
+    })
+    expect(mission.sonar.scopeRange).toBe(50)
+    expect(rangeSwitch.attributes('aria-valuetext')).toBe('50 metres')
+  })
+
   it('should put the Auto lamp out while the sonar has no power, the switch still up', async () => {
     const mission = reactiveMission()
     const wrapper = mountRoom(mission)
@@ -462,11 +481,15 @@ describe('ControlRoom', () => {
   })
 
   describe('crewmates', () => {
-    it('should pin a crewmate\'s name plate to the ping button, the Auto switch and the chart they work', () => {
+    it('should pin a crewmate\'s name plate to the ping button, the Auto switch, the range switch and the chart they work', () => {
       const mission = crewOfTwoIn('control')
       mission.apply(1, {
         kind: 'sonarAuto',
         on: true,
+      })
+      mission.apply(1, {
+        kind: 'sonarScope',
+        range: 200,
       })
       mission.apply(1, {
         kind: 'chartMark',
@@ -485,9 +508,12 @@ describe('ControlRoom', () => {
         'Ana',
         'Ana',
         'Ana',
+        'Ana',
       ])
       expect(wrapper.get('.control-chart').find('.crew-pin').exists()).toBe(true)
       expect(wrapper.get('.control-auto').find('.crew-pin').exists()).toBe(true)
+      expect(wrapper.get('.control-range').find('.crew-pin').exists()).toBe(true)
+      expect(wrapper.get('[role="slider"][aria-label="Range m"]').attributes('aria-valuenow')).toBe('200')
     })
   })
 })

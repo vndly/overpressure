@@ -2,10 +2,11 @@
      sweeps out and lights the seabed it passes, rock missing from the chart included: grain along the rock's face, in
      another pattern each ping, over a faint fill. The picture fades until the next ping. Mines echo as rings with
      spikes, deposits as triangles on the seabed named for their resource, and the dock as its dashed outline, named;
-     a dashed circle shows the arm's reach. Rings mark distance only, never depth. -->
+     a dashed circle shows the arm's reach. The rim lies as far from the boat as the range switch says, the picture
+     easing there when the switch is turned. Rings mark distance only, never depth. -->
 <script setup lang="ts">
 import {onMounted, ref} from 'vue'
-import {colorWithAlpha, prepareCanvas, tokenColor, useAnimationFrame} from '@/components/displays/canvas_support'
+import {colorWithAlpha, prefersReducedMotion, prepareCanvas, tokenColor, useAnimationFrame} from '@/components/displays/canvas_support'
 import {COASTLINE_LEVEL, contourLines, type ContourLine} from '@/components/displays/chart_contours'
 import {grainSpecks} from '@/components/displays/sonar_grain'
 import {useScreenWear} from '@/components/rooms/part_paint'
@@ -41,11 +42,43 @@ const SPECK_BRIGHTNESSES = [
 const SMALLEST_LETTERING = 18 // pixel size of the names on the smallest scope
 const LARGEST_LETTERING = 30 // and on the largest
 const LETTERING_SHARE = 1.5 / 11 // pixel size of the names per pixel of the scope's radius, between the two
+const GLIDE_MS = 350 // how long the picture takes to ease to a new range once the range switch is turned
+
+let glideFrom = props.mission.sonar.scopeRange // the range the picture eases from, in metres
+let glideTo = glideFrom // and the one it eases to: the range switch's
+let glideStart = 0 // when it set off, on the page's clock in milliseconds
+
+/**
+ * How far from the boat the scope's rim lies now, in metres: the range switch's, or on the way there when it was just
+ * turned, slowing as it arrives. The way is even to the eye: each step widens or narrows the picture by the same
+ * share.
+ */
+function shownRange(): number {
+  const target = props.mission.sonar.scopeRange
+  const now = performance.now()
+  if (target !== glideTo) {
+    glideFrom = prefersReducedMotion() ? target : shownRangeAt(now)
+    glideTo = target
+    glideStart = now
+  }
+  return shownRangeAt(now)
+}
+
+/**
+ * Where the glide under way has got to at a moment.
+ * @param now The moment, on the page's clock in milliseconds.
+ */
+function shownRangeAt(now: number): number {
+  const progress = Math.min(1, Math.max(0, (now - glideStart) / GLIDE_MS))
+  const eased = 1 - Math.pow(1 - progress, 3)
+  return progress >= 1 ? glideTo : glideFrom * Math.pow(glideTo / glideFrom, eased)
+}
 
 /** What every part of the scope is drawn with */
 interface Scope {
   ctx: CanvasRenderingContext2D // drawing context, centred on the boat
   scale: number // CSS pixels per metre
+  range: number // metres from the boat to the rim, as shown this frame
   phosphor: string // the screen's green
   flash: string // an echo's first glow
 }
@@ -90,7 +123,7 @@ function drawSeabed(scope: Scope, glow: number, pattern: number): void {
   } = scope
   const mission = props.mission
   const boat = mission.body
-  const range = mission.balance.sonarRange
+  const range = scope.range
   const coastline = contourLines(mission.map, COASTLINE_LEVEL, 'heard')
   ctx.beginPath()
   traceLines(scope, coastline, true)
@@ -248,9 +281,11 @@ function draw(): void {
   if (radius <= 0) {
     return
   }
+  const range = shownRange()
   const scope: Scope = {
     ctx: ctx,
-    scale: radius / balance.sonarRange,
+    scale: radius / range,
+    range: range,
     phosphor: tokenColor('--color-phosphor'),
     flash: tokenColor('--color-phosphor-flash'),
   }

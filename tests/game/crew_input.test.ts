@@ -47,6 +47,10 @@ describe('crew input', () => {
         on: true,
       },
       {
+        kind: 'sonarScope',
+        range: 150,
+      },
+      {
         kind: 'chartMark',
         point: {
           x: 10,
@@ -131,6 +135,20 @@ describe('crew input', () => {
         {
           kind: 'sonarAuto',
           on: 'yes',
+        },
+      ],
+      [
+        'a range switch turned to a range it has no stop for',
+        {
+          kind: 'sonarScope',
+          range: 120,
+        },
+      ],
+      [
+        'a range switch turned by text',
+        {
+          kind: 'sonarScope',
+          range: '150',
         },
       ],
       [
