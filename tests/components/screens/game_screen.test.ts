@@ -1605,6 +1605,69 @@ describe('GameScreen', () => {
       expect(wrapper.findComponent(HomeScreen).exists()).toBe(false)
     })
 
+    it('should leave no seat behind when the screen goes while it takes its seat back', async () => {
+      const database = new MemoryDatabase()
+      const crew = await crewOfTwo(database)
+      const wrapper = await openCrew(database, 'guest', crew.code)
+      const guestSeat = crew.guest.path(crew.code, 'seats/guest')
+      await runUntil(async () => await database.client('guest').get(`${guestSeat}/ready`) === true)
+
+      database.disconnect('guest')
+      wrapper.unmount()
+      mounted = null
+      await flushPromises()
+      await flushPromises()
+
+      expect(await database.client('host').get(guestSeat)).toBeNull()
+    })
+
+    it('should not say it is ready for a mission it is still painting, after its seat came back as another crew member', async () => {
+      const database = new MemoryDatabase()
+      const host = new CrewLobby(database.client('host'))
+      const code = await host.create({
+        name: 'Sam',
+        map: 'kestrel',
+        crewSize: 3,
+      })
+      const guestSeat = host.path(code, 'seats/guest')
+      // The first ready is written at once, as Firebase sends it, but its answer comes only later
+      let answerFirst: () => void = () => {}
+      let readies = 0
+      vi.spyOn(CrewLobby.prototype, 'setReady').mockImplementation(async (crewCode, ready) => {
+        readies++
+        await database.client('guest').set(host.path(crewCode, 'seats/guest/ready'), ready)
+        if (readies === 1) {
+          await new Promise<void>((resolve) => {
+            answerFirst = resolve
+          })
+        }
+      })
+      const wrapper = await openCrew(database, 'guest', code)
+      await runUntil(() => readies === 1)
+
+      // The seat goes and another player takes its crew member; this computer gets the next one and paints afresh
+      await database.client('other').update(host.path(code, 'seats'), {
+        guest: null,
+        other: {
+          name: 'Lea',
+          member: 1,
+          ready: false,
+          online: true,
+        },
+      })
+      await runUntil(async () => await database.client('host').get(`${guestSeat}/member`) === 2)
+      expect(missionOf(wrapper).localMember).toBe(2)
+      answerFirst()
+      await flushPromises()
+
+      // A second drop while it paints: the seat comes back, but not ready
+      database.disconnect('guest')
+      await runUntil(async () => await database.client('host').get(`${guestSeat}/member`) === 2)
+      await flushPromises()
+      expect(readies).toBe(1)
+      expect(await database.client('host').get(`${guestSeat}/ready`)).toBe(false)
+    })
+
     it('should go home with the reason when its seat, lost to a dropped connection, was taken meanwhile', async () => {
       const database = new MemoryDatabase()
       const crew = await crewOfTwo(database)

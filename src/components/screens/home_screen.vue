@@ -99,7 +99,7 @@ async function createCrew(): Promise<void> {
     })
     // The player went elsewhere meanwhile: that stands, and the crew, its host gone, is given up
     if (gone) {
-      void lobby.leave(code)
+      void lobby.leave(code).catch(() => undefined)
       return
     }
     await router.push({

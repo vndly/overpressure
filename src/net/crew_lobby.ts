@@ -45,6 +45,8 @@ export const JOIN_REFUSALS = {
 export const CREW_UNREACHABLE = 'Could not reach the crews. Try again.'
 
 const CODE_TRIES = 5 // how many codes to try before giving up on finding a free one
+const DISCONNECT_ANSWER_MS = 5000 // how long to wait for the database to answer a disconnect write being set up
+const DISCONNECT_TRIES = 6 // how many times to ask before giving up on a disconnect write
 const STATUSES: readonly CrewStatus[] = [
   'lobby',
   'playing',
@@ -117,7 +119,7 @@ export class CrewLobby {
       }
       const result = await this.database.transaction(this.path(code), (current) => (current === null ? match : undefined))
       if (result.committed) {
-        await this.database.onDisconnect(this.path(code)).remove()
+        await this.removeOnDisconnect(this.path(code))
         return code
       }
     }
@@ -193,7 +195,7 @@ export class CrewLobby {
       throw new Error('Could not take a seat. Try again.')
     }
     if (outcome.joined) {
-      await this.database.onDisconnect(this.path(code, `seats/${this.uid}`)).remove()
+      await this.removeOnDisconnect(this.path(code, `seats/${this.uid}`))
     }
     return outcome
   }
@@ -207,7 +209,7 @@ export class CrewLobby {
    * @param code The crew's code.
    */
   async leave(code: string): Promise<void> {
-    await this.database.onDisconnect(this.path(code)).cancel()
+    await this.onDisconnect(() => this.database.onDisconnect(this.path(code)).cancel())
     const status = await this.database.get(this.path(code, 'status'))
     if (status === 'playing' || status === 'ended') {
       if (await this.database.get(this.path(code, `seats/${this.uid}`)) !== null) {
@@ -302,7 +304,8 @@ export class CrewLobby {
       const match = CrewLobby.parseMatch(code, value)
       if (!holding && match?.status === 'playing' && match.seats[this.uid] !== undefined) {
         holding = true
-        void this.holdSeat(code)
+        // Should the database never answer, the seat keeps the lobby's disconnect write: nothing more can be done here
+        void this.holdSeat(code).catch(() => undefined)
       }
       listener(match)
     })
@@ -340,8 +343,50 @@ export class CrewLobby {
    * @param code The crew's code.
    */
   private async holdSeat(code: string): Promise<void> {
-    await this.database.onDisconnect(this.path(code)).cancel()
-    await this.database.onDisconnect(this.path(code, `seats/${this.uid}/online`)).set(false)
+    await this.onDisconnect(() => this.database.onDisconnect(this.path(code)).cancel())
+    await this.onDisconnect(() => this.database.onDisconnect(this.path(code, `seats/${this.uid}/online`)).set(false))
+  }
+
+  /**
+   * Has the database remove what this browser just wrote, a crew or a seat, once its connection drops. Should that never
+   * be set up, what was written goes at once instead (once the connection is back), so no one waits on a crew no host
+   * holds or a seat no player holds.
+   * @param path The crew or the seat.
+   */
+  private async removeOnDisconnect(path: string): Promise<void> {
+    try {
+      await this.onDisconnect(() => this.database.onDisconnect(path).remove())
+    } catch (error) {
+      void this.database.remove(path).catch(() => undefined)
+      // The setups still waiting go out on reconnecting too; nothing should remove the path later in someone else's crew
+      void this.database.onDisconnect(path).cancel().catch(() => undefined)
+      throw error
+    }
+  }
+
+  /**
+   * Sets up, or cancels, a write for when this browser's connection drops, asking again whenever no answer comes in
+   * time: Firebase forgets the answer to such a request sent just before the connection dropped, while one asked while
+   * offline goes out once it is back. Throws once no answer ever comes.
+   * @param ask Sends the request.
+   */
+  private async onDisconnect(ask: () => Promise<void>): Promise<void> {
+    for (let i = 0; i < DISCONNECT_TRIES; i++) {
+      let timer: ReturnType<typeof setTimeout> | undefined
+      const answered = await Promise.race([
+        ask().then(() => true),
+        new Promise<boolean>((resolve) => {
+          timer = setTimeout(() => {
+            resolve(false)
+          }, DISCONNECT_ANSWER_MS)
+        }),
+      ])
+      clearTimeout(timer)
+      if (answered) {
+        return
+      }
+    }
+    throw new Error(CREW_UNREACHABLE)
   }
 
   /**

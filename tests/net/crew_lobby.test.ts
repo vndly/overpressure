@@ -1,5 +1,6 @@
-import {describe, it, expect, vi, afterEach} from 'vitest'
+import {describe, it, expect, vi, afterEach, beforeEach} from 'vitest'
 import {isCrewCode} from '@/net/crew_codes'
+import type {CrewDatabase} from '@/net/crew_database'
 import {CrewLobby, JOIN_REFUSALS, type CrewMatch} from '@/net/crew_lobby'
 import {MemoryDatabase} from '@/net/memory_database'
 
@@ -353,6 +354,102 @@ describe('CrewLobby', () => {
       expect(match?.status).toBe('playing')
       expect(match?.seats.ana?.online).toBe(false)
       expect(match?.seats.ben?.online).toBe(true)
+    })
+  })
+
+  describe('a connection that drops while a disconnect write is set up', () => {
+    /**
+     * A browser's connection whose first requests to set up a disconnect write get no answer, as when the connection
+     * drops just after they went out and Firebase forgets them.
+     * @param database The shared database.
+     * @param uid The browser's user id.
+     * @param unanswered How many requests get no answer.
+     */
+    function droppingClient(database: MemoryDatabase, uid: string, unanswered: number): {client: CrewDatabase,
+      asked: () => number} {
+      const client = database.client(uid)
+      let asked = 0
+      return {
+        client: {
+          ...client,
+          onDisconnect: (path) => {
+            const writes = client.onDisconnect(path)
+            const answer = (write: () => Promise<void>) => {
+              asked++
+              return asked <= unanswered ? new Promise<void>(() => {}) : write()
+            }
+            return {
+              set: (value) => answer(() => writes.set(value)),
+              remove: () => answer(() => writes.remove()),
+              cancel: () => answer(() => writes.cancel()),
+            }
+          },
+        },
+        asked: () => asked,
+      }
+    }
+
+    beforeEach(() => {
+      vi.useFakeTimers({
+        toFake: [
+          'setTimeout',
+          'clearTimeout',
+        ],
+      })
+    })
+
+    afterEach(() => {
+      vi.useRealTimers()
+    })
+
+    it('should ask again when no answer comes, and take the seat with its disconnect write set up', async () => {
+      const group = players()
+      const code = await anasCrew(group, 2)
+      const ben = droppingClient(group.database, 'ben', 1)
+
+      const joining = new CrewLobby(ben.client).join(code, 'Ben')
+      await vi.advanceTimersByTimeAsync(10_000)
+
+      expect(await joining).toEqual({
+        joined: true,
+        member: 1,
+      })
+      expect(ben.asked()).toBe(2)
+      group.database.disconnect('ben')
+      expect(await group.database.client('ana').get(group.lobby('ana').path(code, 'seats/ben'))).toBeNull()
+    })
+
+    it('should give up, saying the crews can\'t be reached, once no answer ever comes', async () => {
+      const group = players()
+      const code = await anasCrew(group, 2)
+      const ben = droppingClient(group.database, 'ben', Infinity)
+
+      const joining = new CrewLobby(ben.client).join(code, 'Ben')
+      const refused = expect(joining).rejects.toThrow('Could not reach the crews. Try again.')
+      await vi.advanceTimersByTimeAsync(60_000)
+
+      await refused
+      // The seat taken is given up, so it neither fills the crew nor keeps it from setting off
+      expect(await group.database.client('ana').get(group.lobby('ana').path(code, 'seats/ben'))).toBeNull()
+    })
+
+    it('should give up a crew it made, once its disconnect write never gets an answer', async () => {
+      const group = players()
+      const ana = droppingClient(group.database, 'ana', Infinity)
+      const lobby = new CrewLobby(ana.client)
+      vi.spyOn(Math, 'random').mockReturnValue(0)
+      const made = lobby.path('AAAA')
+
+      const creating = lobby.create({
+        name: 'Ana',
+        map: 'kestrel',
+        crewSize: 2,
+      })
+      const refused = expect(creating).rejects.toThrow('Could not reach the crews. Try again.')
+      await vi.advanceTimersByTimeAsync(60_000)
+
+      await refused
+      expect(await group.database.client('ben').get(made)).toBeNull()
     })
   })
 

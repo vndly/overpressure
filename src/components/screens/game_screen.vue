@@ -468,6 +468,10 @@ async function setOffWithCrew(code: string, run: number): Promise<void> {
     return
   }
   await lobby.setReady(code, true).catch(() => undefined)
+  // A loading overtaken meanwhile, as when the seat came back as another crew member, speaks for a mission gone
+  if (run !== loadingRun) {
+    return
+  }
   readySaid = true
   if (!crewSetOff) {
     await new Promise<void>((resolve) => {
@@ -527,7 +531,7 @@ async function joinCrew(code: string): Promise<void> {
     seated = true
     crewMember = result.member
     if (gone) {
-      void lobby.leave(code)
+      void lobby.leave(code).catch(() => undefined)
       return
     }
     stopWatchingCrew = lobby.watch(code, (match) => {
@@ -844,7 +848,7 @@ onBeforeUnmount(() => {
   crewLink?.dispose()
   keepSteppingWhileHidden(false)
   if (crewCode !== null && seated) {
-    void crewLobby?.leave(crewCode)
+    void crewLobby?.leave(crewCode).catch(() => undefined)
   }
   paintFaster(false)
   cancelAnimationFrame(frame)
