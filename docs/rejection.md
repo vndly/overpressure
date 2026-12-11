@@ -988,6 +988,18 @@ Each entry: the idea, the date, why it was cut, and what was chosen instead. Gro
 - **Why cut:** passed over in the favicon review's third round (https://claude.ai/artifact/6shnAaS7qpM44x7pMK5n5k), which asked for a more realistic sonar circle; the user chose the range rings.
 - **Instead:** option C, "Range rings": a shaded scope face with a bright phosphor rim, two faint range rings and a crosshair, and a glowing sweep line whose trail fades smoothly behind it.
 
+### Petrel grotto's deep tunnel, which no crew survives: filling it with no link in its place, or keeping it unchanged as a dare
+
+- **Date:** 2026-12-11
+- **Why cut:** passed over; the user wants the route from the platinum pit to the platinum basin and then to the dock to work, without the hull giving out.
+- **Instead:** a link above the depth limit, from the gold chamber to the east shaft: option C of the Petrel grotto link review (see the next entry).
+
+### Other links from Petrel grotto's gold chamber to the east shaft: a low one at 400–425 m in the creak band, a wide one two cells high, the low one with the deep tunnel kept as a dare, the wide one with a hidden sag in its roof
+
+- **Date:** 2026-12-11
+- **Why cut:** passed over in the Petrel grotto link review (https://claude.ai/artifact/3mTYUrcXhg8PrhMfe9nKqE); the user chose the high link.
+- **Instead:** option C, "High link": the deep tunnel filled in, and a 250 m tunnel one cell high at 350–375 m, clear of the creak band, from the gold chamber's east end into the east shaft.
+
 ## Multiplayer
 
 ### Two players on the same job: their progress adding up, or the second player's button dead

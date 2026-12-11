@@ -116,6 +116,12 @@ Each entry: the rule, then one line on what broke and one on what now guards it,
 - **Guard:** `isCrewInput` in `src/game/crew_input.ts`, used by `src/net/crew_link.ts`; `src/net/snapshot_follower.ts` plays a seal, fire out or deposit taken once per leak, fire or deposit id, whichever side tells of it first, and cargo let out or burnt from the host alone (a first fix counting ends per kind went stale after one the host told of first, and lost or delayed later ones; caught by review the same day). `tests/game/crew_input.test.ts`; `tests/net/crew_link.test.ts`, "should apply nothing of a crewmate's message holding %s, …"; `tests/net/snapshot_follower.test.ts`, "should sound %s as often as it happened, over a link whose delay jumps about" and "should not play again the player's own job end that the host told of before a reload".
 - **Seen:** 2026-12-11
 
+#### Time every way a map offers against the hazard that wears on it: a passage below the depth limit must not join two openings above it
+
+- **Bug:** Petrel grotto's tunnel ran 550 m below the depth limit from the platinum pit to the basin, a way across the chart drawn and offered as a route, but the depth broke the hull before any crew got through, even solo at top speed; found in the playtest.
+- **Guard:** the tunnel is filled in and a low tunnel from the gold chamber joins the east shaft above the limit (`src/game/petrel_grotto_layout.ts`); `tests/game/mission_map.test.ts`, "should never make the boat cross below the depth limit: every cave below it opens to shallower water in one place", for every map.
+- **Seen:** 2026-12-11
+
 ### Interface
 
 #### A new state that holds the game must be checked against every way the other holds are set, not only the keys

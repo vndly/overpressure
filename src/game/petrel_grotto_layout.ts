@@ -4,9 +4,10 @@
  * Open water near the surface still crosses it, over a hollow massif guarded by mines, but the riches lie inside the
  * massif's caves: methane on its top and on the western shelf, lithium on the floor of a gallery under a roof that
  * hides two hanging rocks the chart doesn't show, gold in a chamber reached down a shaft from the gallery's end, and
- * platinum in a pit below the depth limit, reached down a second shaft, with uranium in a crack in its floor. A long,
- * low tunnel runs east from the pit to a basin under the depth limit with more platinum. The dock lies in a sea cave
- * under the east cliff, so the last stretch runs beneath its overhang.
+ * platinum in a pit below the depth limit, reached down a second shaft, with uranium in a crack in its floor. More
+ * platinum lies in a basin below the depth limit at the foot of the east shaft, which a low tunnel from the gold
+ * chamber joins above the limit, so no way between the caves runs below it. The dock lies in a sea cave under the
+ * east cliff, so the last stretch runs beneath its overhang.
  */
 import type {MapLayout} from '@/game/mission_map'
 
@@ -28,12 +29,12 @@ export const PETREL_GROTTO: MapLayout = {
     '#############...#######################...#################...........##########',
     '##############..#######################...#################...........##########',
     '##############################.............*...############...........##########',
-    '############################.....................##########.....*.....##########',
+    '############################....................................*.....##########',
     '##########################.........................########...........##########',
     '##########################...g....g......g...g..g..########...........##########',
     '##############################...##########################..*........##########',
     '########################.............######################...........##########',
-    '######################........................................p...p...##########',
+    '######################...............######################...p...p...##########',
     '######################..p...p........###########################################',
     '################################.u.u############################################',
     '################################################################################',

@@ -48,10 +48,11 @@ const NEIGHBOUR_STEPS: readonly Point[] = [
 
 /**
  * Every place, on a STEP-metre lattice, that the boat's centre can get to from the start: its hull clear of rock,
- * below the surface clearance and never close enough to a mine to set it off.
+ * below the surface clearance and, unless told, never close enough to a mine to set it off.
  * @param map The seabed.
+ * @param avoidMines Whether to keep clear of mines; false for the shape of the caves alone.
  */
-function reachableCentres(map: MissionMap): Point[] {
+function reachableCentres(map: MissionMap, avoidMines = true): Point[] {
   const reachX = SubmarineBody.HALF_LENGTH + BALANCE.mineRadius
   const reachY = SubmarineBody.HALF_HEIGHT + BALANCE.mineRadius
   const columns = Math.floor(map.width / STEP)
@@ -61,7 +62,7 @@ function reachableCentres(map: MissionMap): Point[] {
     const y = row * STEP
     return y >= BALANCE.surfaceClearance
       && SubmarineBody.fitsAt(x, y, map)
-      && map.mines.every((mine) => ((mine.x - x) / reachX) ** 2 + ((mine.y - y) / reachY) ** 2 > 1)
+      && (!avoidMines || map.mines.every((mine) => ((mine.x - x) / reachX) ** 2 + ((mine.y - y) / reachY) ** 2 > 1))
   }
   const start = Math.round(map.start.y / STEP) * columns + Math.round(map.start.x / STEP)
   const seen = new Set([start])
@@ -85,6 +86,60 @@ function reachableCentres(map: MissionMap): Point[] {
     x: (index % columns) * STEP,
     y: Math.floor(index / columns) * STEP,
   }))
+}
+
+/**
+ * For each cave below the depth limit, the number of separate openings by which the boat can rise out of it above the
+ * limit: a cave with two openings is a passage the boat would have to cross below the limit.
+ * @param reached The places the boat's centre gets to, from reachableCentres, mines ignored: a mine in a cave's mouth
+ * doesn't make it two.
+ * @param depthLimit Metres: below it the hull takes damage.
+ */
+function deepCaveOpenings(reached: readonly Point[], depthLimit: number): number[] {
+  const key = (point: Point) => `${Math.round(point.x / STEP)},${Math.round(point.y / STEP)}`
+  const places = new Map(reached.map((point) => [
+    key(point),
+    point,
+  ]))
+  const neighbours = (point: Point): Point[] => NEIGHBOUR_STEPS
+    .map((step) => places.get(key({
+      x: point.x + step.x * STEP,
+      y: point.y + step.y * STEP,
+    })))
+    .filter((neighbour) => neighbour !== undefined)
+  // Splits places into groups joined through one another, each grown from a seed by the given test
+  const groups = (seeds: readonly Point[], belongs: (point: Point) => boolean): Point[][] => {
+    const grouped = new Set<string>()
+    const found: Point[][] = []
+    for (const seed of seeds) {
+      if (grouped.has(key(seed))) {
+        continue
+      }
+      grouped.add(key(seed))
+      const group = [seed]
+      for (let head = 0; head < group.length; head++) {
+        for (const neighbour of neighbours(group[head] ?? seed)) {
+          if (belongs(neighbour) && !grouped.has(key(neighbour))) {
+            grouped.add(key(neighbour))
+            group.push(neighbour)
+          }
+        }
+      }
+      found.push(group)
+    }
+    return found
+  }
+  const deep = (point: Point) => point.y > depthLimit
+  return groups(reached.filter(deep), deep).map((cave) => {
+    const openings = new Map<string, Point>()
+    for (const place of cave) {
+      for (const neighbour of neighbours(place).filter((point) => !deep(point))) {
+        openings.set(key(neighbour), neighbour)
+      }
+    }
+    const isOpening = (point: Point) => openings.has(key(point))
+    return groups([...openings.values()], isOpening).length
+  })
 }
 
 describe('MissionMap', () => {
@@ -258,6 +313,14 @@ describe('MissionMap', () => {
       for (const deposit of map.deposits) {
         expect(reached.some((centre) => Math.hypot(centre.x - deposit.x, centre.y - deposit.y) <= BALANCE.armReach), `${deposit.resource} at ${deposit.x}, ${deposit.y}`).toBe(true)
       }
+    })
+
+    it('should never make the boat cross below the depth limit: every cave below it opens to shallower water in one place', () => {
+      const map = new MissionMap(layout)
+      const openings = deepCaveOpenings(reachableCentres(map, false), BALANCE.depthLimit)
+
+      expect(openings.length).toBeGreaterThan(0)
+      expect(openings.every((count) => count === 1), `openings of each cave: ${openings.join(', ')}`).toBe(true)
     })
   })
 })

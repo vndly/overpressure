@@ -1,10 +1,11 @@
-## Low priority
+## Todo
 
 - apocalypse review
 - nickel and coal?
 - create new maps
 - how to make the rooms more balanced so there is the same amount of work to do in each of them
 - translate the game to spanish and french
+- propose new map hazards (falling rocks, vents, animals, etc)
 
 ---
 
@@ -29,6 +30,29 @@ If a mission is completed, the cargo can be sold.
 - Better cooling
 - Faster mining
 - Buy an automatic crew member
+- Repair the boath from the previous mission
+
+---
+
+Moonshot
+**Build a headless lab where bot crews play millions of missions**
+
+- Because the simulation repeats exactly from a seed and doesn't need the UI, it can run in Node workers at thousands of times real speed.
+- Use scripted bots and machine-learning bots to tune every balance value for every crew size. Each change would show its effect as a chart: win rate, cargo value and where boats were lost.
+- Turn the hand-written fairness tests into checks over very large numbers of runs. Bot crews would also play every commit and report how the balance moved.
+
+**Generate oceans and prove each one fair**
+
+- Generated maps were cut because some runs would be unfair. The bot lab answers that: a map ships only if bots win it at every crew size within a chosen difficulty range, and fail it often enough to be interesting.
+- Bring in the ocean ideas from your future list: currents, patrolling animals, magnetic pockets, surfacing for a position fix, and moving sideways, with a top-down sonar view.
+- Sideways movement removes the reason the top-down map was cut (the boat would look stuck on one line).
+- Add real ocean physics. Thermoclines bend sound, which creates sonar shadow zones where a boat can hide. Seasons change the water.
+- Offer real seabed data as special maps, such as the Puerto Rico Trench or a Norwegian fjord, drawn in the same paper-chart style.
+
+**Better rendering and sound**
+
+- Move the wear painting onto the graphics card (WebGPU). The loading screen would disappear, the wear would be sharper, and the room could be lit realistically: real red emergency light, a lamp that swings after a hit, smoke you can see through.
+- Derive sounds from the models: hull creaks from real stress, leaks heard from the direction of the right bulkhead, and machinery that sounds wrong just before it fails.
 
 ---
 
