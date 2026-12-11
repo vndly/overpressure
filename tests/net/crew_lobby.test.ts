@@ -1,4 +1,5 @@
 import {describe, it, expect, vi, afterEach, beforeEach} from 'vitest'
+import {STANDARD_TWEAKS} from '@/game/mission_tweaks'
 import {isCrewCode} from '@/net/crew_codes'
 import type {CrewDatabase} from '@/net/crew_database'
 import {CrewLobby, JOIN_REFUSALS, type CrewMatch} from '@/net/crew_lobby'
@@ -91,6 +92,27 @@ describe('CrewLobby', () => {
           },
         },
       })
+    })
+
+    it('should keep the host\'s tweaks with the crew, and standard ones when none are given', async () => {
+      const group = players()
+      const tweaks = {
+        difficulty: 50,
+        fuel: 150,
+        battery: 100,
+        hold: 80,
+      }
+
+      const tweaked = await group.lobby('ana').create({
+        name: 'Ana',
+        map: 'kestrel',
+        crewSize: 2,
+        tweaks: tweaks,
+      })
+      const plain = await anasCrew(group, 2)
+
+      expect((await read(group, tweaked))?.tweaks).toEqual(tweaks)
+      expect((await read(group, plain))?.tweaks).toEqual(STANDARD_TWEAKS)
     })
 
     it('should try another code when the one drawn is taken, leaving that crew alone', async () => {
@@ -491,6 +513,30 @@ describe('CrewLobby', () => {
         older,
       ])
       expect(listed.at(-1)).toEqual([newer])
+    })
+  })
+
+  describe('parseMatch', () => {
+    it('should give a crew saved without tweaks, or with garbled ones, tweaks on their sliders', () => {
+      const saved = {
+        host: 'ana',
+        map: 'kestrel',
+        crewSize: 2,
+        seed: 1,
+        status: 'lobby',
+      }
+
+      expect(CrewLobby.parseMatch('HF7M', saved)?.tweaks).toEqual(STANDARD_TWEAKS)
+      expect(CrewLobby.parseMatch('HF7M', {
+        ...saved,
+        tweaks: {
+          difficulty: 500,
+          fuel: 'lots',
+        },
+      })?.tweaks).toEqual({
+        ...STANDARD_TWEAKS,
+        difficulty: 100,
+      })
     })
   })
 })

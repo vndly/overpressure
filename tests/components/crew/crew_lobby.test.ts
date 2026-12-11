@@ -3,6 +3,7 @@ import {flushPromises, mount, type VueWrapper} from '@vue/test-utils'
 import {SoundBoard} from '@/audio/sound_board'
 import {SOUND_BOARD} from '@/audio/sound_board_key'
 import CrewLobby from '@/components/crew/crew_lobby.vue'
+import {STANDARD_TWEAKS} from '@/game/mission_tweaks'
 import type {CrewMatch, CrewSeat, CrewStatus} from '@/net/crew_lobby'
 
 /**
@@ -33,6 +34,9 @@ function crew(crewSize: number, seats: Record<string, CrewSeat>, status: CrewSta
     hostName: 'Sam',
     map: 'kestrel',
     crewSize: crewSize,
+    tweaks: {
+      ...STANDARD_TWEAKS,
+    },
     seed: 1,
     status: status,
     createdAt: 0,
@@ -105,6 +109,21 @@ describe('CrewLobby', () => {
     expect(code.text()).toBe('HF7M')
     expect(code.attributes('aria-label')).toBe('Copy code HF7M')
     expect(wrapper.findAll('button').map((button) => button.text())).not.toContain('Copy')
+  })
+
+  it('should list the host\'s tweaks that differ from the standard, and nothing while none does', () => {
+    const plain = mountLobby(crew(2, {
+      sam: seat('Sam', 0, false),
+    }))
+    expect(plain.find('.crew-lobby-tweaks').exists()).toBe(false)
+
+    const match = crew(2, {
+      sam: seat('Sam', 0, false),
+    })
+    match.tweaks.difficulty = 50
+    match.tweaks.fuel = 150
+    const tweaked = mountLobby(match)
+    expect(tweaked.get('.crew-lobby-tweaks').text()).toBe('Difficulty +50, fuel 150%')
   })
 
   it('should give each seat a lamp: dark while empty, flashing while its computer gets the boat ready, lit once ready', () => {

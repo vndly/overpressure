@@ -1244,6 +1244,28 @@ describe('Mission', () => {
       expect(weights.imbalance).toBeCloseTo(0)
     })
 
+    it('should set off neutral with a crew\'s tweaked fuel, charge and hold, the gauges reading them on bigger tanks', () => {
+      const mission = new Mission({
+        layout: TEST_SEA,
+        crewSize: 3,
+        tweaks: {
+          difficulty: 50,
+          fuel: 150,
+          battery: 150,
+          hold: 200,
+        },
+        seed: 1,
+      })
+
+      expect(mission.reactor.fuel).toBe(150)
+      expect(mission.balance.fuelCapacity).toBe(150)
+      expect(mission.grid.battery).toBe(120)
+      expect(mission.balance.batteryCapacity).toBe(120)
+      expect(mission.weights.cargoCapacity).toBe(120)
+      expect(mission.weights.fuel).toBeCloseTo(1.5 * mission.balance.fuelMassAtFull)
+      expect(mission.weights.imbalance).toBeCloseTo(0)
+    })
+
     it('should add every part up to the total, each resource and each room\'s water to its part', () => {
       const mission = testMission()
       const balance = mission.balance
@@ -1788,6 +1810,125 @@ describe('Mission', () => {
         expect(mission.hull.flood).toBe(0)
         expect(mission.outcome).toBeNull()
       }
+    })
+
+    it('should let a whole crew save the boat from a mine at the hardest difficulty: one welding, one pumping, one at the oxygen generator', () => {
+      const mission = new Mission({
+        layout: DEEP_SEA,
+        crewSize: MAX_CREW,
+        tweaks: {
+          difficulty: 100,
+          fuel: 100,
+          battery: 100,
+          hold: 100,
+        },
+        seed: 1,
+        crewMembers: MAX_CREW,
+      })
+      const welder = 0
+      const pumper = 1
+      const breather = 2
+      // The worst trip: the mine hits the bow room the crew stands in, the farthest from the tool cabinet at the stern
+      mission.mineBlast('control')
+      // Its fire is left to the fourth crew member: putting fires out is checked on its own
+      for (const fire of [...mission.fireWatch.fires]) {
+        mission.fireWatch.extinguish(fire.id, Infinity)
+      }
+      expect(mission.hull.leaks.length).toBeGreaterThan(1)
+      mission.apply(welder, {
+        kind: 'walk',
+        room: 'damage',
+      })
+      mission.apply(pumper, {
+        kind: 'walk',
+        room: 'damage',
+      })
+      mission.apply(breather, {
+        kind: 'walk',
+        room: 'maintenance',
+      })
+
+      for (let time = 0; mission.hull.leaks.length > 0 || mission.hull.flood > 0; time += Mission.STEP_SECONDS) {
+        if (time > 300 || mission.outcome !== null) {
+          throw new Error(`The crew lost the boat: ${JSON.stringify(mission.outcome)}`)
+        }
+        for (const [
+          index,
+          tool,
+        ] of [
+            [
+              welder,
+              'welder',
+            ],
+            [
+              pumper,
+              'pump',
+            ],
+          ] as const) {
+          const member = mission.crewMembers[index]
+          if (member === undefined || member.walking) {
+            continue
+          }
+          if (member.room === 'damage' && !member.tools.includes(tool)) {
+            mission.apply(index, {
+              kind: 'takeTool',
+              tool: tool,
+            })
+            mission.apply(index, {
+              kind: 'walk',
+              room: 'control',
+            })
+          }
+        }
+        // The welder seals the first breach wherever it is, and the pumper pumps the wettest room
+        const welding = mission.crewMembers[welder]
+        const leak = mission.hull.leaks[0]
+        if (welding !== undefined && !welding.walking && welding.tools.includes('welder') && leak !== undefined) {
+          if (welding.room !== leak.room) {
+            mission.apply(welder, {
+              kind: 'walk',
+              room: leak.room,
+            })
+          } else if (welding.holding === null) {
+            mission.apply(welder, {
+              kind: 'hold',
+              action: {
+                kind: 'weld',
+                leakId: leak.id,
+              },
+            })
+          }
+        }
+        const pumping = mission.crewMembers[pumper]
+        const wettest = ROOMS_BOW_TO_STERN.reduce((wetter, room) => (mission.hull.water[room] > mission.hull.water[wetter] ? room : wetter))
+        if (pumping !== undefined && !pumping.walking && pumping.tools.includes('pump') && mission.hull.water[wettest] > 0) {
+          if (pumping.room !== wettest && pumping.holding === null) {
+            mission.apply(pumper, {
+              kind: 'walk',
+              room: wettest,
+            })
+          } else if (pumping.room === wettest && pumping.holding === null) {
+            mission.apply(pumper, {
+              kind: 'hold',
+              action: {
+                kind: 'pump',
+              },
+            })
+          }
+        }
+        const breathing = mission.crewMembers[breather]
+        if (breathing?.room === 'maintenance' && breathing.holding === null) {
+          mission.apply(breather, {
+            kind: 'hold',
+            action: {
+              kind: 'oxygen',
+            },
+          })
+        }
+        mission.step(Mission.STEP_SECONDS)
+      }
+
+      expect(mission.outcome).toBeNull()
     })
 
     it('should let a solo player who sets off at once from the far end put out a mine\'s fire, seal its breach and pump the room dry before the boat is lost', () => {

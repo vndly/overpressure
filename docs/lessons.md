@@ -14,11 +14,11 @@ Each entry: the rule, then one line on what broke and one on what now guards it,
 - **Guard:** `tests/game/mission.test.ts`, "jobs done by hand"; `tests/components/rooms/pilot_station.test.ts`, "should keep the levers usable, with the wires under them, while the helm breaker is tripped".
 - **Seen:** 2026-12-05, 2026-12-06
 
-#### Test a value that changes with crew size at every crew size, and choose rounding near a threshold on purpose
+#### Test a value that changes with crew size at every crew size, and with a crew's tweaks at their extremes, and choose rounding near a threshold on purpose
 
-- **Bug:** a crew of two got the solo-only room-strip lamps and both tools, because 1.67 rounded up to 2 and 0.67 passed a 0.5 threshold. Again when the breaker overload test ran for a full crew only: a solo player could never trip a breaker by drawing too much, since the most one player draws stayed under the solo limit and a ping's burst ended before the grace ran out; caught by review. A rule the spec promises must be reachable by one player too.
-- **Guard:** `tests/game/mission.test.ts`, "should light the room strip for a solo crew only", "should let every player carry one tool at a time, whatever the crew size" (every crew carries one tool since 2026-12-06) and "should trip a breaker for a ping at full thrust while the ballast tanks blow, at every crew size".
-- **Seen:** 2026-12-05, 2026-12-07
+- **Bug:** a crew of two got the solo-only room-strip lamps and both tools, because 1.67 rounded up to 2 and 0.67 passed a 0.5 threshold. Again when the breaker overload test ran for a full crew only: a solo player could never trip a breaker by drawing too much, since the most one player draws stayed under the solo limit and a ping's burst ended before the grace ran out; caught by review. A rule the spec promises must be reachable by one player too. Again when the difficulty tweak scaled both a mine's breaches and the weld time: from +50 a full crew's mine flooded the boat before the first breach could be welded; caught by review and shown by running the mine repair test at +50 and +100. A tweak that scales a hazard leaves alone the repair that races it.
+- **Guard:** `tests/game/mission.test.ts`, "should light the room strip for a solo crew only", "should let every player carry one tool at a time, whatever the crew size" (every crew carries one tool since 2026-12-06) and "should trip a breaker for a ping at full thrust while the ballast tanks blow, at every crew size"; `tests/game/mission.test.ts`, "should let a whole crew save the boat from a mine at the hardest difficulty: …", and `tests/game/balance.test.ts`, "should keep every race the crew must win winnable, at every crew size and difficulty".
+- **Seen:** 2026-12-05, 2026-12-07, 2026-12-11
 
 #### End a held job when its work runs out, so a control that vanishes under the finger never stays held
 
@@ -450,6 +450,12 @@ Each entry: the rule, then one line on what broke and one on what now guards it,
 - **Bug:** the repair test's helper waited for the pump to let go and took the full crew's mission ending (oxygen gone while the mine's fire burned) for a room pumped dry, so it failed later on water still standing there, far from the cause. Caught by the test's first run.
 - **Guard:** `holdUntilDone` in `tests/game/mission.test.ts` throws with the outcome when the mission ends during the job.
 - **Seen:** 2026-12-07
+
+#### Place a test's boat by the hull's size, not by a depth worked out for today's hull
+
+- **Bug:** the seabed bounce test put the boat's centre at 292 m over a floor at 300 m, meaning its keel 2 m up; once the hull was made 10 m tall instead of 12, the keel sat 3 m up and the boat no longer reached the floor in the test's step.
+- **Guard:** the test places the centre at 298 m less the hull's half height (`tests/game/submarine_body.test.ts`, "should bounce off the seabed and report the impact").
+- **Seen:** 2026-12-11
 
 ## Working
 

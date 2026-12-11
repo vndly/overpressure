@@ -650,6 +650,7 @@ function buildCrewMission(match: CrewMatch): void {
   mission.value = newMission({
     layout: MAP_LAYOUTS[isMapId(match.map) ? match.map : DEFAULT_MAP],
     crewSize: match.crewSize,
+    tweaks: match.tweaks,
     seed: match.seed,
     crewMembers: match.crewSize,
     localMember: crewMember,

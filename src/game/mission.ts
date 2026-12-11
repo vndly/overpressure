@@ -21,6 +21,7 @@ import {Helm} from '@/game/helm'
 import {Hull} from '@/game/hull'
 import {Hydraulics} from '@/game/hydraulics'
 import {MissionMap, type DepositLayout, type MapLayout, type MineLayout, type Point} from '@/game/mission_map'
+import type {MissionTweaks} from '@/game/mission_tweaks'
 import type {MissionSnapshot} from '@/game/mission_snapshot'
 import {OxygenSupply} from '@/game/oxygen_supply'
 import {PowerGrid} from '@/game/power_grid'
@@ -170,6 +171,7 @@ export interface BoatWeights {
 export interface MissionOptions {
   layout: MapLayout // the seabed
   crewSize: number // sets the balance; 1 is the most forgiving
+  tweaks?: MissionTweaks // the crew's tweaks to the balance; standard unless told
   seed: number // drives every random event, so a mission can be replayed
   crewMembers?: number // how many players are aboard, each with a crew member; one unless told
   localMember?: number // the crew member this computer's player works, by index; the first unless told
@@ -215,7 +217,7 @@ export class Mission {
 
   /**
    * Sets up a mission at the start of its map, the whole crew in the control room.
-   * @param options The map, crew size and seed, and who is aboard.
+   * @param options The map, crew size, tweaks and seed, and who is aboard.
    */
   constructor(options: MissionOptions) {
     const members = options.crewMembers ?? 1
@@ -224,7 +226,7 @@ export class Mission {
       throw new RangeError(`No crew member ${local} in a crew of ${members}`)
     }
     this.crewSize = options.crewSize
-    this.balance = resolveBalance(options.crewSize)
+    this.balance = resolveBalance(options.crewSize, options.tweaks)
     this.map = new MissionMap(options.layout)
     this.random = new Random(options.seed)
     this.cargo = new CargoHold(this.balance.priceFactor)

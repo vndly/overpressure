@@ -1,6 +1,6 @@
 <!-- The first screen: the game's name, a card holding the chosen map's chart, the crew's size (keys beside a plate of
-     sailors) and the button that starts
-     its mission (or, for a crew, creates the crew), the panel that joins a friend's crew, and the settings. The chart,
+     sailors), for a crew the button that opens its tweaks, and the button that starts its mission (or, for a crew,
+     creates the crew), the panel that joins a friend's crew, and the settings. The chart,
      which prints the map's name, opens the map selector. -->
 <script setup lang="ts">
 import {computed, inject, nextTick, onBeforeUnmount, ref, useTemplateRef} from 'vue'
@@ -10,12 +10,14 @@ import PaperChart from '@/components/displays/paper_chart.vue'
 import MapSelector from '@/components/maps/map_selector.vue'
 import {vWorn} from '@/components/rooms/part_paint'
 import SettingsDialog from '@/components/settings/settings_dialog.vue'
+import TweakDialog from '@/components/settings/tweak_dialog.vue'
 import {resolveBalance} from '@/game/balance'
 import {crewSizeFromQuery} from '@/game/crew_query'
 import {catalogMap, type MapId} from '@/game/map_catalog'
 import {CREW_DATABASE} from '@/net/crew_database_key'
 import {CREW_UNREACHABLE, CrewLobby} from '@/net/crew_lobby'
 import {chooseMap, chosenMap} from '@/settings/chosen_map'
+import {crewTweaks} from '@/settings/crew_tweaks'
 import {playerName} from '@/settings/player_name'
 
 /** The crew sizes the card's keys offer: 1 plays alone, more create a crew */
@@ -59,7 +61,9 @@ let gone = false // whether the screen has gone, so a crew created meanwhile doe
 const crewMessage = takeCrewMessage()
 const settingsOpen = ref(false) // whether the settings dialog is open
 const selectorOpen = ref(false) // whether the map selector is open
+const tweakOpen = ref(false) // whether the crew's tweaks are open
 const settingsButton = useTemplateRef<HTMLButtonElement>('settingsButton')
+const tweakButton = useTemplateRef<HTMLButtonElement>('tweakButton')
 const mapButton = useTemplateRef<HTMLButtonElement>('mapButton')
 
 /** The crew size to start with, carried over from ?crew= */
@@ -102,7 +106,8 @@ function takeCrewMessage(): string {
 }
 
 /**
- * Creates a crew of the size pressed on the chosen map, with the player as its host, and goes to its lobby.
+ * Creates a crew of the size pressed on the chosen map, with the player as its host and the tweaks they set, and goes
+ * to its lobby.
  */
 async function createCrew(): Promise<void> {
   if (creating.value) {
@@ -119,6 +124,9 @@ async function createCrew(): Promise<void> {
       name: playerName.value ?? '',
       map: chosenMap.value,
       crewSize: crewKey.value,
+      tweaks: {
+        ...crewTweaks.value,
+      },
     })
     // The player went elsewhere meanwhile: that stands, and the crew, its host gone, is given up
     if (gone) {
@@ -152,6 +160,15 @@ async function closeSettings(): Promise<void> {
 }
 
 /**
+ * Closes the crew's tweaks, handing the keyboard back to the button that opened them.
+ */
+async function closeTweaks(): Promise<void> {
+  tweakOpen.value = false
+  await nextTick()
+  tweakButton.value?.focus()
+}
+
+/**
  * Closes the map selector, handing the keyboard back to the card's map button.
  */
 async function closeSelector(): Promise<void> {
@@ -172,7 +189,7 @@ function pickMap(id: MapId): void {
 
 <template>
   <div class="home-screen photo-screen">
-    <main class="home-main photo-screen-main" :inert="settingsOpen || selectorOpen">
+    <main class="home-main photo-screen-main" :inert="settingsOpen || selectorOpen || tweakOpen">
       <h1 class="screen-title">Under Pressure</h1>
       <div class="home-columns">
         <div class="home-card photo-card">
@@ -216,6 +233,16 @@ function pickMap(id: MapId): void {
               {{ size }}
             </button>
           </div>
+          <button
+            v-if="crewKey > 1"
+            ref="tweakButton"
+            type="button"
+            class="home-tweak photo-button"
+            aria-haspopup="dialog"
+            @click="tweakOpen = true"
+          >
+            Tweak
+          </button>
           <RouterLink v-if="crewKey === 1" v-worn="'home-start'" class="home-start" :to="playTarget">Start mission</RouterLink>
           <button v-else v-worn="'home-start'" type="button" class="home-start" :disabled="creating" @click="createCrew">Create crew</button>
           <p v-if="createError !== ''" class="home-create-error" role="alert">{{ createError }}</p>
@@ -225,6 +252,7 @@ function pickMap(id: MapId): void {
       <button ref="settingsButton" type="button" class="home-settings photo-button" @click="settingsOpen = true">Settings</button>
     </main>
     <SettingsDialog v-if="settingsOpen" @close="closeSettings" />
+    <TweakDialog v-if="tweakOpen" @close="closeTweaks" />
     <MapSelector v-if="selectorOpen" :chosen="chosenMap" :depth-limit="depthLimit" @choose="pickMap" @close="closeSelector" />
   </div>
 </template>
@@ -338,6 +366,11 @@ function pickMap(id: MapId): void {
   box-shadow: inset 0 0.125rem 0.25rem var(--color-shadow);
   color: var(--color-lamp);
   transform: translateY(0.125rem);
+}
+
+/* The quiet button that opens the crew's tweaks, set close under the crew's keys */
+.home-tweak {
+  margin-top: -0.625rem;
 }
 
 /* Amber, like a warning lamp: the crew couldn't be created */

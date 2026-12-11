@@ -7,6 +7,7 @@ import {CrewLobby} from '@/net/crew_lobby'
 import {MemoryDatabase} from '@/net/memory_database'
 import router from '@/router'
 import {loadChosenMap} from '@/settings/chosen_map'
+import {loadCrewTweaks, saveCrewTweaks} from '@/settings/crew_tweaks'
 import {loadPlayerName, savePlayerName} from '@/settings/player_name'
 
 /**
@@ -48,6 +49,7 @@ describe('HomeScreen', () => {
     window.localStorage.clear()
     loadPlayerName()
     loadChosenMap()
+    loadCrewTweaks()
     savePlayerName('Sam')
   })
 
@@ -55,6 +57,7 @@ describe('HomeScreen', () => {
     window.localStorage.clear()
     loadPlayerName()
     loadChosenMap()
+    loadCrewTweaks()
   })
 
   it('should offer crews of 1 to 4 on the card beside a plate of sailors, 1 pressed, starting a solo mission as before', async () => {
@@ -96,6 +99,47 @@ describe('HomeScreen', () => {
     expect(match?.hostName).toBe('Sam')
     expect(match?.crewSize).toBe(3)
     expect(match?.map).toBe('kestrel')
+  })
+
+  it('should offer Tweak under the crew keys for a crew only, opening the tweaks and handing the keyboard back on Done', async () => {
+    const wrapper = await mountHome(new MemoryDatabase())
+    expect(wrapper.find('.home-tweak').exists()).toBe(false)
+
+    await wrapper.findAll('.home-crew-key')[1]?.trigger('click')
+    const tweak = wrapper.get('.home-tweak')
+    expect(tweak.text()).toBe('Tweak')
+    await tweak.trigger('click')
+
+    expect(wrapper.find('[aria-labelledby="tweak-title"]').exists()).toBe(true)
+    expect(wrapper.get('main').attributes('inert')).toBeDefined()
+    const done = wrapper.findAll('.tweak-actions button').find((candidate) => candidate.text() === 'Done')
+    await done?.trigger('click')
+    await flushPromises()
+    expect(wrapper.find('[aria-labelledby="tweak-title"]').exists()).toBe(false)
+    expect(wrapper.get('main').attributes('inert')).toBeUndefined()
+
+    await wrapper.findAll('.home-crew-key')[0]?.trigger('click')
+    expect(wrapper.find('.home-tweak').exists()).toBe(false)
+  })
+
+  it('should create a crew with the tweaks set', async () => {
+    const database = new MemoryDatabase()
+    const tweaks = {
+      difficulty: 50,
+      fuel: 150,
+      battery: 120,
+      hold: 80,
+    }
+    saveCrewTweaks(tweaks)
+    const wrapper = await mountHome(database)
+
+    await wrapper.findAll('.home-crew-key')[1]?.trigger('click')
+    await wrapper.get('.home-start').trigger('click')
+    await flushPromises()
+
+    const code = String(router.currentRoute.value.params.code)
+    const match = await new CrewLobby(database.client('sam')).find(code)
+    expect(match?.tweaks).toEqual(tweaks)
   })
 
   it('should start alone again once 1 is pressed after a crew size', async () => {

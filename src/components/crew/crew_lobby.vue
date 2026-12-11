@@ -1,7 +1,7 @@
 <!-- A crew's lobby, over the home screen's photograph while every computer paints the rooms: the map's chart, the crew's
-     code to read out (a tap copies it), a lamp per seat (dark empty, flashing amber while that computer gets the boat ready, green once it
-     is ready), a status line, and Leave; a signal sounds as a crewmate comes aboard, a seat gets ready and the crew sets
-     off -->
+     code to read out (a tap copies it), a lamp per seat (dark empty, flashing amber while that computer gets the boat
+     ready, green once it is ready), the host's tweaks when any differs from the standard, a status line, and Leave; a
+     signal sounds as a crewmate comes aboard, a seat gets ready and the crew sets off -->
 <script setup lang="ts">
 import {computed, inject, onBeforeUnmount, ref, watch} from 'vue'
 import {SOUND_BOARD} from '@/audio/sound_board_key'
@@ -10,6 +10,7 @@ import PaperChart from '@/components/displays/paper_chart.vue'
 import {vWorn} from '@/components/rooms/part_paint'
 import {resolveBalance} from '@/game/balance'
 import {catalogMap, DEFAULT_MAP, isMapId} from '@/game/map_catalog'
+import {describeTweaks} from '@/game/mission_tweaks'
 import type {CrewMatch} from '@/net/crew_lobby'
 
 /** What a seat's lamp shows */
@@ -83,6 +84,9 @@ const map = computed(() => catalogMap(props.match !== null && isMapId(props.matc
 
 /** The depth limit the chart prints, as the mission will hold the boat to it */
 const depthLimit = computed(() => resolveBalance(props.match?.crewSize ?? 1).depthLimit)
+
+/** The host's tweaks that differ from the standard, so everyone knows what they set off into; empty when none do */
+const tweaks = computed(() => (props.match === null ? '' : describeTweaks(props.match.tweaks)))
 
 /** Every seat of the crew, by crew member */
 const seats = computed<SeatRow[]>(() => {
@@ -177,6 +181,7 @@ onBeforeUnmount(() => {
               <span v-worn class="label-plate crew-lobby-name" aria-hidden="true" :class="{'is-empty': seat.state === 'empty'}">{{ seat.name }}</span>
             </li>
           </ul>
+          <p v-if="tweaks !== ''" class="crew-lobby-tweaks">{{ tweaks }}</p>
         </template>
         <p class="crew-lobby-status" :class="{'is-starting': starting}" role="status">{{ status }}</p>
       </div>
@@ -242,6 +247,16 @@ onBeforeUnmount(() => {
   font-size: 2.5rem;
   line-height: 1.1;
   letter-spacing: 0.18em;
+}
+
+/* The host's tweaks, engraved small under the seats */
+.crew-lobby-tweaks {
+  margin: 0;
+  color: var(--color-engraving);
+  font-family: var(--font-label);
+  font-size: 0.9375rem;
+  letter-spacing: 0.04em;
+  text-align: center;
 }
 
 /* A seat per crew member in two columns, its lamp beside its name plate */

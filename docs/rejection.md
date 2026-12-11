@@ -525,7 +525,13 @@ Each entry: the idea, the date, why it was cut, and what was chosen instead. Gro
 
 - **Date:** 2026-12-11
 - **Why cut:** passed over in the sonar boat silhouettes review (https://claude.ai/artifact/2AxBwAQJbg1PwVh71bHBzF, round 1).
-- **Instead:** the teardrop (round bow tapering to a cross tail) as the base, with a lower sail, a longer hull and no propeller; its proportions are being tuned in round 2.
+- **Instead:** the teardrop (round bow tapering to a cross tail) as the base, with a lower sail, a longer hull and no propeller; its proportions were tuned in round 2.
+
+### Other teardrop proportions: round 1's tall sail with a propeller, a sail a quarter lower on a hull 2.7 m longer, a sail a third lower on a hull 3.6 m longer, the same with tail fins cut down
+
+- **Date:** 2026-12-11
+- **Why cut:** passed over in the sonar boat silhouettes review (https://claude.ai/artifact/2AxBwAQJbg1PwVh71bHBzF, round 2); the user set the proportions in its mixer.
+- **Instead:** the mixer's `sail 2.2, stretch 2.2, thickness 2.8, tail 2.8`: a low sail, a hull 4 m longer and 2 m slimmer, small tail fins, no propeller.
 
 ## Controls
 

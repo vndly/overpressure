@@ -10,8 +10,8 @@ export interface Collision {
   offset: number // where along the hull it hit, from -HALF_LENGTH (stern) to HALF_LENGTH (bow)
 }
 
-const HALF_LENGTH = 20 // metres from the boat's centre to its bow
-const HALF_HEIGHT = 6 // metres from the boat's centre to its keel
+const HALF_LENGTH = 22 // metres from the boat's centre to its bow
+const HALF_HEIGHT = 5 // metres from the boat's centre to its keel
 
 /** Points around the hull's outline, relative to its centre, that are tested against rock */
 const HULL_POINTS: readonly Point[] = Array.from({

@@ -4,8 +4,10 @@
  * A value written as `scaled(solo, fullCrew)` slides from its solo value (one player, forgiving)
  * to its full-crew value (MAX_CREW players, demanding); crews in between get a value in between.
  * Plain numbers are the same for every crew size. Units: seconds, metres, tonnes; gauges run 0–100.
+ * A crew's tweaks then make the hazards worse or milder, and the fuel, the charge and the hold bigger or smaller.
  */
 import type {ResourceKind, ToolId} from '@/game/catalog'
+import {hazardFactor, STANDARD_TWEAKS, type MissionTweaks} from '@/game/mission_tweaks'
 
 /** The crew size at which every scaled value reaches its full-crew end */
 export const MAX_CREW = 4
@@ -241,10 +243,47 @@ export function clampCrewSize(crewSize: number): number {
 }
 
 /**
- * The balance values for a crew size.
- * @param crewSize From 1 (solo) to MAX_CREW; other values are clamped.
+ * The hazards the difficulty tweak multiplies: how hard hits, depth and mines strike, how often hits and depth open
+ * leaks, trip breakers and start fires, how fast air, fuel, hydraulic pressure and steam run away, and how long ore
+ * and a shut-down reactor take. A repair that races a hazard (the welder and the pump against a breach, the
+ * extinguisher against a fire, the vent against the steam) is left alone, and so are the breaches a mine opens, so a
+ * whole crew can still save the boat from a mine; the pump only about holds a full crew's largest breach as it is.
  */
-export function resolveBalance(crewSize: number): Balance {
+const WORSE_WHEN_HIGHER: readonly (keyof Balance)[] = [
+  'depthDamagePerSecond',
+  'depthDamagePerMetre',
+  'depthLeakChancePerSecond',
+  'collisionDamagePerSpeed',
+  'collisionLeakChancePerSpeed',
+  'collisionBreakersPerSpeed',
+  'mineHullDamage',
+  'mineBreakers',
+  'fuelPerSecondAtFullPower',
+  'pressureRiseAtFullPower',
+  'scramSeconds',
+  'oxygenDrainPerSecond',
+  'oxygenPerFirePerSecond',
+  'hydraulicsLeakPerSecond',
+  'fireGrowthPerSecond',
+  'fireSpreadChancePerSecond',
+  'extractTimeMultiplier',
+]
+
+/**
+ * The hazards the difficulty tweak divides: the impact that starts a fire. The speed the arm works below is left
+ * alone, so a loaded boat can still settle slowly enough to mine.
+ */
+const WORSE_WHEN_LOWER: readonly (keyof Balance)[] = ['collisionFireSpeed']
+
+/**
+ * The balance values for a crew size, with the crew's tweaks applied: the difficulty multiplies or divides every
+ * hazard; the fuel and the charge set off at their share of the standard, the tanks and the battery growing to hold
+ * more than they do; and the hold takes its share of the standard, the ballast tanks growing with a bigger one so
+ * they can still lift it full.
+ * @param crewSize From 1 (solo) to MAX_CREW; other values are clamped.
+ * @param tweaks The crew's tweaks; standard unless told.
+ */
+export function resolveBalance(crewSize: number, tweaks: MissionTweaks = STANDARD_TWEAKS): Balance {
   const share = (clampCrewSize(crewSize) - 1) / (MAX_CREW - 1)
   const resolved: Record<string, number> = {}
   for (const [
@@ -253,5 +292,19 @@ export function resolveBalance(crewSize: number): Balance {
   ] of Object.entries(BALANCE_TABLE)) {
     resolved[key] = typeof value === 'number' ? value : value.solo + (value.fullCrew - value.solo) * share
   }
-  return resolved as Balance
+  const balance = resolved as Record<keyof Balance, number>
+  const factor = hazardFactor(tweaks.difficulty)
+  for (const key of WORSE_WHEN_HIGHER) {
+    balance[key] *= factor
+  }
+  for (const key of WORSE_WHEN_LOWER) {
+    balance[key] /= factor
+  }
+  balance.fuelStart *= tweaks.fuel / 100
+  balance.fuelCapacity = Math.max(balance.fuelCapacity, balance.fuelStart)
+  balance.batteryStart *= tweaks.battery / 100
+  balance.batteryCapacity = Math.max(balance.batteryCapacity, balance.batteryStart)
+  balance.cargoCapacity *= tweaks.hold / 100
+  balance.ballastCapacity *= Math.max(1, tweaks.hold / 100)
+  return balance
 }

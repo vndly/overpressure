@@ -225,10 +225,11 @@ function echoPlace(scope: Scope, echo: SonarReturn): Point {
   }
 }
 
-const BOAT_DRAWING_HALF_LENGTH = 11 // units from the drawing's centre to its bow
+const BOAT_DRAWING_HALF_LENGTH = 12.1 // units from the drawing's centre to its bow
 
 /**
- * Draws the boat at the centre, bow to the right.
+ * Draws the boat at the centre, bow to the right: a teardrop hull, round at the bow and tapering to a cross of tail
+ * fins, with a low sail well forward, in one outline.
  * @param ctx The drawing context, centred on the boat.
  * @param size The drawing's scale, in CSS pixels per unit.
  */
@@ -236,24 +237,32 @@ function drawBoat(ctx: CanvasRenderingContext2D, size: number): void {
   ctx.save()
   ctx.scale(size, size)
   ctx.beginPath()
-  // The hull
-  ctx.moveTo(-11, 0)
-  ctx.bezierCurveTo(-11, -2.6, -8, -3.4, -5, -3.4)
-  ctx.lineTo(6, -3.4)
-  ctx.bezierCurveTo(9.5, -3.4, 11, -1.6, 11, 0)
-  ctx.bezierCurveTo(11, 1.6, 9.5, 3.4, 6, 3.4)
-  ctx.lineTo(-5, 3.4)
-  ctx.bezierCurveTo(-8, 3.4, -11, 2.6, -11, 0)
-  ctx.closePath()
+  // The bow, round from the forefoot up to the deck
+  ctx.moveTo(12.1, 0)
+  ctx.bezierCurveTo(12.1, -1.81, 10.5, -2.8, 7.6, -2.8)
+  ctx.lineTo(6.1, -2.8)
   // The sail
-  ctx.moveTo(-2, -3.4)
-  ctx.lineTo(-1.2, -7)
-  ctx.lineTo(2.6, -7)
-  ctx.lineTo(3.4, -3.4)
-  // The rudder
-  ctx.moveTo(-11, 0)
-  ctx.lineTo(-14, -3)
-  ctx.lineTo(-14, 2)
+  ctx.lineTo(5.7, -4.6)
+  ctx.quadraticCurveTo(5.6, -5, 5.1, -5)
+  ctx.lineTo(3.3, -5)
+  ctx.lineTo(2.5, -2.76)
+  // The deck tapering aft to the upper fin
+  ctx.lineTo(0.3, -2.76)
+  ctx.bezierCurveTo(-4.1, -2.64, -8.1, -1.89, -9.7, -1.32)
+  ctx.lineTo(-11.4, -2.8)
+  ctx.lineTo(-12.4, -2.8)
+  ctx.lineTo(-12, -0.66)
+  // The stern's tip, then the lower fin
+  ctx.lineTo(-12.7, -0.49)
+  ctx.lineTo(-12.7, 0.49)
+  ctx.lineTo(-12, 0.66)
+  ctx.lineTo(-12.4, 2.8)
+  ctx.lineTo(-11.4, 2.8)
+  ctx.lineTo(-9.7, 1.32)
+  // The keel, back to the forefoot
+  ctx.bezierCurveTo(-8.1, 1.89, -4.1, 2.64, 0.3, 2.78)
+  ctx.lineTo(7.6, 2.8)
+  ctx.bezierCurveTo(10.5, 2.8, 12.1, 1.81, 12.1, 0)
   ctx.closePath()
   ctx.restore()
   ctx.stroke()

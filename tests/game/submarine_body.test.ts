@@ -196,9 +196,10 @@ describe('SubmarineBody', () => {
     })
 
     it('should bounce off the seabed and report the impact', () => {
+      // Its keel 2 m above the floor
       const body = new SubmarineBody({
         x: 250,
-        y: 292,
+        y: 298 - SubmarineBody.HALF_HEIGHT,
       })
       body.velocityY = 4
 

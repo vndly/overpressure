@@ -5,6 +5,7 @@ import SonarScope from '@/components/displays/sonar_scope.vue'
 import {ROOMS_BOW_TO_STERN, type ResourceKind} from '@/game/catalog'
 import {KESTREL_TRENCH} from '@/game/kestrel_trench_layout'
 import {Mission} from '@/game/mission'
+import {SubmarineBody} from '@/game/submarine_body'
 
 /** A call made on the drawing context */
 interface CanvasCall {
@@ -393,6 +394,30 @@ describe('SonarScope', () => {
     const radius = 240 / 2 - 2
     const reach = (mission.balance.armReach / mission.sonar.scopeRange) * radius
     expect(armReachCircle(calls)).toBeCloseTo(reach, 2)
+  })
+
+  it('should draw the boat to the size of the hull that meets the rock', () => {
+    const calls = enableDrawing()
+    const mission = reactiveMission()
+    mountScope(mission)
+
+    drawFrame(calls)
+
+    // The boat is the outline drawn after the last scaling, in units of that scale
+    const scaling = calls.map((call) => call.method).lastIndexOf('scale')
+    const size = Number(calls[scaling]?.args[0])
+    const ends = calls.slice(scaling).filter((call) => [
+      'moveTo',
+      'lineTo',
+      'bezierCurveTo',
+      'quadraticCurveTo',
+    ].includes(call.method)).map((call) => ({
+      x: Number(call.args[call.args.length - 2]) * size / SCALE,
+      y: Number(call.args[call.args.length - 1]) * size / SCALE,
+    }))
+    expect(scaling).toBeGreaterThanOrEqual(0)
+    expect(Math.max(...ends.map((end) => end.x))).toBeCloseTo(SubmarineBody.HALF_LENGTH, 2)
+    expect(Math.max(...ends.map((end) => end.y))).toBeCloseTo(SubmarineBody.HALF_HEIGHT, 0)
   })
 
   it('should ease the picture to the range the switch is turned to, slowing as it arrives, and hold it there', () => {

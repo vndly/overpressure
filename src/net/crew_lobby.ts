@@ -2,6 +2,7 @@
  * Where a crew gathers before a mission: one player makes a crew and reads its code out, friends join with the code or
  * from the list of open crews, everyone says they are ready, and the host sets off once every seat is taken.
  */
+import {parseTweaks, STANDARD_TWEAKS, type MissionTweaks} from '@/game/mission_tweaks'
 import {createCrewCode} from '@/net/crew_codes'
 import type {CrewDatabase, Unsubscribe} from '@/net/crew_database'
 
@@ -23,6 +24,7 @@ export interface CrewMatch {
   hostName: string // the host's name, for the list of open crews
   map: string // the map the mission is on, by id
   crewSize: number // how many seats the crew has
+  tweaks: MissionTweaks // the host's tweaks to the mission's balance
   seed: number // drives the mission's random events
   status: CrewStatus // where the crew is
   createdAt: number // when the crew was made, in milliseconds since 1970
@@ -89,14 +91,16 @@ export class CrewLobby {
   /**
    * Makes a crew with this player as its host, crew member 0, and returns its code. The code is claimed by a write that
    * fails if the crew exists, trying a few codes.
-   * @param options The host's name, the map and how many seats the crew has.
+   * @param options The host's name, the map, how many seats the crew has and the host's tweaks.
    * @param options.name The host's name.
    * @param options.map The map, by id.
    * @param options.crewSize How many seats.
+   * @param options.tweaks The host's tweaks to the mission's balance; standard unless told.
    */
   async create(options: {name: string,
     map: string,
-    crewSize: number}): Promise<string> {
+    crewSize: number,
+    tweaks?: MissionTweaks}): Promise<string> {
     const seed = Math.floor(Math.random() * 2 ** 31)
     for (let i = 0; i < CODE_TRIES; i++) {
       const code = createCrewCode()
@@ -105,6 +109,7 @@ export class CrewLobby {
         hostName: options.name,
         map: options.map,
         crewSize: options.crewSize,
+        tweaks: options.tweaks ?? STANDARD_TWEAKS,
         seed: seed,
         status: 'lobby',
         createdAt: Date.now(),
@@ -420,6 +425,8 @@ export class CrewLobby {
       hostName: typeof value.hostName === 'string' ? value.hostName : '',
       map: value.map,
       crewSize: value.crewSize,
+      // A crew made before tweaks, or by another version of the game, plays standard
+      tweaks: parseTweaks(value.tweaks),
       seed: value.seed,
       status: status,
       createdAt: typeof value.createdAt === 'number' ? value.createdAt : 0,

@@ -1575,6 +1575,35 @@ describe('GameScreen', () => {
       }
     }
 
+    it('should build a crewmate\'s mission with the host\'s tweaks', async () => {
+      const database = new MemoryDatabase()
+      const host = new CrewLobby(database.client('host'))
+      const code = await host.create({
+        name: 'Sam',
+        map: 'kestrel',
+        crewSize: 2,
+        tweaks: {
+          difficulty: 100,
+          fuel: 150,
+          battery: 100,
+          hold: 200,
+        },
+      })
+      host.watch(code, () => {})
+
+      const wrapper = await openCrew(database, 'guest', code)
+      await runUntil(async () => await database.client('guest').get(host.path(code, 'seats/guest/ready')) === true)
+
+      const mission = missionOf(wrapper)
+      expect(mission.reactor.fuel).toBe(150)
+      expect(mission.balance.cargoCapacity).toBe(120)
+      expect(mission.balance.oxygenDrainPerSecond).toBeCloseTo(new Mission({
+        layout: KESTREL_TRENCH,
+        crewSize: 2,
+        seed: 1,
+      }).balance.oxygenDrainPerSecond * 2)
+    })
+
     it('should show the lobby until every seat is ready, then start the mission on every computer as the crew sets off', async () => {
       const database = new MemoryDatabase()
       const crew = await crewOfTwo(database)
