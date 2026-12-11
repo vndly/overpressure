@@ -5,7 +5,7 @@
  */
 
 const CODE_ALPHABET = 'ACEFGHJKMNPQRTUVWXY34679' // the characters a code is drawn from
-const CODE_LENGTH = 4 // how many characters a code has
+export const CREW_CODE_LENGTH = 4 // how many characters a code has
 
 /**
  * Draws a fresh crew code. Nothing here checks whether it is taken: the write that claims it decides that, the only
@@ -14,7 +14,7 @@ const CODE_LENGTH = 4 // how many characters a code has
  */
 export function createCrewCode(random: () => number = Math.random): string {
   let code = ''
-  for (let i = 0; i < CODE_LENGTH; i++) {
+  for (let i = 0; i < CREW_CODE_LENGTH; i++) {
     code += CODE_ALPHABET[Math.floor(random() * CODE_ALPHABET.length)] ?? ''
   }
   return code
@@ -34,5 +34,5 @@ export function normaliseCrewCode(typed: string): string {
  * @param normalised The code.
  */
 export function isCrewCode(normalised: string): boolean {
-  return normalised.length === CODE_LENGTH && [...normalised].every((character) => CODE_ALPHABET.includes(character))
+  return normalised.length === CREW_CODE_LENGTH && [...normalised].every((character) => CODE_ALPHABET.includes(character))
 }

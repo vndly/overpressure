@@ -1,6 +1,7 @@
 import {describe, it, expect, afterEach} from 'vitest'
-import {reactive} from 'vue'
+import {reactive, ref} from 'vue'
 import {enableAutoUnmount, mount} from '@vue/test-utils'
+import {CREW_NAMES} from '@/components/crew/crew_names_key'
 import AnalogDial from '@/components/controls/analog_dial.vue'
 import HoldButton from '@/components/controls/hold_button.vue'
 import WirePuzzle from '@/components/controls/wire_puzzle.vue'
@@ -9,6 +10,25 @@ import {RESOURCE_BALANCE} from '@/game/balance'
 import {RESOURCE_NAMES, RESOURCES, ROOMS_BOW_TO_STERN, type RoomId} from '@/game/catalog'
 import {KESTREL_TRENCH} from '@/game/kestrel_trench_layout'
 import {Mission} from '@/game/mission'
+
+/**
+ * A reactive crew of two's mission as crew member 0's computer sees it, both standing in a room.
+ * @param room Where both stand.
+ */
+function crewOfTwoIn(room: RoomId): Mission {
+  const mission = reactive(new Mission({
+    layout: KESTREL_TRENCH,
+    crewSize: 2,
+    seed: 1,
+    crewMembers: 2,
+    localMember: 0,
+  })) as Mission
+  for (const member of mission.crewMembers) {
+    member.destination = room
+    member.position = ROOMS_BOW_TO_STERN.indexOf(room)
+  }
+  return mission
+}
 
 /**
  * A reactive solo mission on the Kestrel trench, as the game screen makes it, so the room follows its changes.
@@ -437,5 +457,36 @@ describe('MiningRoom', () => {
     expect(dialReading(wrapper, 'Fuel')).toBe(0)
     expect(holdButton(wrapper, 'Burn methane').props('disabled')).toBe(false)
     expect(holdButton(wrapper, 'Dump methane').props('disabled')).toBe(false)
+  })
+
+  it('should show methane a crewmate burns on the Burn methane button, with their name plate', () => {
+    const mission = crewOfTwoIn('mining')
+    mission.cargo.units.methane = 2
+    mission.reactor.fuel = 10
+    mission.apply(1, {
+      kind: 'hold',
+      action: {
+        kind: 'burn',
+      },
+    })
+    const wrapper = mount(MiningRoom, {
+      props: {
+        mission: mission,
+      },
+      global: {
+        provide: {
+          [CREW_NAMES]: ref([
+            'Sam',
+            'Ana',
+          ]),
+        },
+      },
+    })
+
+    expect(holdButton(wrapper, 'Burn methane').props('heldBy')).toEqual({
+      member: 1,
+      name: 'Ana',
+    })
+    expect(holdButton(wrapper, 'Burn methane').get('.hold-button-holder').text()).toBe('Ana')
   })
 })

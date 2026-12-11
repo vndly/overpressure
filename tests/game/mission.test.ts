@@ -537,6 +537,33 @@ describe('Mission', () => {
     })
   })
 
+  describe('workingAt', () => {
+    it('should name a crewmate\'s held action while it can work, and nothing for a crew member there isn\'t', () => {
+      const mission = crewMission(2)
+      mission.apply(1, {
+        kind: 'walk',
+        room: 'maintenance',
+      })
+      run(mission, 10)
+      mission.oxygen.level = 50
+      mission.apply(1, {
+        kind: 'hold',
+        action: {
+          kind: 'oxygen',
+        },
+      })
+
+      expect(mission.workingAt(1)).toEqual({
+        kind: 'oxygen',
+      })
+      expect(mission.workingAt(0)).toBeNull()
+      expect(mission.workingAt(2)).toBeNull()
+
+      mission.oxygen.level = 100
+      expect(mission.workingAt(1)).toBeNull()
+    })
+  })
+
   describe('ping', () => {
     it('should cost energy, show the mine ahead, and wait for the cooldown', () => {
       const mission = testMission()

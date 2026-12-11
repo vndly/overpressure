@@ -4,6 +4,8 @@ import {computed} from 'vue'
 import AnalogDial from '@/components/controls/analog_dial.vue'
 import ControlLever from '@/components/controls/control_lever.vue'
 import IndicatorLamp from '@/components/controls/indicator_lamp.vue'
+import CrewPin from '@/components/crew/crew_pin.vue'
+import {useCrewmates} from '@/components/crew/crewmates'
 import RoomHazards from '@/components/rooms/room_hazards.vue'
 import SystemPanel from '@/components/rooms/system_panel.vue'
 import type {Mission} from '@/game/mission'
@@ -11,6 +13,10 @@ import type {Mission} from '@/game/mission'
 const props = defineProps<{
   mission: Mission // the mission aboard
 }>()
+
+const {
+  toucher,
+} = useCrewmates(() => props.mission) // whose hand last worked each lever, wheel and switch, shown on it a moment
 
 /** Whether the gauges have power */
 const gaugesLive = computed(() => props.mission.isPowered('pilotPanel'))
@@ -92,7 +98,7 @@ const BALLAST_STEP = 0.02
       hand-controls
     >
       <div class="pilot-levers">
-        <div class="pilot-lever">
+        <div class="pilot-lever crew-pin-host">
           <ControlLever
             :model-value="mission.helm.thrust"
             label="Thrust"
@@ -100,8 +106,9 @@ const BALLAST_STEP = 0.02
             :actual="mission.helm.actualThrust"
             @update:model-value="mission.setThrust($event)"
           />
+          <CrewPin :crewmate="toucher('thrust')" />
         </div>
-        <div class="pilot-lever">
+        <div class="pilot-lever crew-pin-host">
           <ControlLever
             :model-value="1 - mission.helm.ballast"
             label="Ballast"
@@ -112,6 +119,7 @@ const BALLAST_STEP = 0.02
             :actual="1 - mission.helm.actualBallast"
             @update:model-value="mission.setBallast(1 - $event)"
           />
+          <CrewPin :crewmate="toucher('ballast')" />
         </div>
       </div>
       <IndicatorLamp class="pilot-hydraulics-lamp" v-bind="hydraulicsLamp" label="Hydraulics" />

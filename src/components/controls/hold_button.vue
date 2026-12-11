@@ -1,6 +1,9 @@
-<!-- A big square lamp push button: dark glass in a black bezel that glows amber when lit; it acts for as long as it is held down -->
+<!-- A big square lamp push button: dark glass in a black bezel that glows amber when lit; it acts for as long as it is
+     held down. One a crewmate holds shows pushed in and lit, their name plate pinned to its corner, and can't be pressed -->
 <script setup lang="ts">
 import {computed, onBeforeUnmount, ref, useId, useTemplateRef, watch} from 'vue'
+import CrewPin from '@/components/crew/crew_pin.vue'
+import type {Crewmate} from '@/components/crew/crewmates'
 import {useDrawingWear, vWorn} from '@/components/rooms/part_paint'
 import WearPieces from '@/components/rooms/wear_pieces.vue'
 
@@ -24,11 +27,13 @@ const props = withDefaults(defineProps<{
   lit?: boolean // the lens glows amber while true
   bare?: boolean // true leaves out the plate, so the label is only read out
   plate?: string // a shorter name to engrave on the plate, where what is round the button says the rest
+  heldBy?: Crewmate | null // the crewmate holding the job down: pushed in and lit at full brightness, even where the job is dead for the player, and not to be pressed
 }>(), {
   disabled: false,
   lit: false,
   bare: false,
   plate: undefined,
+  heldBy: null,
 })
 
 const emit = defineEmits<{
@@ -58,7 +63,7 @@ const isHeld = computed(() => holdSource.value !== null)
  * Presses the button, unless it is dead or already down
  */
 function startHold(source: HoldSource) {
-  if (props.disabled || holdSource.value !== null) {
+  if (props.disabled || props.heldBy !== null || holdSource.value !== null) {
     return
   }
 
@@ -83,7 +88,7 @@ function endHold() {
  * Presses the button with the primary pointer, capturing it so the hold lasts wherever it moves
  */
 function onPointerDown(event: PointerEvent) {
-  if (props.disabled || holdSource.value !== null || event.button !== 0) {
+  if (props.disabled || props.heldBy !== null || holdSource.value !== null || event.button !== 0) {
     return
   }
 
@@ -151,9 +156,10 @@ onBeforeUnmount(endHold)
   <div
     class="hold-button"
     :class="{
-      'is-held': isHeld,
-      'is-lit': lit,
-      'is-disabled': disabled,
+      'is-held': isHeld || heldBy !== null,
+      'is-lit': lit || heldBy !== null,
+      'is-disabled': disabled && heldBy === null,
+      'is-taken': heldBy !== null,
     }"
   >
     <button
@@ -162,7 +168,8 @@ onBeforeUnmount(endHold)
       type="button"
       :aria-label="label"
       :aria-pressed="isHeld"
-      :disabled="disabled"
+      :aria-disabled="heldBy !== null ? 'true' : undefined"
+      :disabled="disabled && heldBy === null"
       @pointerdown="onPointerDown"
       @pointerup="onPointerEnd"
       @pointercancel="onPointerEnd"
@@ -204,6 +211,7 @@ onBeforeUnmount(endHold)
           <WearPieces :pieces="wear.moving[0] ?? []" />
         </g>
       </svg>
+      <CrewPin class="hold-button-holder" :crewmate="heldBy" />
     </button>
     <span v-if="!bare" v-worn class="label-plate" aria-hidden="true">{{ plate ?? label }}</span>
   </div>
@@ -224,6 +232,7 @@ onBeforeUnmount(endHold)
 
 /* The lens is --hold-button-size across (the button's full width unless an ancestor sets it), its plate under it */
 .hold-button-press {
+  position: relative; /* the host of a crewmate's name plate */
   display: block;
   width: var(--hold-button-size, 100%);
   padding: 0;
@@ -238,7 +247,8 @@ onBeforeUnmount(endHold)
   -webkit-tap-highlight-color: rgba(0, 0, 0, 0);
 }
 
-.hold-button-press:disabled {
+.hold-button-press:disabled,
+.is-taken .hold-button-press {
   cursor: not-allowed;
 }
 

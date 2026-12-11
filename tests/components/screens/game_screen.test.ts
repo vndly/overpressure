@@ -11,7 +11,12 @@ import EngineRoom from '@/components/rooms/engine_room.vue'
 import MaintenanceRoom from '@/components/rooms/maintenance_room.vue'
 import GameScreen from '@/components/screens/game_screen.vue'
 import HomeScreen from '@/components/screens/home_screen.vue'
-import type {Mission} from '@/game/mission'
+import {KESTREL_TRENCH} from '@/game/kestrel_trench_layout'
+import {Mission} from '@/game/mission'
+import {CREW_DATABASE} from '@/net/crew_database_key'
+import {CrewLink} from '@/net/crew_link'
+import {CrewLobby} from '@/net/crew_lobby'
+import {MemoryDatabase} from '@/net/memory_database'
 import router from '@/router'
 import {loadPlayerName, savePlayerName} from '@/settings/player_name'
 
@@ -929,19 +934,19 @@ describe('GameScreen', () => {
       kind: 'oxygen',
     })
     await wait(100)
-    expect(work).toHaveBeenLastCalledWith('oxygen', expect.any(Number))
+    expect(work).toHaveBeenLastCalledWith(['oxygen'], expect.any(Number))
 
     mission.tripBreaker('oxygenGenerator')
     await wait(100)
-    expect(work).toHaveBeenLastCalledWith(null, expect.any(Number))
+    expect(work).toHaveBeenLastCalledWith([], expect.any(Number))
 
     mission.resetBreaker('oxygenGenerator')
     await wait(100)
-    expect(work).toHaveBeenLastCalledWith('oxygen', expect.any(Number))
+    expect(work).toHaveBeenLastCalledWith(['oxygen'], expect.any(Number))
 
     await press('p')
     await wait(100)
-    expect(work).toHaveBeenLastCalledWith(null, expect.any(Number))
+    expect(work).toHaveBeenLastCalledWith([], expect.any(Number))
   })
 
   it('should stop the sound of a held job when the tab goes into the background, where frames stop but sound plays on', async () => {
@@ -955,11 +960,11 @@ describe('GameScreen', () => {
       kind: 'oxygen',
     })
     await wait(100)
-    expect(work).toHaveBeenLastCalledWith('oxygen', expect.any(Number))
+    expect(work).toHaveBeenLastCalledWith(['oxygen'], expect.any(Number))
 
     await hideTab()
 
-    expect(work).toHaveBeenLastCalledWith(null)
+    expect(work).toHaveBeenLastCalledWith([])
   })
 
   it('should tell the hydraulic pump\'s sound how full the pressure is', async () => {
@@ -975,7 +980,7 @@ describe('GameScreen', () => {
     })
     await wait(50)
 
-    expect(work).toHaveBeenLastCalledWith('hydraulics', expect.closeTo(mission.hydraulics.pressure / 100))
+    expect(work).toHaveBeenLastCalledWith(['hydraulics'], expect.closeTo(mission.hydraulics.pressure / 100))
   })
 
   it('should hand its sound board down, so the controls play their feel on it', async () => {
@@ -1266,5 +1271,400 @@ describe('GameScreen', () => {
     expect(wrapper.findComponent(MissionReport).exists()).toBe(true)
     expect(wrapper.find('#game-paused-title').exists()).toBe(false)
     expect(wrapper.findAll('[role="dialog"]')).toHaveLength(1)
+  })
+
+  describe('crew play', () => {
+    let guestLink: CrewLink | null = null // a crewmate's link run by the test, disposed after each test
+
+    beforeEach(() => {
+      vi.useRealTimers()
+      vi.useFakeTimers({
+        toFake: [
+          'requestAnimationFrame',
+          'cancelAnimationFrame',
+          'performance',
+          'setTimeout',
+          'clearTimeout',
+          'setInterval',
+          'clearInterval',
+        ],
+      })
+    })
+
+    afterEach(() => {
+      guestLink?.dispose()
+      guestLink = null
+    })
+
+    /**
+     * Opens a crew's address in the whole app, as the browser of a user id signed in to the shared database.
+     * @param database The shared database.
+     * @param uid The browser's user id.
+     * @param code The crew's code.
+     */
+    async function openCrew(database: MemoryDatabase, uid: string, code: string): Promise<VueWrapper> {
+      await router.push(`/crew/${code}`)
+      const wrapper = mount(App, {
+        global: {
+          plugins: [router],
+          provide: {
+            [CREW_DATABASE]: () => Promise.resolve(database.client(uid)),
+          },
+        },
+      })
+      mounted = wrapper
+      await flushPromises()
+      return wrapper
+    }
+
+    /**
+     * The crew's lobby, which may not be showing.
+     * @param wrapper The mounted app.
+     */
+    function lobbyScreen(wrapper: VueWrapper) {
+      return wrapper.find('.crew-lobby')
+    }
+
+    /**
+     * Runs frames on the fake clock until something holds.
+     * @param holds What to wait for.
+     */
+    async function runUntil(holds: () => boolean | Promise<boolean>): Promise<void> {
+      for (let i = 0; i < 1000; i++) {
+        if (await holds()) {
+          return
+        }
+        vi.advanceTimersByTime(16)
+        await flushPromises()
+      }
+      throw new Error('What the test waits for never happened')
+    }
+
+    /**
+     * Makes a crew of two on the Kestrel trench, hosted by the host's browser.
+     * @param database The shared database.
+     */
+    async function crewOfTwo(database: MemoryDatabase): Promise<{code: string,
+      host: CrewLobby,
+      guest: CrewLobby}> {
+      const host = new CrewLobby(database.client('host'))
+      const guest = new CrewLobby(database.client('guest'))
+      const code = await host.create({
+        name: 'Sam',
+        map: 'kestrel',
+        crewSize: 2,
+      })
+      return {
+        code: code,
+        host: host,
+        guest: guest,
+      }
+    }
+
+    it('should show the lobby until every seat is ready, then start the mission on every computer as the crew sets off', async () => {
+      const database = new MemoryDatabase()
+      const crew = await crewOfTwo(database)
+      crew.host.watch(crew.code, () => {})
+
+      const wrapper = await openCrew(database, 'guest', crew.code)
+      expect(lobbyScreen(wrapper).exists()).toBe(true)
+      expect(loadingScreen(wrapper).exists()).toBe(false)
+
+      // The guest's computer paints the rooms, then says it is ready; the host's isn't yet, so the lobby stays
+      await runUntil(async () => await database.client('guest').get(crew.guest.path(crew.code, 'seats/guest/ready')) === true)
+      expect(lobbyScreen(wrapper).get('.crew-lobby-status').text()).toBe('All aboard, getting the boat ready')
+      vi.advanceTimersByTime(3000)
+      await flushPromises()
+      expect(lobbyScreen(wrapper).exists()).toBe(true)
+
+      await crew.host.setReady(crew.code, true)
+      expect(await crew.host.start(crew.code)).toBe(true)
+      await flushPromises()
+      expect(lobbyScreen(wrapper).get('.crew-lobby-status').text()).toBe('Starting')
+
+      await runUntil(() => !lobbyScreen(wrapper).exists())
+      const mission = missionOf(wrapper)
+      expect(mission.localMember).toBe(1)
+      expect(mission.crewMembers).toHaveLength(2)
+      expect(mission.authority).toBe(false)
+      expect(wrapper.findComponent(ControlRoom).exists()).toBe(true)
+    })
+
+    /**
+     * Opens a crew of two on the host's computer in the whole app, with the crewmate's computer run by the test, and
+     * waits for the crew to set off.
+     * @param database The shared database.
+     */
+    async function hostWithCrewmate(database: MemoryDatabase): Promise<{wrapper: VueWrapper,
+      hostMission: Mission,
+      guestMission: Mission}> {
+      const crew = await crewOfTwo(database)
+      await crew.guest.join(crew.code, 'Ana')
+      crew.guest.watch(crew.code, () => {})
+      await crew.guest.setReady(crew.code, true)
+      const wrapper = await openCrew(database, 'host', crew.code)
+      await runUntil(() => !lobbyScreen(wrapper).exists())
+      const match = CrewLobby.parseMatch(crew.code, await database.client('guest').get(crew.guest.path(crew.code)))
+      if (match === null) {
+        throw new Error('The crew should exist')
+      }
+      const guestMission = new Mission({
+        layout: KESTREL_TRENCH,
+        crewSize: 2,
+        seed: match.seed,
+        crewMembers: 2,
+        localMember: 1,
+        authority: false,
+      })
+      guestLink = new CrewLink({
+        database: database.client('guest'),
+        path: crew.guest.path(crew.code),
+        mission: guestMission,
+        host: match.host,
+        seats: match.seats,
+      })
+      guestLink.start()
+      return {
+        wrapper: wrapper,
+        hostMission: missionOf(wrapper),
+        guestMission: guestMission,
+      }
+    }
+
+    it('should set off from the host\'s computer once the crew is all in and ready, and take a crewmate\'s lever into the host\'s mission', async () => {
+      const database = new MemoryDatabase()
+      const crew = await hostWithCrewmate(database)
+      expect(crew.hostMission.authority).toBe(true)
+      expect(crew.hostMission.localMember).toBe(0)
+
+      crew.guestMission.standIn('pilot')
+      crew.guestMission.setThrust(0.6)
+
+      await runUntil(() => crew.hostMission.helm.thrust === 0.6)
+      expect(crew.hostMission.touches.thrust?.member).toBe(1)
+    })
+
+    it('should play a crewmate\'s job only while the player stands in the crewmate\'s room', async () => {
+      const work = vi.spyOn(SoundBoard.prototype, 'work')
+      const database = new MemoryDatabase()
+      const crew = await hostWithCrewmate(database)
+      crew.hostMission.oxygen.level = 50
+
+      crew.guestMission.standIn('maintenance')
+      crew.guestMission.hold({
+        kind: 'oxygen',
+      })
+      await runUntil(() => crew.hostMission.workingAt(1) !== null)
+      await wait(50)
+      expect(work).toHaveBeenLastCalledWith([], expect.any(Number))
+
+      crew.hostMission.standIn('maintenance')
+      await wait(50)
+      expect(work).toHaveBeenLastCalledWith(['oxygen'], expect.any(Number))
+    })
+
+    it.each([
+      [
+        'the host of a crew on its mission',
+        'host',
+        'playing',
+      ],
+      [
+        'the host of a crew that finished',
+        'host',
+        'ended',
+      ],
+      [
+        'a crewmate of a crew that finished',
+        'guest',
+        'ended',
+      ],
+    ] as const)('should send %s home rather than start the crew\'s mission again', async (_, uid, status) => {
+      const database = new MemoryDatabase()
+      const crew = await crewOfTwo(database)
+      await crew.guest.join(crew.code, 'Ana')
+      await crew.host.setReady(crew.code, true)
+      await crew.guest.setReady(crew.code, true)
+      expect(await crew.host.start(crew.code)).toBe(true)
+      await database.client('host').update(crew.host.path(crew.code), {
+        status: status,
+      })
+
+      const wrapper = await openCrew(database, uid, crew.code)
+      await flushPromises()
+
+      expect(wrapper.findComponent(HomeScreen).exists()).toBe(true)
+      expect(wrapper.get('.join-panel [role="alert"]').text()).toBe('That crew has already set off')
+      expect(await database.client('host').get(crew.host.path(crew.code, 'status'))).toBe(status)
+    })
+
+    it('should drop the crew\'s sounds that came while a crewmate\'s tab was hidden, rather than play them all at once on its return', async () => {
+      const play = vi.spyOn(SoundBoard.prototype, 'play')
+      const database = new MemoryDatabase()
+      const crew = await crewOfTwo(database)
+      const wrapper = await openCrew(database, 'guest', crew.code)
+      await runUntil(async () => await database.client('guest').get(crew.guest.path(crew.code, 'seats/guest/ready')) === true)
+      await crew.host.setReady(crew.code, true)
+      await crew.host.start(crew.code)
+      await runUntil(() => !lobbyScreen(wrapper).exists())
+      const match = await crew.host.find(crew.code)
+      if (match === null) {
+        throw new Error('The crew should exist')
+      }
+      // The host's computer, run by the test
+      const hostMission = new Mission({
+        layout: KESTREL_TRENCH,
+        crewSize: 2,
+        seed: match.seed,
+        crewMembers: 2,
+        localMember: 0,
+      })
+      guestLink = new CrewLink({
+        database: database.client('host'),
+        path: crew.host.path(crew.code),
+        mission: hostMission,
+        host: match.host,
+        seats: match.seats,
+      })
+      guestLink.start()
+
+      // A hidden tab gets no animation frames: they wait until it shows again
+      const waiting: FrameRequestCallback[] = []
+      const frames = vi.spyOn(window, 'requestAnimationFrame').mockImplementation((callback) => {
+        waiting.push(callback)
+        return 0
+      })
+      Object.defineProperty(document, 'hidden', {
+        value: true,
+        configurable: true,
+      })
+      document.dispatchEvent(new Event('visibilitychange'))
+      for (let i = 0; i < 20; i++) {
+        hostMission.ping()
+        hostMission.step(Mission.STEP_SECONDS)
+        guestLink.takeEvents()
+        vi.advanceTimersByTime(250)
+        await flushPromises()
+      }
+      play.mockClear()
+
+      Reflect.deleteProperty(document, 'hidden')
+      document.dispatchEvent(new Event('visibilitychange'))
+      frames.mockRestore()
+      for (const callback of waiting) {
+        callback(performance.now())
+      }
+      await flushPromises()
+
+      expect(play.mock.calls.filter(([event]) => event.kind === 'ping')).toEqual([])
+    })
+
+    it('should take its seat again, ready, after its connection dropped in the lobby and took the seat away', async () => {
+      const database = new MemoryDatabase()
+      const crew = await crewOfTwo(database)
+      const wrapper = await openCrew(database, 'guest', crew.code)
+      const guestSeat = crew.guest.path(crew.code, 'seats/guest')
+      await runUntil(async () => await database.client('guest').get(`${guestSeat}/ready`) === true)
+
+      database.disconnect('guest')
+      expect(await database.client('host').get(guestSeat)).toBeNull()
+      await runUntil(async () => await database.client('host').get(`${guestSeat}/ready`) === true)
+
+      expect(await database.client('host').get(`${guestSeat}/member`)).toBe(1)
+      expect(lobbyScreen(wrapper).findAll('.crew-lobby-name').map((plate) => plate.text())).toEqual([
+        'Sam',
+        'Ada (you)',
+      ])
+      await crew.host.setReady(crew.code, true)
+      expect(await crew.host.start(crew.code)).toBe(true)
+      await runUntil(() => !lobbyScreen(wrapper).exists())
+      expect(missionOf(wrapper).localMember).toBe(1)
+    })
+
+    it('should take its seat again after a second drop that came while it was still taking it back', async () => {
+      const database = new MemoryDatabase()
+      const crew = await crewOfTwo(database)
+      const wrapper = await openCrew(database, 'guest', crew.code)
+      const guestSeat = crew.guest.path(crew.code, 'seats/guest')
+      await runUntil(async () => await database.client('guest').get(`${guestSeat}/ready`) === true)
+      // The connection drops again just as the seat, taken back, is said to be ready
+      let drops = 0
+      vi.spyOn(CrewLobby.prototype, 'setReady').mockImplementation(async (code, ready) => {
+        if (drops === 0) {
+          drops++
+          database.disconnect('guest')
+        }
+        // What setReady writes
+        await database.client('guest').set(crew.guest.path(code, 'seats/guest/ready'), ready)
+      })
+
+      database.disconnect('guest')
+      await runUntil(async () => drops === 1 && await database.client('host').get(`${guestSeat}/member`) === 1)
+
+      expect(await database.client('host').get(`${guestSeat}/ready`)).toBe(true)
+      expect(wrapper.findComponent(HomeScreen).exists()).toBe(false)
+    })
+
+    it('should go home with the reason when its seat, lost to a dropped connection, was taken meanwhile', async () => {
+      const database = new MemoryDatabase()
+      const crew = await crewOfTwo(database)
+      const wrapper = await openCrew(database, 'guest', crew.code)
+      await runUntil(() => lobbyScreen(wrapper).find('.crew-lobby-seat').exists())
+
+      // The seat goes and someone else takes it, in one write, as when they get there before this computer can
+      await database.client('other').update(crew.guest.path(crew.code, 'seats'), {
+        guest: null,
+        other: {
+          name: 'Lea',
+          member: 1,
+          ready: false,
+          online: true,
+        },
+      })
+      await runUntil(() => wrapper.findComponent(HomeScreen).exists())
+
+      expect(wrapper.get('.join-panel [role="alert"]').text()).toBe('That crew is full')
+    })
+
+    it('should send a player whose join is turned down home, with the reason', async () => {
+      const wrapper = await openCrew(new MemoryDatabase(), 'guest', 'HF7M')
+      await flushPromises()
+
+      expect(wrapper.findComponent(HomeScreen).exists()).toBe(true)
+      expect(wrapper.get('.join-panel [role="alert"]').text()).toBe('No crew with that code')
+    })
+
+    it('should leave the lobby at once, asking nothing, and give up the seat', async () => {
+      const database = new MemoryDatabase()
+      const crew = await crewOfTwo(database)
+      const wrapper = await openCrew(database, 'guest', crew.code)
+      await runUntil(() => lobbyScreen(wrapper).find('.crew-lobby-leave').exists())
+
+      await lobbyScreen(wrapper).get('.crew-lobby-leave').trigger('click')
+      await flushPromises()
+
+      expect(wrapper.findComponent(HomeScreen).exists()).toBe(true)
+      expect(wrapper.find('#game-leave-title').exists()).toBe(false)
+      expect(await database.client('host').get(crew.host.path(crew.code, 'seats/guest'))).toBeNull()
+    })
+
+    it('should end the crew\'s mission with a report that only leads home', async () => {
+      const database = new MemoryDatabase()
+      const crew = await crewOfTwo(database)
+      await crew.guest.join(crew.code, 'Ana')
+      crew.guest.watch(crew.code, () => {})
+      await crew.guest.setReady(crew.code, true)
+      const wrapper = await openCrew(database, 'host', crew.code)
+      await runUntil(() => !lobbyScreen(wrapper).exists())
+
+      missionOf(wrapper).end({
+        kind: 'lost',
+        cause: 'hull',
+      })
+      await flushPromises()
+
+      const report = wrapper.getComponent(MissionReport)
+      expect(report.findAll('button').map((button) => button.text())).toEqual(['Back to the start screen'])
+    })
   })
 })

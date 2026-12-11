@@ -5,6 +5,9 @@ import ControlRoom from '@/components/rooms/control_room.vue'
 import GameScreen from '@/components/screens/game_screen.vue'
 import HomeScreen from '@/components/screens/home_screen.vue'
 import NameScreen from '@/components/screens/name_screen.vue'
+import {CREW_DATABASE} from '@/net/crew_database_key'
+import {CrewLobby} from '@/net/crew_lobby'
+import {MemoryDatabase} from '@/net/memory_database'
 import router from '@/router'
 import {chooseMap, chosenMap, loadChosenMap} from '@/settings/chosen_map'
 import {loadPlayerName, playerName, savePlayerName} from '@/settings/player_name'
@@ -105,6 +108,35 @@ describe('App', () => {
     expect(router.currentRoute.value.path).toBe('/')
     expect(wrapper.findComponent(HomeScreen).exists()).toBe(true)
     expect(consoleWarn).not.toHaveBeenCalled()
+  })
+
+  it('should open a crew\'s lobby on the game screen at the crew\'s address, the player seated by name', async () => {
+    const database = new MemoryDatabase()
+    const host = new CrewLobby(database.client('host'))
+    const code = await host.create({
+      name: 'Sam',
+      map: 'kestrel',
+      crewSize: 2,
+    })
+
+    await router.push(`/crew/${code.toLowerCase()}`)
+    const wrapper = mount(App, {
+      global: {
+        plugins: [router],
+        provide: {
+          [CREW_DATABASE]: () => Promise.resolve(database.client('guest')),
+        },
+      },
+    })
+    await flushPromises()
+
+    expect(router.currentRoute.value.name).toBe('crew')
+    expect(wrapper.findComponent(GameScreen).exists()).toBe(true)
+    expect(wrapper.get('.crew-lobby-code-value').text()).toBe(code)
+    expect(wrapper.findAll('.crew-lobby-name').map((plate) => plate.text())).toEqual([
+      'Sam',
+      'Ada (you)',
+    ])
   })
 
   describe('name screen', () => {

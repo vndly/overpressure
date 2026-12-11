@@ -5,6 +5,8 @@ import AnalogDial from '@/components/controls/analog_dial.vue'
 import CrankWheel from '@/components/controls/crank_wheel.vue'
 import IndicatorLamp from '@/components/controls/indicator_lamp.vue'
 import ValveWheel from '@/components/controls/valve_wheel.vue'
+import CrewPin from '@/components/crew/crew_pin.vue'
+import {useCrewmates} from '@/components/crew/crewmates'
 import RoomHazards from '@/components/rooms/room_hazards.vue'
 import SystemPanel from '@/components/rooms/system_panel.vue'
 import type {SystemId} from '@/game/catalog'
@@ -13,6 +15,10 @@ import type {Mission} from '@/game/mission'
 const props = defineProps<{
   mission: Mission // the mission aboard
 }>()
+
+const {
+  toucher,
+} = useCrewmates(() => props.mission) // whose hand last worked each lever, wheel and switch, shown on it a moment
 
 /** Whether the reactor gauges have power, to light the reactor's lamps */
 const gaugesLive = computed(() => props.mission.isPowered('reactorGauges'))
@@ -51,8 +57,9 @@ function reading(system: SystemId, value: number): number {
       hand-controls
     >
       <div class="engine-pair engine-reactor-pair">
-        <div class="engine-valve">
+        <div class="engine-valve crew-pin-host">
           <CrankWheel label="Power valve" @turn="mission.turnPowerValve($event)" />
+          <CrewPin :crewmate="toucher('powerValve')" />
         </div>
         <AnalogDial
           class="engine-power"
@@ -87,8 +94,9 @@ function reading(system: SystemId, value: number): number {
       hand-controls
     >
       <div class="engine-pair">
-        <div class="engine-valve">
+        <div class="engine-valve crew-pin-host">
           <ValveWheel label="Vent valve" @turn="mission.turnVentValve($event)" />
+          <CrewPin :crewmate="toucher('ventValve')" />
         </div>
         <AnalogDial
           :value="reading('steamGauges', mission.reactor.pressure)"

@@ -22,12 +22,14 @@ function reactiveMission(crewSize = 1): Mission {
  * Mounts the report of a finished mission.
  * @param mission The finished mission.
  * @param outcome How it ended.
+ * @param crew Whether a crew played it.
  */
-function mountReport(mission: Mission, outcome: MissionOutcome) {
+function mountReport(mission: Mission, outcome: MissionOutcome, crew = false) {
   return mount(MissionReport, {
     props: {
       mission: mission,
       outcome: outcome,
+      crew: crew,
     },
   })
 }
@@ -162,6 +164,14 @@ describe('MissionReport', () => {
     expect(wrapper.emitted('play-again')).toHaveLength(1)
     expect(wrapper.emitted('leave')).toBeUndefined()
 
+    await button(wrapper, 'Back to the start screen').trigger('click')
+    expect(wrapper.emitted('leave')).toHaveLength(1)
+  })
+
+  it('should lead a crew only back to the start screen, as a crew can\'t play again together', async () => {
+    const wrapper = mountReport(reactiveMission(2), lost('oxygen'), true)
+
+    expect(wrapper.findAll('button').map((found) => found.text())).toEqual(['Back to the start screen'])
     await button(wrapper, 'Back to the start screen').trigger('click')
     expect(wrapper.emitted('leave')).toHaveLength(1)
   })

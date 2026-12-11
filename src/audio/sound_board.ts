@@ -270,8 +270,7 @@ export class SoundBoard {
   private noise: AudioBuffer | null = null // a second of white noise, reused by every noisy sound
   private readonly samples = new Map<SampleKind, AudioBuffer>() // the ready-made stretches made so far
   private nextCreakAt = 0 // context time before which the hull won't creak again
-  private workLoop: SoundLoop | null = null // the sound of the held job getting done, if any
-  private workSound: WorkSound | null = null // which job workLoop is the sound of
+  private readonly workLoops = new Map<WorkSound, SoundLoop>() // the sound of each kind of job getting done within earshot
   private ventLoop: SoundLoop | null = null // the vent valve's hiss, while it lasts
   private ventVolume = 0 // the loudness the hiss rose to at ventAt, from which it dies away
   private ventAt = 0 // context time the hiss reached ventVolume
@@ -321,8 +320,7 @@ export class SoundBoard {
     this.muffle = null
     this.steelRoom = null
     this.samples.clear()
-    this.workLoop = null
-    this.workSound = null
+    this.workLoops.clear()
     this.ventLoop = null
   }
 
@@ -400,18 +398,32 @@ export class SoundBoard {
   }
 
   /**
-   * Keeps the sound of the held job going while it gets done, and stops it once it doesn't; call on every frame.
-   * @param kind The job getting done, or null for none.
-   * @param level How full the job's gauge is, 0 to 1; the hydraulic pump strains harder as its pressure climbs.
+   * Keeps a sound going for each kind of job getting done within earshot, and stops a kind's sound once it isn't; call
+   * on every frame. A kind two crew members do at once plays once.
+   * @param kinds The jobs getting done: the player's and those of crewmates in the player's room.
+   * @param level How full the hydraulic pump's gauge is, 0 to 1; it strains harder as its pressure climbs.
    */
-  work(kind: HeldAction['kind'] | null, level = 0): void {
-    const sound = kind !== null && isWorkSound(kind) && this.output() !== null ? kind : null
-    if (sound !== this.workSound) {
-      this.workLoop?.stop()
-      this.workLoop = sound === null ? null : this.startWorkLoop(sound)
-      this.workSound = this.workLoop === null ? null : sound
+  work(kinds: readonly HeldAction['kind'][], level = 0): void {
+    const sounds = new Set(this.output() === null ? [] : kinds.filter(isWorkSound))
+    for (const [
+      sound,
+      loop,
+    ] of this.workLoops) {
+      if (!sounds.has(sound)) {
+        loop.stop()
+        this.workLoops.delete(sound)
+      }
     }
-    this.workLoop?.steer(level)
+    for (const sound of sounds) {
+      let loop = this.workLoops.get(sound) ?? null
+      if (loop === null) {
+        loop = this.startWorkLoop(sound)
+        if (loop !== null) {
+          this.workLoops.set(sound, loop)
+        }
+      }
+      loop?.steer(level)
+    }
   }
 
   /**

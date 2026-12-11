@@ -1,7 +1,10 @@
-<!-- The rooms along the top of the screen, bow to stern: one box per room, the player's place among them, and the way there -->
+<!-- The rooms along the top of the screen, bow to stern: one box per room, the player's place among them, and the way
+     there; in crew play, each crewmate's name plate in the box of the room they are in or on their way to -->
 <script setup lang="ts">
 import {computed, useTemplateRef} from 'vue'
 import IndicatorLamp from '@/components/controls/indicator_lamp.vue'
+import CrewTag from '@/components/crew/crew_tag.vue'
+import {useCrewmates, type Crewmate} from '@/components/crew/crewmates'
 import ExtinguisherDrawing from '@/components/rooms/extinguisher_drawing.vue'
 import {useDrawingWear, vWorn} from '@/components/rooms/part_paint'
 import PumpDrawing from '@/components/rooms/pump_drawing.vue'
@@ -13,6 +16,33 @@ import type {Mission} from '@/game/mission'
 const props = defineProps<{
   mission: Mission // the mission aboard
 }>()
+
+/** A crewmate as the strip shows them: in their room's box, or already in their destination's while they walk there */
+interface StripCrewmate extends Crewmate {
+  walking: boolean // whether they are on their way to the room
+}
+
+const {
+  crewmate,
+} = useCrewmates(() => props.mission)
+
+/** The player's crewmates in each room or on their way to it, in crew member order */
+const crewmatesByRoom = computed(() => {
+  const byRoom = new Map<RoomId, StripCrewmate[]>()
+  props.mission.crewMembers.forEach((member, index) => {
+    const mate = crewmate(index)
+    if (mate !== null) {
+      byRoom.set(member.destination, [
+        ...(byRoom.get(member.destination) ?? []),
+        {
+          ...mate,
+          walking: member.walking,
+        },
+      ])
+    }
+  })
+  return byRoom
+})
 
 /** Rooms as the strip shows them: bow on the left, stern on the right, each with the number key that walks there */
 const rooms = computed(() => ROOMS_BOW_TO_STERN.map((room, index) => ({
@@ -33,7 +63,7 @@ const handLabel = computed(() => toolInHand.value === null ? 'Nothing in hand' :
 </script>
 
 <template>
-  <header v-worn="'strip'" class="room-strip">
+  <header v-worn="'strip'" class="room-strip" :class="{'has-crew': mission.crewMembers.length > 1}">
     <nav class="room-strip-nav" aria-label="Rooms">
       <ol class="room-strip-rooms">
         <li v-for="entry in rooms" :key="entry.room">
@@ -51,6 +81,26 @@ const handLabel = computed(() => toolInHand.value === null ? 'Nothing in hand' :
           >
             <span class="room-strip-name">{{ ROOM_NAMES[entry.room] }}</span>
             <span class="room-strip-short" aria-hidden="true">{{ ROOM_SHORT_NAMES[entry.room] }}</span>
+            <!-- Crewmates' plates: in full inside the box, as initials under it on narrow screens -->
+            <span v-if="crewmatesByRoom.has(entry.room)" class="room-strip-crew" aria-hidden="true">
+              <CrewTag
+                v-for="mate in crewmatesByRoom.get(entry.room)"
+                :key="mate.member"
+                class="room-strip-crewmate"
+                :member="mate.member"
+                :name="mate.name"
+                :walking="mate.walking"
+              />
+              <CrewTag
+                v-for="mate in crewmatesByRoom.get(entry.room)"
+                :key="`short-${mate.member}`"
+                class="room-strip-crewmate is-short"
+                :member="mate.member"
+                :name="mate.name"
+                :walking="mate.walking"
+                short
+              />
+            </span>
             <IndicatorLamp
               v-if="mission.stripShowsEmergencies"
               class="room-strip-lamp"
@@ -142,7 +192,8 @@ const handLabel = computed(() => toolInHand.value === null ? 'Nothing in hand' :
 }
 
 .room-strip-name {
-  flex: 1;
+  flex: 1 1 auto;
+  min-width: 4rem; /* crewmates' plates never squeeze the room's name out of its box */
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -189,6 +240,26 @@ const handLabel = computed(() => toolInHand.value === null ? 'Nothing in hand' :
   display: none;
 }
 
+/* Crewmates' plates, after the room's name, sharing what room it leaves: each shrinks to its first letters, and what
+   still doesn't fit stays inside the box. They ignore the pointer, so the box takes it */
+.room-strip-crew {
+  display: flex;
+  flex: 0 1 auto;
+  gap: 0.25rem;
+  min-width: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.room-strip-crewmate {
+  flex: 0 1 auto;
+  min-width: 1.75rem;
+}
+
+.room-strip-crewmate.is-short {
+  display: none;
+}
+
 /* Narrow screens: a tighter strip, the tool slot still right of the rooms */
 @media (max-width: 64rem) {
   .room-strip {
@@ -200,6 +271,7 @@ const handLabel = computed(() => toolInHand.value === null ? 'Nothing in hand' :
   .room-strip-name {
     position: absolute;
     width: 1px;
+    min-width: 0;
     height: 1px;
     overflow: hidden;
     clip-path: inset(50%);
@@ -209,6 +281,32 @@ const handLabel = computed(() => toolInHand.value === null ? 'Nothing in hand' :
   .room-strip-short {
     display: block;
     flex: 1;
+  }
+
+  /* Room for the crewmates' initials under the boxes */
+  .room-strip.has-crew {
+    padding-bottom: 1.5rem;
+  }
+
+  /* Initials under the box, from its left edge */
+  .room-strip-crew {
+    position: absolute;
+    top: 100%;
+    left: 0;
+    gap: 0.125rem;
+    margin-top: 0.1875rem;
+  }
+
+  .room-strip-crewmate {
+    display: none;
+  }
+
+  .room-strip-crewmate.is-short {
+    display: inline-block;
+    min-width: 0;
+    padding: 0 0.25rem 0 0.1875rem;
+    border-left-width: 0.25rem;
+    font-size: 0.6875rem;
   }
 }
 

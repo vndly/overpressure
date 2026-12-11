@@ -2,13 +2,18 @@
 <script setup lang="ts">
 import AnalogDial from '@/components/controls/analog_dial.vue'
 import HoldButton from '@/components/controls/hold_button.vue'
+import {useCrewmates} from '@/components/crew/crewmates'
 import RoomHazards from '@/components/rooms/room_hazards.vue'
 import SystemPanel from '@/components/rooms/system_panel.vue'
 import type {HeldAction, Mission} from '@/game/mission'
 
-defineProps<{
+const props = defineProps<{
   mission: Mission // the mission aboard
 }>()
+
+const {
+  holder,
+} = useCrewmates(() => props.mission) // the crewmate holding each job, shown on its button
 
 const OXYGEN: HeldAction = {
   kind: 'oxygen',
@@ -43,6 +48,7 @@ const HYDRAULICS: HeldAction = {
             bare
             :disabled="mission.blocker(OXYGEN) !== null"
             :lit="mission.isHolding(OXYGEN)"
+            :held-by="holder(OXYGEN)"
             @hold-start="mission.hold(OXYGEN)"
             @hold-end="mission.release()"
           />
@@ -71,6 +77,7 @@ const HYDRAULICS: HeldAction = {
             bare
             :disabled="mission.blocker(HYDRAULICS) !== null"
             :lit="mission.isHolding(HYDRAULICS)"
+            :held-by="holder(HYDRAULICS)"
             @hold-start="mission.hold(HYDRAULICS)"
             @hold-end="mission.release()"
           />

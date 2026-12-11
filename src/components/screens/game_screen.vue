@@ -1,9 +1,11 @@
 <!-- The mission: the room strip on top, the room the player stands in below, and the pause, leave and end overlays -->
 <script setup lang="ts">
-import {computed, defineAsyncComponent, markRaw, nextTick, onBeforeUnmount, onMounted, provide, reactive, ref, shallowRef, useTemplateRef, watch, type Component} from 'vue'
+import {computed, defineAsyncComponent, inject, markRaw, nextTick, onBeforeUnmount, onMounted, provide, reactive, ref, shallowRef, useTemplateRef, watch, type Component} from 'vue'
 import {onBeforeRouteLeave, onBeforeRouteUpdate, useRoute, useRouter} from 'vue-router'
 import {SoundBoard} from '@/audio/sound_board'
 import {SOUND_BOARD} from '@/audio/sound_board_key'
+import LobbyScreen from '@/components/crew/crew_lobby.vue'
+import {CREW_NAMES} from '@/components/crew/crew_names_key'
 import type {PerformanceViewHandle} from '@/components/dev/performance_view.vue'
 import LoadingScreen from '@/components/hud/loading_screen.vue'
 import MissionReport from '@/components/hud/mission_report.vue'
@@ -20,16 +22,26 @@ import {whenPaintingDone} from '@/components/rooms/picture_shelf'
 import PilotStation from '@/components/rooms/pilot_station.vue'
 import RoomSmoke from '@/components/rooms/room_smoke.vue'
 import {ROOM_IN_SENTENCE, ROOMS_BOW_TO_STERN, type RoomId} from '@/game/catalog'
+import type {CrewMember} from '@/game/crew_member'
 import {crewSizeFromQuery} from '@/game/crew_query'
 import {FrameStats} from '@/game/frame_stats'
-import {MAP_LAYOUTS, mapIdFromQuery} from '@/game/map_catalog'
-import {Mission} from '@/game/mission'
+import {DEFAULT_MAP, isMapId, MAP_LAYOUTS, mapIdFromQuery} from '@/game/map_catalog'
+import {Mission, type HeldAction, type MissionEvent, type MissionOptions} from '@/game/mission'
+import {normaliseCrewCode} from '@/net/crew_codes'
+import type {CrewDatabase, Unsubscribe} from '@/net/crew_database'
+import {CREW_DATABASE} from '@/net/crew_database_key'
+import {CrewLink} from '@/net/crew_link'
+import {CREW_UNREACHABLE, CrewLobby, JOIN_REFUSALS, type CrewMatch} from '@/net/crew_lobby'
+import {playerName} from '@/settings/player_name'
 
 const route = useRoute()
 const router = useRouter()
 const crewSize = crewSizeFromQuery(route.query.crew)
-const pausable = crewSize === 1 // only a solo player can pause: a crew can't stop the boat for one of them
+// The crew's code on a crew's address, /crew/:code; null for solo play
+const crewCode = route.name === 'crew' && typeof route.params.code === 'string' ? normaliseCrewCode(route.params.code) : null
+const pausable = crewCode === null && crewSize === 1 // only a solo player can pause: a crew can't stop the boat for one of them
 const layout = MAP_LAYOUTS[mapIdFromQuery(route.query.map)] // the map the address names, Kestrel trench by default
+const openCrewDatabase = crewCode === null ? null : inject(CREW_DATABASE, null) // connects to the crews' database, for crew play
 
 /** The screen of each room */
 const ROOM_SCREENS: Record<RoomId, Component> = {
@@ -46,6 +58,10 @@ const SHAKE_MS = 450 // how long the room shakes after a hit or a creak below th
 const FAINTEST_SHUDDER = 0.2 // how hard a creak just below the depth limit shakes the room, where a hit's shake is 1
 const DIP_MS = 300 // how long the lights dip when the draw rises near the breaker limit
 const PULSE_MS = 350 // how long the room's blur and dark edges swell on a heartbeat
+const START_HOLD_MS = 1000 // how long the lobby reads Starting before a crew's mission shows
+const HIDDEN_STEP_MS = 250 // how often a hidden crew tab steps the boat (the host's) and drops the crew's events, as a hidden tab gets no frames
+const HIDDEN_STEP_CAP = 1 // the most seconds a hidden host tab simulates at once, as browsers slow its timers to about one a second
+const CREW_CLOSED = 'The host closed the crew' // why a player whose host left the lobby is back home
 
 /** The dev drawer, loaded only on the dev server so the production build leaves it out */
 const DevPanel = import.meta.env.DEV ? defineAsyncComponent(() => import('@/components/dev/dev_panel.vue')) : null
@@ -56,14 +72,15 @@ const frameStats = import.meta.env.DEV ? new FrameStats() : null // measures the
 const performanceView = useTemplateRef<PerformanceViewHandle>('performanceView')
 
 /**
- * A new mission with a fresh seed, made reactive so the rooms follow it.
+ * A new mission, made reactive so the rooms follow it: solo with a fresh seed unless told.
+ * @param options The mission's map, crew and seed.
  */
-function newMission(): Mission {
-  const mission = new Mission({
-    layout: layout,
-    crewSize: crewSize,
-    seed: Math.floor(Math.random() * 1_000_000_000),
-  })
+function newMission(options: MissionOptions = {
+  layout: layout,
+  crewSize: crewSize,
+  seed: Math.floor(Math.random() * 1_000_000_000),
+}): Mission {
+  const mission = new Mission(options)
   markRaw(mission.map)
   return reactive(mission) as Mission
 }
@@ -97,6 +114,31 @@ let answerLeaving: ((leave: boolean) => void) | null = null // lets the navigati
 let loadingRun = 0 // numbers each loading, so one overtaken by a new mission or the screen going stops
 let barFull = false // whether the loading screen's bar has run out to the end, this loading
 let onBarFull: (() => void) | null = null // lets the loading waiting for the bar go on once it is full
+const crewMatch = shallowRef<CrewMatch | null>(null) // the crew as the database holds it, in crew play
+const crewUid = ref('') // this browser's user id in the crews' database, once connected
+let crewDatabase: CrewDatabase | null = null // the crews' database, once connected
+let crewLobby: CrewLobby | null = null // joins, readies and starts the crew, once connected
+let crewMember = 0 // the crew member this browser's player works, once seated
+let seated = false // whether this browser holds a seat in the crew
+let stopWatchingCrew: Unsubscribe | null = null // stops following the crew
+let crewLink: CrewLink | null = null // keeps the mission in step with the crew, once it set off
+let crewSetOff = false // whether the crew set off
+let onCrewSetOff: (() => void) | null = null // lets the loading waiting for the crew to set off go on
+let startAsked = false // whether the host's start is on its way to the database
+let readySaid = false // whether this computer told the crew it is ready
+let retakingSeat = false // whether this computer is taking its seat again, after its connection dropped in the lobby
+let hiddenSteps = 0 // the timer that steps the boat in a hidden host tab
+let gone = false // whether the screen has gone, so work still under way stops
+
+/** The crew's names by crew member, for the room strip and the rooms to name crewmates by; empty in solo play */
+const crewNames = computed(() => {
+  const names: string[] = []
+  for (const seat of Object.values(crewMatch.value?.seats ?? {})) {
+    names[seat.member] = seat.name
+  }
+  return names
+})
+provide(CREW_NAMES, crewNames)
 
 const resumeButton = ref<HTMLButtonElement | null>(null)
 const stayButton = ref<HTMLButtonElement | null>(null)
@@ -151,26 +193,19 @@ const roomScreen = computed(() => {
  */
 function tick(now: number): void {
   frameStats?.recordFrame(now)
-  const elapsed = Math.min(0.25, (now - lastFrameAt) / 1000)
-  lastFrameAt = now
   const current = mission.value
-  if (!halted.value && current.outcome === null) {
-    unsimulated += elapsed
-    while (unsimulated >= Mission.STEP_SECONDS) {
-      const stepStart = frameStats === null ? 0 : performance.now()
-      current.step(Mission.STEP_SECONDS)
-      frameStats?.recordStep(performance.now() - stepStart)
-      unsimulated -= Mission.STEP_SECONDS
+  simulate(current, now, 0.25)
+  for (const event of takeEvents(current)) {
+    if (!withinEarshot(current, event)) {
+      continue
     }
-  }
-  for (const event of current.takeEvents()) {
     sound.play(event)
     if (event.kind === 'collision' || event.kind === 'mine' || event.kind === 'burst') {
       shake(1)
     }
   }
   const running = !halted.value && current.outcome === null
-  sound.work(running ? current.working?.kind ?? null : null, current.hydraulics.pressure / 100)
+  sound.work(running ? jobsWithinEarshot(current) : [], current.hydraulics.pressure / 100)
   // Short of air every sound is muffled, paused or not; the heart beats only while the mission runs
   const breathlessness = current.breathlessness
   sound.breathe(breathlessness)
@@ -191,6 +226,71 @@ function tick(now: number): void {
     wasNearOverload = nearOverload
   }
   frame = requestAnimationFrame(tick)
+}
+
+/**
+ * Advances the simulation by the real time passed since the last call, while the mission runs; in crew play, the
+ * crew's actions that arrived go in before each step.
+ * @param current The mission.
+ * @param now The time in milliseconds.
+ * @param cap The most seconds simulated at once, so a long wait doesn't run the boat ahead in a lump.
+ */
+function simulate(current: Mission, now: number, cap: number): void {
+  const elapsed = Math.min(cap, (now - lastFrameAt) / 1000)
+  lastFrameAt = now
+  if (halted.value || current.outcome !== null) {
+    return
+  }
+  unsimulated += elapsed
+  while (unsimulated >= Mission.STEP_SECONDS) {
+    const stepStart = frameStats === null ? 0 : performance.now()
+    crewLink?.beforeStep()
+    current.step(Mission.STEP_SECONDS)
+    frameStats?.recordStep(performance.now() - stepStart)
+    unsimulated -= Mission.STEP_SECONDS
+  }
+}
+
+/**
+ * The events to play since the last call: the mission's own, or in crew play what the crew link hands over.
+ * @param current The mission.
+ */
+function takeEvents(current: Mission): MissionEvent[] {
+  return crewLink === null ? current.takeEvents() : crewLink.takeEvents()
+}
+
+/**
+ * The room nearest a crew member: the one they stand in, or while walking the one they are passing.
+ * @param member The crew member.
+ */
+function nearestRoom(member: CrewMember): RoomId | undefined {
+  return ROOMS_BOW_TO_STERN[Math.round(member.position)]
+}
+
+/**
+ * Whether the player hears an event: a crewmate's footsteps only near the player's room; everything else boat-wide.
+ * @param current The mission.
+ * @param event The event.
+ */
+function withinEarshot(current: Mission, event: MissionEvent): boolean {
+  if (event.kind !== 'footstep' || event.member === undefined || event.member === current.localMember) {
+    return true
+  }
+  const walker = current.crewMembers[event.member]
+  return walker !== undefined && nearestRoom(walker) === nearestRoom(current.crew)
+}
+
+/**
+ * The jobs getting done that the player hears at work: their own, and those of crewmates standing in their room.
+ * @param current The running mission.
+ */
+function jobsWithinEarshot(current: Mission): HeldAction['kind'][] {
+  const here = current.here
+  return current.crewMembers.flatMap((member, index) => {
+    const heard = index === current.localMember || (here !== null && member.room === here)
+    const job = heard ? current.workingAt(index) : null
+    return job === null ? [] : [job.kind]
+  })
 }
 
 /**
@@ -340,6 +440,10 @@ async function load(): Promise<void> {
     }
   }
   paintFaster(false)
+  if (crewCode !== null) {
+    await setOffWithCrew(crewCode, run)
+    return
+  }
   // The mission waits for the bar to run out to the end, so the player sees it full
   if (!barFull) {
     await new Promise<void>((resolve) => {
@@ -350,6 +454,226 @@ async function load(): Promise<void> {
     return
   }
   loading.value = false
+}
+
+/**
+ * In crew play, once the rooms are painted: says this computer is ready, waits for the crew to set off, holds the
+ * lobby's Starting on screen a moment, then links the mission to the crew and starts it.
+ * @param code The crew's code.
+ * @param run The loading this belongs to.
+ */
+async function setOffWithCrew(code: string, run: number): Promise<void> {
+  const lobby = crewLobby
+  if (lobby === null) {
+    return
+  }
+  await lobby.setReady(code, true).catch(() => undefined)
+  readySaid = true
+  if (!crewSetOff) {
+    await new Promise<void>((resolve) => {
+      onCrewSetOff = resolve
+    })
+  }
+  await new Promise<void>((resolve) => {
+    window.setTimeout(resolve, START_HOLD_MS)
+  })
+  const match = crewMatch.value
+  if (run !== loadingRun || gone || crewDatabase === null || match === null) {
+    return
+  }
+  crewLink = new CrewLink({
+    database: crewDatabase,
+    path: lobby.path(code),
+    mission: mission.value,
+    host: match.host,
+    seats: match.seats,
+  })
+  crewLink.start()
+  if (document.hidden) {
+    keepSteppingWhileHidden(true)
+  }
+  lastFrameAt = performance.now()
+  loading.value = false
+}
+
+/**
+ * Connects to the crews' database and takes a seat in the crew, then follows it: the first news of the crew builds its
+ * mission and paints its rooms behind the lobby, and on the host's computer each change may set the crew off. A join
+ * turned down, a crew the host closed, and a crew that can't be taken up again (one that finished, or one its host
+ * left, as no one else can run it) send the player home with the reason for the Join panel.
+ * @param code The crew's code.
+ */
+async function joinCrew(code: string): Promise<void> {
+  try {
+    if (openCrewDatabase === null) {
+      throw new Error('No crews\' database was provided')
+    }
+    const database = await openCrewDatabase()
+    const lobby = new CrewLobby(database)
+    crewDatabase = database
+    crewLobby = lobby
+    crewUid.value = database.uid
+    // Checked before taking the seat, as taking a held seat back marks it online for the crew
+    const found = await lobby.find(code)
+    if (found !== null && (found.status === 'ended' || (found.status !== 'lobby' && found.host === database.uid))) {
+      sendHome(JOIN_REFUSALS.started)
+      return
+    }
+    const result = await lobby.join(code, playerName.value ?? '')
+    if (!result.joined) {
+      sendHome(result.reason)
+      return
+    }
+    seated = true
+    crewMember = result.member
+    if (gone) {
+      void lobby.leave(code)
+      return
+    }
+    stopWatchingCrew = lobby.watch(code, (match) => {
+      crewChanged(code, match)
+    })
+  } catch {
+    sendHome(CREW_UNREACHABLE)
+  }
+}
+
+/**
+ * Follows the crew: the first news builds the mission, the crew setting off lets the loading go on, and on the host's
+ * computer a crew all in and ready is set off.
+ * @param code The crew's code.
+ * @param match The crew, or null once it is gone.
+ */
+function crewChanged(code: string, match: CrewMatch | null): void {
+  if (match === null) {
+    if (loading.value) {
+      sendHome(CREW_CLOSED)
+    }
+    return
+  }
+  const first = crewMatch.value === null
+  crewMatch.value = match
+  if (first) {
+    buildCrewMission(match)
+  }
+  // A dropped connection in the lobby takes the seat away, and nothing gives it back on its own
+  if (match.status === 'lobby' && seated && match.seats[crewUid.value] === undefined && !retakingSeat) {
+    void retakeSeat(code)
+  }
+  if (match.status !== 'lobby' && !crewSetOff) {
+    crewSetOff = true
+    onCrewSetOff?.()
+    onCrewSetOff = null
+  }
+  if (match.host === crewUid.value && CrewLobby.canStart(match) && !startAsked && crewLobby !== null) {
+    startAsked = true
+    void crewLobby.start(code).catch(() => false).finally(() => {
+      startAsked = false
+    })
+  }
+}
+
+/**
+ * Builds the crew's mission for this browser's crew member, the host's with authority, and paints its rooms behind the
+ * lobby.
+ * @param match The crew.
+ */
+function buildCrewMission(match: CrewMatch): void {
+  mission.value = newMission({
+    layout: MAP_LAYOUTS[isMapId(match.map) ? match.map : DEFAULT_MAP],
+    crewSize: match.crewSize,
+    seed: match.seed,
+    crewMembers: match.crewSize,
+    localMember: crewMember,
+    authority: match.host === crewUid.value,
+  })
+  missionNumber.value += 1
+  readySaid = false
+  void load()
+}
+
+/**
+ * Takes this browser's seat again after its connection dropped in the lobby and took it away: ready again if it was,
+ * or, should the seat come back as another crew member's, with the mission built afresh for that one; a crew that
+ * filled up or set off meanwhile sends the player home with the reason.
+ * @param code The crew's code.
+ */
+async function retakeSeat(code: string): Promise<void> {
+  const lobby = crewLobby
+  const match = crewMatch.value
+  if (lobby === null || match === null) {
+    return
+  }
+  retakingSeat = true
+  try {
+    const result = await lobby.join(code, playerName.value ?? '')
+    if (gone) {
+      return
+    }
+    if (!result.joined) {
+      seated = false
+      sendHome(result.reason)
+      return
+    }
+    if (result.member !== crewMember) {
+      crewMember = result.member
+      buildCrewMission(crewMatch.value ?? match)
+    } else if (readySaid) {
+      await lobby.setReady(code, true)
+    }
+  } catch {
+    seated = false
+    sendHome(CREW_UNREACHABLE)
+  } finally {
+    retakingSeat = false
+  }
+  // The connection may have dropped again meanwhile, taking the seat once more while this one was under way: the crew
+  // as last seen says so, as no later change may come to tell it
+  const latest = crewMatch.value
+  if (!gone && seated && latest !== null && latest.status === 'lobby' && latest.seats[crewUid.value] === undefined) {
+    void retakeSeat(code)
+  }
+}
+
+/**
+ * Leaves the crew's address for the home screen, with the reason the player is back for the Join panel to show.
+ * @param message The reason.
+ */
+function sendHome(message: string): void {
+  if (gone) {
+    return
+  }
+  void router.replace({
+    name: 'home',
+    state: {
+      crewMessage: message,
+    },
+  })
+}
+
+/**
+ * Keeps a crew's mission going on a timer while the tab is hidden, as a hidden tab gets no animation frames, and lets
+ * the frames take over again once it shows. The host's tab steps the boat; every tab takes the crew link's events and
+ * drops them, so the host's still reach the crew, and none waits to play all at once when the tab shows again.
+ * @param hidden Whether the tab is hidden.
+ */
+function keepSteppingWhileHidden(hidden: boolean): void {
+  window.clearInterval(hiddenSteps)
+  hiddenSteps = 0
+  const link = crewLink
+  if (link === null) {
+    return
+  }
+  if (!hidden) {
+    link.takeEvents()
+    return
+  }
+  hiddenSteps = window.setInterval(() => {
+    if (link.isHost) {
+      simulate(mission.value, performance.now(), HIDDEN_STEP_CAP)
+    }
+    link.takeEvents()
+  }, HIDDEN_STEP_MS)
 }
 
 /**
@@ -405,7 +729,8 @@ function stay(): void {
 // waits for the player to confirm it; a finished mission leaves at once. A solo player's mission that runs pauses
 // instead, staying on the mission: going back opens the Paused dialog, and asks only once it is open
 onBeforeRouteLeave(() => {
-  if (mission.value.outcome !== null) {
+  // Leaving a crew's lobby asks nothing
+  if (mission.value.outcome !== null || (crewCode !== null && loading.value)) {
     return true
   }
   if (pausable && !paused.value && !loading.value && !askingToLeave.value) {
@@ -468,12 +793,13 @@ function onPointerGesture(): void {
 function onVisibilityChange(): void {
   // Sound plays on in a hidden tab with no frames to stop it, so the held job's sound stops here
   if (document.hidden) {
-    sound.work(null)
+    sound.work([])
   }
   if (pausable && document.hidden && !loading.value && mission.value.outcome === null && !import.meta.env.DEV) {
     mission.value.release()
     paused.value = true
   }
+  keepSteppingWhileHidden(document.hidden)
 }
 
 /**
@@ -483,7 +809,7 @@ function onVisibilityChange(): void {
  * @param event The browser's warning that the page is about to go.
  */
 function onBeforeUnload(event: BeforeUnloadEvent): void {
-  if (mission.value.outcome === null && !import.meta.env.DEV) {
+  if (mission.value.outcome === null && !(crewCode !== null && loading.value) && !import.meta.env.DEV) {
     event.preventDefault()
     event.returnValue = '' // browsers older than Chrome 119 ask only when this is set
   }
@@ -497,7 +823,12 @@ onMounted(() => {
   }
   lastFrameAt = performance.now()
   frame = requestAnimationFrame(tick)
-  void load()
+  // A crew's mission is built, and its rooms painted, once the crew is known
+  if (crewCode === null) {
+    void load()
+  } else {
+    void joinCrew(crewCode)
+  }
   window.addEventListener('keydown', onKeydown)
   window.addEventListener('pointerdown', onPointerGesture)
   window.addEventListener('pointerup', onPointerGesture)
@@ -506,7 +837,15 @@ onMounted(() => {
 })
 
 onBeforeUnmount(() => {
+  gone = true
   loadingRun++
+  onCrewSetOff = null
+  stopWatchingCrew?.()
+  crewLink?.dispose()
+  keepSteppingWhileHidden(false)
+  if (crewCode !== null && seated) {
+    void crewLobby?.leave(crewCode)
+  }
   paintFaster(false)
   cancelAnimationFrame(frame)
   window.clearTimeout(shakeTimer)
@@ -557,7 +896,8 @@ onBeforeUnmount(() => {
       :class="{'is-emergency': mission.grid.emergencyLit, 'is-blackout': mission.grid.blackout, 'is-dipping': dipping}"
       aria-hidden="true"
     />
-    <LoadingScreen v-if="loading" :ready="roomsReady" @full="fillBar" />
+    <LoadingScreen v-if="loading && crewCode === null" :ready="roomsReady" @full="fillBar" />
+    <LobbyScreen v-if="loading && crewCode !== null" :code="crewCode" :match="crewMatch" :uid="crewUid" @leave="leave" />
     <div v-if="pausedDialogOpen" class="dialog" role="dialog" aria-modal="true" aria-labelledby="game-paused-title">
       <div v-worn="'paused'" class="dialog-card">
         <h2 id="game-paused-title" class="dialog-title">Paused</h2>
@@ -581,6 +921,7 @@ onBeforeUnmount(() => {
       v-if="mission.outcome !== null"
       :mission="mission"
       :outcome="mission.outcome"
+      :crew="crewCode !== null"
       @play-again="playAgain"
       @leave="leave"
     />

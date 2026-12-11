@@ -135,6 +135,42 @@ describe('DamageControl', () => {
     expect(mission.crew.tools).toEqual(['extinguisher'])
   })
 
+  it('should leave the door of a tool a crewmate took open on an empty compartment, out of the player\'s reach', async () => {
+    const mission = reactive(new Mission({
+      layout: KESTREL_TRENCH,
+      crewSize: 2,
+      seed: 1,
+      crewMembers: 2,
+      localMember: 0,
+    })) as Mission
+    for (const member of mission.crewMembers) {
+      member.destination = 'damage'
+      member.position = ROOMS_BOW_TO_STERN.indexOf('damage')
+    }
+    expect(mission.apply(1, {
+      kind: 'takeTool',
+      tool: 'welder',
+    })).toBe(true)
+    const wrapper = mountRoom(mission)
+
+    const welder = rackButton(wrapper, 'Take the welder')
+    expect(welder.classes('is-taken')).toBe(true)
+    expect(welder.find('.tool-cabinet-door.is-open').exists()).toBe(true)
+    expect(welder.find('.tool-cabinet-tool').exists()).toBe(false)
+    expect(welder.attributes('disabled')).toBeDefined()
+    await welder.trigger('click')
+    expect(mission.crew.tools).toEqual([])
+    expect(rackButton(wrapper, 'Take the pump').attributes('disabled')).toBeUndefined()
+
+    mission.apply(1, {
+      kind: 'returnTool',
+      tool: 'welder',
+    })
+    await wrapper.vm.$nextTick()
+    expect(rackButton(wrapper, 'Take the welder').classes('is-taken')).toBe(false)
+    expect(rackButton(wrapper, 'Take the welder').attributes('disabled')).toBeUndefined()
+  })
+
   it('should not hand over a tool while the player is in another room', async () => {
     const mission = reactiveMission()
     const wrapper = mountRoom(mission)

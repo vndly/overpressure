@@ -306,7 +306,7 @@ function playEverything(sound: SoundBoard): void {
   sound.alarm()
   sound.creak('near')
   sound.creak('below')
-  sound.work('weld')
+  sound.work(['weld'])
   for (const feel of FEELS) {
     sound.touch(feel)
   }
@@ -397,10 +397,10 @@ describe('SoundBoard', () => {
       const sound = new SoundBoard()
       sound.unlock()
 
-      sound.work(kind, 0.5)
+      sound.work([kind], 0.5)
       const started = audioLog.started.length
       const stopped = audioLog.stopped
-      sound.work(kind, 0.6)
+      sound.work([kind], 0.6)
 
       expect(started).toBeGreaterThan(0)
       expect(audioLog.started).toHaveLength(started)
@@ -412,15 +412,64 @@ describe('SoundBoard', () => {
       const sound = new SoundBoard()
       sound.unlock()
 
-      sound.work('oxygen')
+      sound.work(['oxygen'])
       const oxygen = audioLog.started.length
-      sound.work('hydraulics')
+      sound.work(['hydraulics'])
       expect(audioLog.stopped).toBe(oxygen)
       expect(audioLog.started.length).toBeGreaterThan(oxygen)
 
       const both = audioLog.started.length
-      sound.work(null)
+      sound.work([])
       expect(audioLog.stopped).toBe(both)
+    })
+
+    it('should play a loop for each kind of job getting done at once, a crewmate\'s beside the player\'s', () => {
+      vi.stubGlobal('AudioContext', FakeAudioContext)
+      const sound = new SoundBoard()
+      sound.unlock()
+
+      sound.work(['oxygen'])
+      const oxygen = audioLog.started.length
+      sound.work([
+        'oxygen',
+        'hydraulics',
+      ])
+
+      expect(audioLog.started.length).toBeGreaterThan(oxygen)
+      expect(audioLog.stopped).toBe(0)
+    })
+
+    it('should stop the loop of a kind of job that leaves the set, and keep the others going', () => {
+      vi.stubGlobal('AudioContext', FakeAudioContext)
+      const sound = new SoundBoard()
+      sound.unlock()
+
+      sound.work(['oxygen'])
+      const oxygen = audioLog.started.length
+      sound.work([
+        'oxygen',
+        'hydraulics',
+      ])
+      const both = audioLog.started.length
+      sound.work(['hydraulics'])
+
+      expect(audioLog.stopped).toBe(oxygen)
+      expect(audioLog.started).toHaveLength(both)
+    })
+
+    it('should play one loop for a kind of job two crew members do at once', () => {
+      vi.stubGlobal('AudioContext', FakeAudioContext)
+      const sound = new SoundBoard()
+      sound.unlock()
+
+      sound.work(['weld'])
+      const weld = audioLog.started.length
+      sound.work([
+        'weld',
+        'weld',
+      ])
+
+      expect(audioLog.started).toHaveLength(weld)
     })
 
     it('should spin the arm\'s motor up so its spin-down can take over at any moment, leaving no ramp scheduled to override it', () => {
@@ -428,7 +477,7 @@ describe('SoundBoard', () => {
       const sound = new SoundBoard()
       sound.unlock()
 
-      sound.work('extract')
+      sound.work(['extract'])
 
       const oscillators = latestContext().oscillators
       expect(oscillators.some((oscillator) => oscillator.frequency.setTargetAtTime.mock.calls.length > 0)).toBe(true)
@@ -448,7 +497,7 @@ describe('SoundBoard', () => {
       const context = latestContext()
       const noise = context.buffers.find((buffer) => buffer.length === context.sampleRate)
 
-      sound.work(kind, 0.2)
+      sound.work([kind], 0.2)
 
       expect(noise).toBeDefined()
       expect(context.bufferSources.length).toBeGreaterThan(0)
@@ -462,9 +511,9 @@ describe('SoundBoard', () => {
       const sound = new SoundBoard()
       sound.unlock()
 
-      sound.work('burn')
-      sound.work('dump')
-      sound.work('pump')
+      sound.work(['burn'])
+      sound.work(['dump'])
+      sound.work(['pump'])
 
       expect(audioLog.started).toEqual([])
     })

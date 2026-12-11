@@ -356,6 +356,19 @@ describe('CrewLobby', () => {
     })
   })
 
+  describe('find', () => {
+    it('should read a crew once, and nothing for a code no crew has', async () => {
+      const group = players()
+      const code = await anasCrew(group, 3)
+
+      const found = await group.lobby('ben').find(code)
+
+      expect(found?.hostName).toBe('Ana')
+      expect(found?.crewSize).toBe(3)
+      expect(await group.lobby('ben').find(code === 'HF7M' ? 'KR4M' : 'HF7M')).toBeNull()
+    })
+  })
+
   describe('watchOpen', () => {
     it('should list the crews still gathering, newest first', async () => {
       const group = players()

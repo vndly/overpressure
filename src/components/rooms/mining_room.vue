@@ -5,6 +5,7 @@ import {computed} from 'vue'
 import AnalogDial from '@/components/controls/analog_dial.vue'
 import HoldButton from '@/components/controls/hold_button.vue'
 import IndicatorLamp from '@/components/controls/indicator_lamp.vue'
+import {useCrewmates} from '@/components/crew/crewmates'
 import RoomHazards from '@/components/rooms/room_hazards.vue'
 import StationPanel from '@/components/rooms/station_panel.vue'
 import SystemPanel from '@/components/rooms/system_panel.vue'
@@ -14,6 +15,10 @@ import type {HeldAction, Mission} from '@/game/mission'
 const props = defineProps<{
   mission: Mission // the mission aboard
 }>()
+
+const {
+  holder,
+} = useCrewmates(() => props.mission) // the crewmate holding each job, shown on its button
 
 const BURN: HeldAction = {
   kind: 'burn',
@@ -82,6 +87,7 @@ function startExtract(): void {
             label="Extract"
             :disabled="extract === null || mission.blocker(extract) !== null"
             :lit="extract !== null && mission.isHolding(extract)"
+            :held-by="extract === null ? null : holder(extract)"
             @hold-start="startExtract"
             @hold-end="mission.release()"
           />
@@ -113,6 +119,7 @@ function startExtract(): void {
           label="Burn methane"
           :disabled="mission.blocker(BURN) !== null"
           :lit="mission.isHolding(BURN)"
+          :held-by="holder(BURN)"
           @hold-start="mission.hold(BURN)"
           @hold-end="mission.release()"
         />
@@ -147,6 +154,7 @@ function startExtract(): void {
               plate="Dump"
               :disabled="mission.blocker(stowage.action) !== null"
               :lit="mission.isHolding(stowage.action)"
+              :held-by="holder(stowage.action)"
               @hold-start="mission.hold(stowage.action)"
               @hold-end="mission.release()"
             />

@@ -1,6 +1,7 @@
 import {describe, it, expect, vi, afterEach} from 'vitest'
-import {reactive} from 'vue'
+import {reactive, ref} from 'vue'
 import {mount} from '@vue/test-utils'
+import {CREW_NAMES} from '@/components/crew/crew_names_key'
 import RoomStrip from '@/components/hud/room_strip.vue'
 import ExtinguisherDrawing from '@/components/rooms/extinguisher_drawing.vue'
 import PumpDrawing from '@/components/rooms/pump_drawing.vue'
@@ -231,6 +232,103 @@ describe('RoomStrip', () => {
       expect(tools[0]?.classList.contains('room-strip-hand')).toBe(true)
       expect(slot(wrapper).element.tagName).toBe('SPAN')
       expect(slot(wrapper).attributes('tabindex')).toBeUndefined()
+    })
+  })
+
+  describe('crewmates', () => {
+    /**
+     * A crew of three's mission as crew member 0's computer sees it, its strip mounted with the crew's names.
+     */
+    function crewStrip() {
+      const mission = reactive(new Mission({
+        layout: KESTREL_TRENCH,
+        crewSize: 3,
+        seed: 1,
+        crewMembers: 3,
+        localMember: 0,
+      })) as Mission
+      const wrapper = mount(RoomStrip, {
+        props: {
+          mission: mission,
+        },
+        global: {
+          provide: {
+            [CREW_NAMES]: ref([
+              'Sam',
+              'Ana',
+              'Ben',
+            ]),
+          },
+        },
+      })
+      return {
+        mission: mission,
+        wrapper: wrapper,
+      }
+    }
+
+    /**
+     * The crewmates' full name plates in a room's box, each as its name, dashed while they walk there.
+     * @param wrapper The mounted strip.
+     * @param name The room's name.
+     */
+    function platesIn(wrapper: ReturnType<typeof crewStrip>['wrapper'], name: string): string[] {
+      return roomButton(wrapper, name).findAll('.room-strip-crewmate:not(.is-short)').map((plate) => `${plate.text()}${plate.classes('is-walking') ? ' walking' : ''}`)
+    }
+
+    it('should put each crewmate\'s plate in the box of the room they stand in, the player\'s own left out', () => {
+      const {
+        wrapper,
+      } = crewStrip()
+
+      expect(platesIn(wrapper, 'Control room')).toEqual([
+        'Ana',
+        'Ben',
+      ])
+      expect(wrapper.findAll('.room-strip-crewmate.is-short').map((plate) => plate.text())).toEqual([
+        'A',
+        'B',
+      ])
+    })
+
+    it('should move a walking crewmate\'s plate to where they are going at once, dashed until they arrive', async () => {
+      const {
+        mission, wrapper,
+      } = crewStrip()
+
+      mission.apply(1, {
+        kind: 'walk',
+        room: 'engine',
+      })
+      await wrapper.vm.$nextTick()
+      expect(platesIn(wrapper, 'Control room')).toEqual(['Ben'])
+      expect(platesIn(wrapper, 'Engine room')).toEqual(['Ana walking'])
+
+      mission.step(30)
+      await wrapper.vm.$nextTick()
+      expect(platesIn(wrapper, 'Engine room')).toEqual(['Ana'])
+    })
+
+    it('should keep crewmates\' names out of the room box\'s name, and walk there on a click on their plates', async () => {
+      const {
+        mission, wrapper,
+      } = crewStrip()
+      const engine = roomButton(wrapper, 'Engine room')
+      mission.apply(1, {
+        kind: 'walk',
+        room: 'engine',
+      })
+      await wrapper.vm.$nextTick()
+
+      expect(engine.get('.room-strip-crew').attributes('aria-hidden')).toBe('true')
+      await engine.get('.room-strip-crewmate').trigger('click')
+      expect(mission.crew.destination).toBe('engine')
+    })
+
+    it('should show no plates for a solo player', () => {
+      const wrapper = mountStrip(reactiveMission())
+
+      expect(wrapper.find('.room-strip-crew').exists()).toBe(false)
     })
   })
 })

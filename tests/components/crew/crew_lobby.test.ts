@@ -1,0 +1,182 @@
+import {describe, it, expect, vi, afterEach} from 'vitest'
+import {flushPromises, mount, type VueWrapper} from '@vue/test-utils'
+import CrewLobby from '@/components/crew/crew_lobby.vue'
+import type {CrewMatch, CrewSeat, CrewStatus} from '@/net/crew_lobby'
+
+/**
+ * A seat in a crew.
+ * @param name Who sits there.
+ * @param member Their crew member.
+ * @param ready Whether their computer has the boat ready.
+ */
+function seat(name: string, member: number, ready: boolean): CrewSeat {
+  return {
+    name: name,
+    member: member,
+    ready: ready,
+    online: true,
+  }
+}
+
+/**
+ * A crew on the Kestrel trench, hosted by Sam.
+ * @param crewSize How many seats.
+ * @param seats The seats taken, by user id.
+ * @param status Where the crew is.
+ */
+function crew(crewSize: number, seats: Record<string, CrewSeat>, status: CrewStatus = 'lobby'): CrewMatch {
+  return {
+    code: 'HF7M',
+    host: 'sam',
+    hostName: 'Sam',
+    map: 'kestrel',
+    crewSize: crewSize,
+    seed: 1,
+    status: status,
+    createdAt: 0,
+    seats: seats,
+  }
+}
+
+/**
+ * Mounts the lobby as Sam's browser sees it.
+ * @param match The crew, or null while joining.
+ */
+function mountLobby(match: CrewMatch | null): VueWrapper {
+  return mount(CrewLobby, {
+    props: {
+      code: 'HF7M',
+      match: match,
+      uid: 'sam',
+    },
+  })
+}
+
+/**
+ * What each seat's lamp reads out, in crew member order.
+ * @param wrapper The mounted lobby.
+ */
+function lamps(wrapper: VueWrapper): string[] {
+  return wrapper.findAll('.crew-lobby-seat [role="img"]').map((lamp) => lamp.attributes('aria-label') ?? '')
+}
+
+describe('CrewLobby', () => {
+  afterEach(() => {
+    vi.unstubAllGlobals()
+  })
+
+  it('should show the map, the crew\'s size and its code', () => {
+    const wrapper = mountLobby(crew(3, {
+      sam: seat('Sam', 0, false),
+    }))
+
+    expect(wrapper.get('.crew-lobby-mission').text()).toBe('Kestrel trench, crew of 3')
+    expect(wrapper.get('.crew-lobby-code').text()).toBe('Code HF7M')
+  })
+
+  it('should give each seat a lamp: dark while empty, flashing while its computer gets the boat ready, lit once ready', () => {
+    const wrapper = mountLobby(crew(3, {
+      sam: seat('Sam', 0, false),
+      ana: seat('Ana', 1, true),
+    }))
+
+    expect(lamps(wrapper)).toEqual([
+      'Sam (you), getting the boat ready',
+      'Ana, ready',
+      'Empty seat, empty',
+    ])
+    const states = wrapper.findAll('.crew-lobby-seat .indicator-lamp').map((lamp) => lamp.classes().find((name) => name.startsWith('is-')))
+    expect(states).toEqual([
+      'is-blink',
+      'is-on',
+      'is-off',
+    ])
+    expect(wrapper.findAll('.crew-lobby-name').map((plate) => plate.text())).toEqual([
+      'Sam (you)',
+      'Ana',
+      'Empty seat',
+    ])
+  })
+
+  it('should put each player in the seat of their crew member, whatever order they joined in', () => {
+    const wrapper = mountLobby(crew(3, {
+      lea: seat('Lea', 2, false),
+      sam: seat('Sam', 0, false),
+    }))
+
+    expect(wrapper.findAll('.crew-lobby-name').map((plate) => plate.text())).toEqual([
+      'Sam (you)',
+      'Empty seat',
+      'Lea',
+    ])
+  })
+
+  it.each([
+    [
+      'Waiting for 2 more',
+      crew(3, {
+        sam: seat('Sam', 0, true),
+      }),
+    ],
+    [
+      'Waiting for 1 more',
+      crew(2, {
+        sam: seat('Sam', 0, false),
+      }),
+    ],
+    [
+      'All aboard, getting the boat ready',
+      crew(2, {
+        sam: seat('Sam', 0, true),
+        ana: seat('Ana', 1, false),
+      }),
+    ],
+    [
+      'Starting',
+      crew(2, {
+        sam: seat('Sam', 0, true),
+        ana: seat('Ana', 1, true),
+      }, 'playing'),
+    ],
+  ])('should read "%s" while the crew is so', (line, match) => {
+    const wrapper = mountLobby(match)
+
+    expect(wrapper.get('.crew-lobby-status').text()).toBe(line)
+    expect(wrapper.get('.crew-lobby-status').classes('is-starting')).toBe(line === 'Starting')
+  })
+
+  it('should say it is joining the crew until the crew is known', () => {
+    const wrapper = mountLobby(null)
+
+    expect(wrapper.get('.crew-lobby-status').text()).toBe('Joining crew HF7M')
+    expect(wrapper.find('.crew-lobby-seat').exists()).toBe(false)
+  })
+
+  it('should copy the crew\'s code', async () => {
+    const writeText = vi.fn(() => Promise.resolve())
+    vi.stubGlobal('navigator', {
+      clipboard: {
+        writeText: writeText,
+      },
+    })
+    const wrapper = mountLobby(crew(2, {
+      sam: seat('Sam', 0, false),
+    }))
+
+    await wrapper.get('.crew-lobby-copy').trigger('click')
+    await flushPromises()
+
+    expect(writeText).toHaveBeenCalledWith('HF7M')
+  })
+
+  it('should ask to leave when Leave is pressed, asking nothing more', async () => {
+    const wrapper = mountLobby(crew(2, {
+      sam: seat('Sam', 0, false),
+    }))
+
+    await wrapper.get('.crew-lobby-leave').trigger('click')
+
+    expect(wrapper.emitted('leave')).toHaveLength(1)
+    expect(wrapper.find('[role="dialog"] [role="dialog"]').exists()).toBe(false)
+  })
+})

@@ -1,11 +1,31 @@
 import {describe, it, expect} from 'vitest'
-import {reactive} from 'vue'
+import {reactive, ref} from 'vue'
 import {mount} from '@vue/test-utils'
 import HoldButton from '@/components/controls/hold_button.vue'
+import {CREW_NAMES} from '@/components/crew/crew_names_key'
 import RoomHazards from '@/components/rooms/room_hazards.vue'
 import {ROOMS_BOW_TO_STERN, type RoomId} from '@/game/catalog'
 import {KESTREL_TRENCH} from '@/game/kestrel_trench_layout'
 import {Mission} from '@/game/mission'
+
+/**
+ * A reactive crew of two's mission as crew member 0's computer sees it, both standing in a room.
+ * @param room Where both stand.
+ */
+function crewOfTwoIn(room: RoomId): Mission {
+  const mission = reactive(new Mission({
+    layout: KESTREL_TRENCH,
+    crewSize: 2,
+    seed: 1,
+    crewMembers: 2,
+    localMember: 0,
+  })) as Mission
+  for (const member of mission.crewMembers) {
+    member.destination = room
+    member.position = ROOMS_BOW_TO_STERN.indexOf(room)
+  }
+  return mission
+}
 
 /**
  * A reactive solo mission on the Kestrel trench, as the game screen makes it, so the list follows its changes.
@@ -317,5 +337,48 @@ describe('RoomHazards', () => {
     mission.grid.blackout = true
     await wrapper.vm.$nextTick()
     expect(wrapper.getComponent(HoldButton).props('disabled')).toBe(true)
+  })
+
+  it('should show a fire a crewmate sprays on its Spray button, pushed in and lit at full brightness, with their name plate', () => {
+    const mission = crewOfTwoIn('pilot')
+    mission.startFire('pilot')
+    const fire = mission.fireWatch.fires[0]
+    if (fire === undefined) {
+      throw new Error('The test expects a fire')
+    }
+    mission.crewMembers[1]?.tools.push('extinguisher')
+    mission.apply(1, {
+      kind: 'hold',
+      action: {
+        kind: 'extinguish',
+        fireId: fire.id,
+      },
+    })
+    const wrapper = mount(RoomHazards, {
+      props: {
+        mission: mission,
+        room: 'pilot',
+      },
+      global: {
+        provide: {
+          [CREW_NAMES]: ref([
+            'Sam',
+            'Ana',
+          ]),
+        },
+      },
+    })
+
+    const spray = wrapper.findAllComponents(HoldButton).find((button) => button.props('label') === 'Spray fire')
+    expect(spray?.props('heldBy')).toEqual({
+      member: 1,
+      name: 'Ana',
+    })
+    // Lit at full brightness, not faded like a dead button, though the player has no extinguisher to spray with
+    expect(spray?.classes()).toEqual(expect.arrayContaining([
+      'is-held',
+      'is-lit',
+    ]))
+    expect(spray?.classes()).not.toContain('is-disabled')
   })
 })

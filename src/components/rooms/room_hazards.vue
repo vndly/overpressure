@@ -3,6 +3,7 @@
 import {computed} from 'vue'
 import HoldButton from '@/components/controls/hold_button.vue'
 import IndicatorLamp from '@/components/controls/indicator_lamp.vue'
+import {useCrewmates} from '@/components/crew/crewmates'
 import {vWorn} from '@/components/rooms/part_paint'
 import type {RoomId} from '@/game/catalog'
 import type {HeldAction, Mission} from '@/game/mission'
@@ -11,6 +12,10 @@ const props = defineProps<{
   mission: Mission // the mission aboard
   room: RoomId // the room the player stands in
 }>()
+
+const {
+  holder,
+} = useCrewmates(() => props.mission) // the crewmate holding each job, shown on its button
 
 /** A fire, a leak or standing water in this room, with the job that deals with it */
 interface Hazard {
@@ -98,6 +103,7 @@ const hazards = computed(() => [
           :plate="hazard.verb"
           :disabled="mission.blocker(hazard.action) !== null"
           :lit="mission.isHolding(hazard.action)"
+          :held-by="holder(hazard.action)"
           @hold-start="mission.hold(hazard.action)"
           @hold-end="mission.release()"
         />

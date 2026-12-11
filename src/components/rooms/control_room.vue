@@ -6,6 +6,8 @@ import AnalogDial from '@/components/controls/analog_dial.vue'
 import IndicatorLamp from '@/components/controls/indicator_lamp.vue'
 import PingButton from '@/components/controls/ping_button.vue'
 import ToggleSwitch from '@/components/controls/toggle_switch.vue'
+import CrewPin from '@/components/crew/crew_pin.vue'
+import {useCrewmates} from '@/components/crew/crewmates'
 import PaperChart from '@/components/displays/paper_chart.vue'
 import SonarScope from '@/components/displays/sonar_scope.vue'
 import RoomHazards from '@/components/rooms/room_hazards.vue'
@@ -16,6 +18,10 @@ import type {EmergencyKind, EmergencySeverity, Mission} from '@/game/mission'
 const props = defineProps<{
   mission: Mission // the mission aboard
 }>()
+
+const {
+  toucher,
+} = useCrewmates(() => props.mission) // whose hand last worked each lever, wheel and switch, shown on it a moment
 
 /** Whether the status panel has power */
 const panelLive = computed(() => props.mission.isPowered('controlPanel'))
@@ -217,12 +223,15 @@ function toggleAuto(): void {
           <SonarScope :mission="mission" />
         </div>
         <div class="control-ping">
-          <PingButton
-            :ready="canPing"
-            :cooldown="pingWait"
-            :cooldown-seconds="mission.balance.sonarCooldown"
-            @press="ping"
-          />
+          <div class="crew-pin-host">
+            <PingButton
+              :ready="canPing"
+              :cooldown="pingWait"
+              :cooldown-seconds="mission.balance.sonarCooldown"
+              @press="ping"
+            />
+            <CrewPin :crewmate="toucher('ping')" />
+          </div>
           <div class="control-auto">
             <IndicatorLamp
               :state="autoLit ? 'on' : 'off'"
@@ -231,7 +240,10 @@ function toggleAuto(): void {
               bare
               class="control-auto-lamp"
             />
-            <ToggleSwitch :on="mission.sonar.auto" label="Auto" @toggle="toggleAuto" />
+            <div class="crew-pin-host">
+              <ToggleSwitch :on="mission.sonar.auto" label="Auto" @toggle="toggleAuto" />
+              <CrewPin :crewmate="toucher('sonarAuto')" />
+            </div>
           </div>
         </div>
       </div>
@@ -271,8 +283,9 @@ function toggleAuto(): void {
         </li>
       </ul>
     </SystemPanel>
-    <StationPanel title="Chart" class="control-chart">
+    <StationPanel title="Chart" class="control-chart crew-pin-host">
       <PaperChart :map="mission.map" :depth-limit="mission.balance.depthLimit" :mark="mission.chartMark" @move-mark="mission.moveChartMark($event)" />
+      <CrewPin :crewmate="toucher('chartMark')" />
     </StationPanel>
   </div>
 </template>

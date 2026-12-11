@@ -552,6 +552,16 @@ export class Mission {
   }
 
   /**
+   * The held action of a crew member, by index, while nothing blocks it so it gets its work done; null otherwise, and
+   * for an index no crew member has.
+   * @param index The crew member, by index.
+   */
+  workingAt(index: number): HeldAction | null {
+    const member = this.crewMembers[index]
+    return member === undefined ? null : this.workingFor(member)
+  }
+
+  /**
    * A crew member's held action, while nothing blocks it so it gets its work done; null otherwise.
    * @param member The crew member.
    */

@@ -1,14 +1,64 @@
 import {describe, it, expect, afterEach} from 'vitest'
-import {reactive} from 'vue'
-import {enableAutoUnmount, mount} from '@vue/test-utils'
+import {reactive, ref, type Component} from 'vue'
+import {enableAutoUnmount, mount, type VueWrapper} from '@vue/test-utils'
 import AnalogDial from '@/components/controls/analog_dial.vue'
 import WirePuzzle from '@/components/controls/wire_puzzle.vue'
+import {CREW_NAMES} from '@/components/crew/crew_names_key'
 import PaperChart from '@/components/displays/paper_chart.vue'
 import SonarScope from '@/components/displays/sonar_scope.vue'
 import ControlRoom from '@/components/rooms/control_room.vue'
 import {ROOMS_BOW_TO_STERN, type RoomId, type SystemId} from '@/game/catalog'
 import {KESTREL_TRENCH} from '@/game/kestrel_trench_layout'
 import {Mission} from '@/game/mission'
+
+/**
+ * A reactive crew of two's mission as crew member 0's computer sees it, both standing in a room.
+ * @param room Where both stand.
+ */
+function crewOfTwoIn(room: RoomId): Mission {
+  const mission = reactive(new Mission({
+    layout: KESTREL_TRENCH,
+    crewSize: 2,
+    seed: 1,
+    crewMembers: 2,
+    localMember: 0,
+  })) as Mission
+  for (const member of mission.crewMembers) {
+    member.destination = room
+    member.position = ROOMS_BOW_TO_STERN.indexOf(room)
+  }
+  return mission
+}
+
+/**
+ * Mounts a room on a crew's mission, the crew named Sam and Ana.
+ * @param room The room's view.
+ * @param mission The mission.
+ */
+function mountForCrew(room: Component, mission: Mission) {
+  return mount(room, {
+    props: {
+      mission: mission,
+    },
+    global: {
+      provide: {
+        [CREW_NAMES]: ref([
+          'Sam',
+          'Ana',
+        ]),
+      },
+    },
+  })
+}
+
+/**
+ * The crewmates' name plates pinned to the room's controls, each as the box it is pinned to and the name.
+ * @param wrapper The mounted room.
+ * @param host The class of the box round the control.
+ */
+function pinsIn(wrapper: VueWrapper, host: string): string[] {
+  return wrapper.findAll(`.${host}`).flatMap((box) => box.findAll('.crew-pin').map((pin) => pin.text()))
+}
 
 /**
  * A reactive solo mission on the Kestrel trench, as the game screen makes it, so the room follows its changes.
@@ -409,5 +459,35 @@ describe('ControlRoom', () => {
     const sonar = wrapper.get('section[aria-label="Sonar"]')
     expect(sonar.find('[aria-label^="Low charge"]').exists()).toBe(false)
     expect(sonar.text()).not.toContain('Not enough charge')
+  })
+
+  describe('crewmates', () => {
+    it('should pin a crewmate\'s name plate to the ping button, the Auto switch and the chart they work', () => {
+      const mission = crewOfTwoIn('control')
+      mission.apply(1, {
+        kind: 'sonarAuto',
+        on: true,
+      })
+      mission.apply(1, {
+        kind: 'chartMark',
+        point: {
+          x: 100,
+          y: 100,
+        },
+      })
+      expect(mission.apply(1, {
+        kind: 'ping',
+      })).toBe(true)
+
+      const wrapper = mountForCrew(ControlRoom, mission)
+
+      expect(pinsIn(wrapper, 'crew-pin-host')).toEqual([
+        'Ana',
+        'Ana',
+        'Ana',
+      ])
+      expect(wrapper.get('.control-chart').find('.crew-pin').exists()).toBe(true)
+      expect(wrapper.get('.control-auto').find('.crew-pin').exists()).toBe(true)
+    })
   })
 })

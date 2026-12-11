@@ -1,11 +1,31 @@
 import {describe, it, expect} from 'vitest'
-import {reactive} from 'vue'
+import {reactive, ref} from 'vue'
 import {mount} from '@vue/test-utils'
 import HoldButton from '@/components/controls/hold_button.vue'
+import {CREW_NAMES} from '@/components/crew/crew_names_key'
 import MaintenanceRoom from '@/components/rooms/maintenance_room.vue'
 import {ROOMS_BOW_TO_STERN, type RoomId} from '@/game/catalog'
 import {KESTREL_TRENCH} from '@/game/kestrel_trench_layout'
 import {Mission} from '@/game/mission'
+
+/**
+ * A reactive crew of two's mission as crew member 0's computer sees it, both standing in a room.
+ * @param room Where both stand.
+ */
+function crewOfTwoIn(room: RoomId): Mission {
+  const mission = reactive(new Mission({
+    layout: KESTREL_TRENCH,
+    crewSize: 2,
+    seed: 1,
+    crewMembers: 2,
+    localMember: 0,
+  })) as Mission
+  for (const member of mission.crewMembers) {
+    member.destination = room
+    member.position = ROOMS_BOW_TO_STERN.indexOf(room)
+  }
+  return mission
+}
 
 /**
  * A reactive solo mission on the Kestrel trench, as the game screen makes it, so the room follows its changes.
@@ -209,5 +229,42 @@ describe('MaintenanceRoom', () => {
 
     expect(wrapper.text()).not.toContain('a second')
     expect(wrapper.find('.room-note').exists()).toBe(false)
+  })
+
+  it('should show the oxygen generator a crewmate runs pushed in, with their name plate, and not take the player\'s press', async () => {
+    const mission = crewOfTwoIn('maintenance')
+    mission.oxygen.level = 50
+    mission.apply(1, {
+      kind: 'hold',
+      action: {
+        kind: 'oxygen',
+      },
+    })
+    const wrapper = mount(MaintenanceRoom, {
+      props: {
+        mission: mission,
+      },
+      global: {
+        provide: {
+          [CREW_NAMES]: ref([
+            'Sam',
+            'Ana',
+          ]),
+        },
+      },
+    })
+
+    const button = holdButton(wrapper, 'Make oxygen')
+    expect(button.props('heldBy')).toEqual({
+      member: 1,
+      name: 'Ana',
+    })
+    expect(button.get('.hold-button-holder').text()).toBe('Ana')
+    expect(holdButton(wrapper, 'Pump').props('heldBy')).toBeNull()
+    await button.get('button').trigger('pointerdown', {
+      pointerId: 1,
+      button: 0,
+    })
+    expect(mission.crew.holding).toBeNull()
   })
 })

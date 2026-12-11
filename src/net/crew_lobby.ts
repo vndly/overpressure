@@ -41,6 +41,9 @@ export const JOIN_REFUSALS = {
   started: 'That crew has already set off',
 } as const
 
+/** What the player reads when the crews' database can't be reached */
+export const CREW_UNREACHABLE = 'Could not reach the crews. Try again.'
+
 const CODE_TRIES = 5 // how many codes to try before giving up on finding a free one
 const STATUSES: readonly CrewStatus[] = [
   'lobby',
@@ -276,6 +279,14 @@ export class CrewLobby {
     }
     await this.holdSeat(code)
     return true
+  }
+
+  /**
+   * Reads a crew once, as it is now; null when there is no such crew.
+   * @param code The crew's code.
+   */
+  async find(code: string): Promise<CrewMatch | null> {
+    return CrewLobby.parseMatch(code, await this.database.get(this.path(code)))
   }
 
   /**

@@ -1,0 +1,11 @@
+{
+  "rules": {
+    "$root": {
+      "matches": {
+        ".read": "auth != null",
+        ".write": "auth != null",
+        ".indexOn": ["status"]
+      }
+    }
+  }
+}

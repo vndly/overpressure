@@ -224,6 +224,81 @@ describe('HoldButton', () => {
     expect(button.attributes('disabled')).toBeDefined()
   })
 
+  it('should show a job a crewmate holds pushed in and lit, with their name plate, and not take a press', async () => {
+    const wrapper = mountButton({
+      heldBy: {
+        member: 2,
+        name: 'Ana',
+      },
+    })
+    const button = wrapper.get('button')
+
+    await button.trigger('pointerdown', {
+      pointerId: 1,
+      button: 0,
+    })
+    await button.trigger('keydown', {
+      key: ' ',
+    })
+
+    expect(count(wrapper, 'hold-start')).toBe(0)
+    expect(wrapper.classes()).toEqual(expect.arrayContaining([
+      'is-held',
+      'is-lit',
+    ]))
+    expect(wrapper.classes()).not.toContain('is-disabled')
+    expect(button.attributes('aria-disabled')).toBe('true')
+    expect(button.attributes('aria-label')).toBe('Blow ballast')
+    expect(wrapper.get('.hold-button-holder').text()).toBe('Ana')
+    expect(wrapper.get('.hold-button-holder').attributes('style')).toContain('--color-wire-violet')
+  })
+
+  it('should show a crewmate\'s hold lit at full brightness, though the job is dead for the player, and still refuse a press', async () => {
+    const wrapper = mountButton({
+      disabled: true,
+      heldBy: {
+        member: 1,
+        name: 'Ana',
+      },
+    })
+    const button = wrapper.get('button')
+
+    await button.trigger('keydown', {
+      key: ' ',
+    })
+
+    expect(count(wrapper, 'hold-start')).toBe(0)
+    expect(wrapper.classes()).not.toContain('is-disabled')
+    expect(button.attributes('aria-disabled')).toBe('true')
+
+    await wrapper.setProps({
+      heldBy: null,
+    })
+    expect(wrapper.classes()).toContain('is-disabled')
+    expect(button.attributes('disabled')).toBeDefined()
+  })
+
+  it('should take presses again once the crewmate lets go', async () => {
+    const wrapper = mountButton({
+      heldBy: {
+        member: 1,
+        name: 'Ana',
+      },
+    })
+
+    await wrapper.setProps({
+      heldBy: null,
+    })
+    await wrapper.get('button').trigger('pointerdown', {
+      pointerId: 1,
+      button: 0,
+    })
+
+    expect(count(wrapper, 'hold-start')).toBe(1)
+    expect(wrapper.find('.hold-button-holder').exists()).toBe(false)
+    expect(wrapper.get('button').attributes('aria-disabled')).toBeUndefined()
+  })
+
   it('should light its lens while lit', async () => {
     const wrapper = mountButton()
     expect(wrapper.classes()).not.toContain('is-lit')

@@ -1,12 +1,62 @@
 import {describe, it, expect} from 'vitest'
-import {reactive} from 'vue'
-import {mount} from '@vue/test-utils'
+import {reactive, ref, type Component} from 'vue'
+import {mount, type VueWrapper} from '@vue/test-utils'
 import ControlLever from '@/components/controls/control_lever.vue'
 import WirePuzzle from '@/components/controls/wire_puzzle.vue'
+import {CREW_NAMES} from '@/components/crew/crew_names_key'
 import PilotStation from '@/components/rooms/pilot_station.vue'
 import {ROOMS_BOW_TO_STERN, type RoomId, type SystemId} from '@/game/catalog'
 import {KESTREL_TRENCH} from '@/game/kestrel_trench_layout'
 import {Mission} from '@/game/mission'
+
+/**
+ * A reactive crew of two's mission as crew member 0's computer sees it, both standing in a room.
+ * @param room Where both stand.
+ */
+function crewOfTwoIn(room: RoomId): Mission {
+  const mission = reactive(new Mission({
+    layout: KESTREL_TRENCH,
+    crewSize: 2,
+    seed: 1,
+    crewMembers: 2,
+    localMember: 0,
+  })) as Mission
+  for (const member of mission.crewMembers) {
+    member.destination = room
+    member.position = ROOMS_BOW_TO_STERN.indexOf(room)
+  }
+  return mission
+}
+
+/**
+ * Mounts a room on a crew's mission, the crew named Sam and Ana.
+ * @param room The room's view.
+ * @param mission The mission.
+ */
+function mountForCrew(room: Component, mission: Mission) {
+  return mount(room, {
+    props: {
+      mission: mission,
+    },
+    global: {
+      provide: {
+        [CREW_NAMES]: ref([
+          'Sam',
+          'Ana',
+        ]),
+      },
+    },
+  })
+}
+
+/**
+ * The crewmates' name plates pinned to the room's controls, each as the box it is pinned to and the name.
+ * @param wrapper The mounted room.
+ * @param host The class of the box round the control.
+ */
+function pinsIn(wrapper: VueWrapper, host: string): string[] {
+  return wrapper.findAll(`.${host}`).flatMap((box) => box.findAll('.crew-pin').map((pin) => pin.text()))
+}
 
 /**
  * A reactive solo mission on the Kestrel trench, as the game screen makes it, so the station follows its changes.
@@ -238,5 +288,34 @@ describe('PilotStation', () => {
     expect(gauges.find('[aria-label="Indicators breaker, tripped"]').exists()).toBe(true)
     expect(gauges.get('.station-panel-body').attributes('inert')).toBeDefined()
     expect(gauges.find('.station-panel-cover').findComponent(WirePuzzle).exists()).toBe(true)
+  })
+
+  describe('crewmates', () => {
+    it('should pin a crewmate\'s name plate to a lever they set, for a moment after their hand leaves it', async () => {
+      const mission = crewOfTwoIn('pilot')
+      mission.apply(1, {
+        kind: 'thrust',
+        value: 0.5,
+      })
+      const wrapper = mountForCrew(PilotStation, mission)
+
+      expect(pinsIn(wrapper, 'pilot-lever')).toEqual(['Ana'])
+      expect(wrapper.findAll('.pilot-lever')[0]?.find('.crew-pin').exists()).toBe(true)
+
+      mission.time += 1
+      await wrapper.vm.$nextTick()
+      expect(pinsIn(wrapper, 'pilot-lever')).toEqual(['Ana'])
+
+      mission.time += 1
+      await wrapper.vm.$nextTick()
+      expect(pinsIn(wrapper, 'pilot-lever')).toEqual([])
+    })
+
+    it('should pin no plate for the player\'s own hand on a lever', () => {
+      const mission = crewOfTwoIn('pilot')
+      mission.setBallast(0.4)
+
+      expect(pinsIn(mountForCrew(PilotStation, mission), 'pilot-lever')).toEqual([])
+    })
   })
 })

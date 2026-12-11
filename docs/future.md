@@ -8,3 +8,4 @@
 - should we go to the surface to get air or not?
 - allow for the submarine to move sideways. implement a PPI (Plan Position Indicator) to show with a sonar the top view of the submarine
 - After a burst the reactor stays shut down until someone restarts it by hand in the engine room, replacing the timer: a restart held a few seconds (longer the bigger the crew), working without power, and only once the steam is vented below the warning level
+- Crew play, postponed when it was built (2026-12-11): host migration, so a crew goes on when its host drops out; Play again for a crew; a Start now button for a crew not yet full; chat; protection against cheating clients (rules that let each player write only their own seat and actions); a local database emulator for the dev server; clearing finished crews out of the database

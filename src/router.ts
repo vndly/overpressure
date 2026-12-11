@@ -22,6 +22,12 @@ const router = createRouter({
       component: GameScreen,
     },
     {
+      // A crew's mission, by the crew's code: its lobby while the crew gathers, then the mission
+      path: '/crew/:code',
+      name: 'crew',
+      component: GameScreen,
+    },
+    {
       // Empty params, or the router hands the unknown address's pathMatch to home and warns
       path: '/:pathMatch(.*)*',
       redirect: {

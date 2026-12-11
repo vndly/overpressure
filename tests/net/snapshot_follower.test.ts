@@ -525,4 +525,36 @@ describe('SnapshotFollower', () => {
     run(pair, 1)
     expect(pair.host.crewMembers[1]?.room).toBe('damage')
   })
+
+  it('should stand a returning player where the host last saw them, once its first state comes in, rather than where a fresh mission starts', () => {
+    const options: MissionOptions = {
+      layout: KESTREL_TRENCH,
+      crewSize: 2,
+      seed: 1,
+      crewMembers: 2,
+    }
+    const host = new Mission(options)
+    const relay = new HostRelay(host)
+    host.apply(1, {
+      kind: 'walk',
+      room: 'engine',
+    })
+    for (let time = 0; time < 10; time += Mission.STEP_SECONDS) {
+      host.step(Mission.STEP_SECONDS)
+    }
+    relay.takeEvents()
+    expect(host.crewMembers[1]?.room).toBe('engine')
+
+    // A reloaded crewmate's computer: a fresh mission, standing in the control room, and a fresh follower
+    const client = new Mission({
+      ...options,
+      localMember: 1,
+      authority: false,
+    })
+    const follower = new SnapshotFollower(client)
+    follower.receive(JSON.parse(JSON.stringify(relay.payload)) as HostPayload)
+
+    expect(client.crew.room).toBe('engine')
+    expect(client.here).toBe('engine')
+  })
 })

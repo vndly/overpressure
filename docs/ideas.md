@@ -4,6 +4,7 @@
 - Start the reactor at the minimum to do not charge but do not lose batter?
 - Remove map selector dropdown
 - Move debug button inside of layover
+- Reactor room -> Engine room
 
 ---
 

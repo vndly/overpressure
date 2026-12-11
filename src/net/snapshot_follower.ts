@@ -82,7 +82,8 @@ export class SnapshotFollower {
   }
 
   /**
-   * Takes in a state the host published: keeps the local crew member's walk, takes everything else from the host,
+   * Takes in a state the host published: keeps the local crew member's walk (but on the first state, before the player
+   * did anything, which finds them where the host last saw them), takes everything else from the host,
    * drops the actions the host has applied and applies the others again, each from where the player stood when taking
    * it, throwing away the events that makes. A walk isn't applied again, as the walk kept already shows it, but its
    * letting go of the job held is. While the player pumps, the pump's clock stays this computer's, so no stroke sounds
@@ -96,6 +97,9 @@ export class SnapshotFollower {
     // The local mission's events not yet played would be lost with the ones the re-applied actions make
     this.held.push(...this.ownEvents(mission.takeEvents()))
 
+    // The first state finds the player where a fresh mission starts, as after a reload: unless they already moved, they
+    // stand where the host last saw them
+    const keepWalk = this.primed || this.pending.length > 0
     const crew = mission.crew
     const walk = {
       position: crew.position,
@@ -120,11 +124,13 @@ export class SnapshotFollower {
       }
     }
     mission.takeEvents()
-    restored.position = walk.position
-    restored.destination = walk.destination
-    restored.legRooms = walk.legRooms
-    restored.footfalls = walk.footfalls
-    restored.lastStride = walk.lastStride
+    if (keepWalk) {
+      restored.position = walk.position
+      restored.destination = walk.destination
+      restored.legRooms = walk.legRooms
+      restored.footfalls = walk.footfalls
+      restored.lastStride = walk.lastStride
+    }
     if (pumpSeconds !== null && restored.holding?.kind === 'pump') {
       restored.pumpSeconds = pumpSeconds
     }

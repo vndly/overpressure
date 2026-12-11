@@ -1,5 +1,6 @@
 <!-- Damage control's tool cabinet: a red-framed compartment behind a glass door for each tool, with no word on it.
-     Pressing a compartment takes its tool, or puts it back; a taken tool leaves its door open on an empty compartment -->
+     Pressing a compartment takes its tool, or puts it back; a taken tool leaves its door open on an empty compartment,
+     and one a crewmate took can't be taken -->
 <script setup lang="ts">
 import {shallowRef, useId, type ComponentPublicInstance, type Ref, type ShallowRef} from 'vue'
 import ExtinguisherDrawing from '@/components/rooms/extinguisher_drawing.vue'
@@ -16,10 +17,13 @@ interface Door {
   latch: number // where its latch is, across
 }
 
-const props = defineProps<{
+const props = withDefaults(defineProps<{
   inHand: readonly ToolId[] // the tools the player carries
   handsFull: boolean // true when the player can carry no more tools
-}>()
+  crewmatesHave?: readonly ToolId[] // the tools in crewmates' hands, out of everyone else's reach
+}>(), {
+  crewmatesHave: () => [],
+})
 
 const emit = defineEmits<{
   'take': [tool: ToolId] // the player wants a tool from its compartment
@@ -67,19 +71,27 @@ function wearOf(tool: ToolId): WearImage[] {
 }
 
 /**
- * Whether the player carries a tool, so its compartment stands open and empty.
+ * Whether the player carries a tool.
  * @param tool The tool.
  */
-function isTaken(tool: ToolId): boolean {
+function isInHand(tool: ToolId): boolean {
   return props.inHand.includes(tool)
 }
 
 /**
- * Whether a tool can't be taken because the player's hands are full.
+ * Whether anyone carries a tool, the player or a crewmate, so its compartment stands open and empty.
+ * @param tool The tool.
+ */
+function isTaken(tool: ToolId): boolean {
+  return isInHand(tool) || props.crewmatesHave.includes(tool)
+}
+
+/**
+ * Whether a tool can't be taken: a crewmate has it, or the player's hands are full.
  * @param tool The tool.
  */
 function isOutOfReach(tool: ToolId): boolean {
-  return !isTaken(tool) && props.handsFull
+  return !isInHand(tool) && (isTaken(tool) || props.handsFull)
 }
 
 /**
@@ -87,7 +99,7 @@ function isOutOfReach(tool: ToolId): boolean {
  * @param tool The compartment's tool.
  */
 function pressLabel(tool: ToolId): string {
-  return isTaken(tool) ? `Put back the ${tool}` : `Take the ${tool}`
+  return isInHand(tool) ? `Put back the ${tool}` : `Take the ${tool}`
 }
 
 /**
@@ -95,7 +107,10 @@ function pressLabel(tool: ToolId): string {
  * @param tool The compartment's tool.
  */
 function press(tool: ToolId): void {
-  if (isTaken(tool)) {
+  if (isOutOfReach(tool)) {
+    return
+  }
+  if (isInHand(tool)) {
     emit('put-back', tool)
   } else {
     emit('take', tool)

@@ -5,10 +5,13 @@ import {vWorn} from '@/components/rooms/part_paint'
 import {RESOURCE_NAMES, RESOURCES} from '@/game/catalog'
 import type {LossCause, Mission, MissionOutcome} from '@/game/mission'
 
-const props = defineProps<{
+const props = withDefaults(defineProps<{
   mission: Mission // the finished mission
   outcome: MissionOutcome // how it ended
-}>()
+  crew?: boolean // whether a crew played it, which can't play it again together: the report only leads home
+}>(), {
+  crew: false,
+})
 
 const emit = defineEmits<{
   'play-again': [] // start the mission over
@@ -31,10 +34,11 @@ const manifest = computed(() => RESOURCES.filter((resource) => props.mission.car
 })))
 
 const playAgainButton = ref<HTMLButtonElement | null>(null)
+const leaveButton = ref<HTMLButtonElement | null>(null)
 
-// The report takes the keyboard, so Enter plays again
+// The report takes the keyboard, so Enter plays again, or for a crew goes back to the start screen
 onMounted(() => {
-  playAgainButton.value?.focus()
+  (playAgainButton.value ?? leaveButton.value)?.focus()
 })
 
 /** How long the mission took, minutes and seconds */
@@ -65,8 +69,8 @@ const duration = computed(() => {
       </template>
       <p class="mission-report-line">Mission time {{ duration }}</p>
       <div class="mission-report-actions">
-        <button ref="playAgainButton" v-worn type="button" class="mission-report-button" @click="emit('play-again')">Play again</button>
-        <button type="button" class="mission-report-button is-quiet" @click="emit('leave')">Back to the start screen</button>
+        <button v-if="!crew" ref="playAgainButton" v-worn type="button" class="mission-report-button" @click="emit('play-again')">Play again</button>
+        <button ref="leaveButton" type="button" class="mission-report-button is-quiet" @click="emit('leave')">Back to the start screen</button>
       </div>
     </div>
   </div>
