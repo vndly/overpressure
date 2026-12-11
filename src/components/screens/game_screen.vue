@@ -2,7 +2,7 @@
 <script setup lang="ts">
 import {computed, defineAsyncComponent, inject, markRaw, nextTick, onBeforeUnmount, onMounted, provide, reactive, ref, shallowRef, useTemplateRef, watch, type Component} from 'vue'
 import {onBeforeRouteLeave, onBeforeRouteUpdate, useRoute, useRouter} from 'vue-router'
-import {SoundBoard} from '@/audio/sound_board'
+import {SoundBoard, type BoatMotion} from '@/audio/sound_board'
 import {SOUND_BOARD} from '@/audio/sound_board_key'
 import LobbyScreen from '@/components/crew/crew_lobby.vue'
 import {CREW_NAMES} from '@/components/crew/crew_names_key'
@@ -96,7 +96,8 @@ const shaking = ref(false)
 const shakeStrength = ref(1) // how hard the room shakes, where a hit's shake is 1
 const dipping = ref(false) // whether the room's lights are dipping
 const pulsing = ref(false) // whether the room's blur and dark edges are swelling with a heartbeat
-const sound = new SoundBoard()
+const appSound = inject(SOUND_BOARD, null) // the app's sound board, which outlives the screen; none when mounted alone
+const sound = appSound ?? new SoundBoard()
 provide(SOUND_BOARD, sound) // the controls play their own feel under the hand on it
 let frame = 0 // the pending animation frame
 let lastFrameAt = 0 // when the last frame ran, in milliseconds
@@ -206,6 +207,7 @@ function tick(now: number): void {
   }
   const running = !halted.value && current.outcome === null
   sound.work(running ? jobsWithinEarshot(current) : [], current.hydraulics.pressure / 100)
+  sound.run(running ? boatMotion(current) : null)
   // Short of air every sound is muffled, paused or not; the heart beats only while the mission runs
   const breathlessness = current.breathlessness
   sound.breathe(breathlessness)
@@ -226,6 +228,21 @@ function tick(now: number): void {
     wasNearOverload = nearOverload
   }
   frame = requestAnimationFrame(tick)
+}
+
+/**
+ * What the boat's running sounds follow: the reactor's power while it runs, the thrust reaching the propeller, the
+ * boat's speed against the top speed full thrust drives it to, and whether the player stands in the engine room.
+ * @param current The mission.
+ */
+function boatMotion(current: Mission): BoatMotion {
+  const balance = current.balance
+  return {
+    reactor: current.reactor.running ? current.reactor.power : 0,
+    thrust: Math.abs(current.propellerThrust),
+    speed: Math.min(1, current.body.speed * balance.horizontalDrag / balance.thrustAcceleration),
+    inEngineRoom: current.here === 'engine',
+  }
 }
 
 /**
@@ -286,14 +303,15 @@ function withinEarshot(current: Mission, event: MissionEvent): boolean {
 }
 
 /**
- * The room an event happens in, or null for one the whole boat feels: a hit, a mine, a pipe bursting, the mission's
- * end. A job done in any room happens where the crew member doing it stands.
+ * The room an event happens in, or null for one the whole boat feels: a hit or a soft bump, a mine, a pipe bursting,
+ * the mission's end. A job done in any room happens where the crew member doing it stands.
  * @param current The mission.
  * @param event The event, other than a footstep.
  */
 function eventRoom(current: Mission, event: Exclude<MissionEvent, {kind: 'footstep'}>): RoomId | null {
   switch (event.kind) {
     case 'collision':
+    case 'bump':
     case 'mine':
     case 'burst':
     case 'ended':
@@ -841,9 +859,10 @@ function onPointerGesture(): void {
  * it again when the tab is back.
  */
 function onVisibilityChange(): void {
-  // Sound plays on in a hidden tab with no frames to stop it, so the held job's sound stops here
+  // Sound plays on in a hidden tab with no frames to stop it, so the held job's and the boat's running sounds stop here
   if (document.hidden) {
     sound.work([])
+    sound.run(null)
   }
   if (pausable && document.hidden && !loading.value && mission.value.outcome === null && !import.meta.env.DEV) {
     mission.value.release()
@@ -909,14 +928,20 @@ onBeforeUnmount(() => {
   document.removeEventListener('visibilitychange', onVisibilityChange)
   window.removeEventListener('beforeunload', onBeforeUnload)
   answerLeaving?.(false) // a navigation still waiting on the dialog would otherwise never end
-  sound.close()
+  // The app's board plays on for the screens after the mission, its loops stopped; a board of the screen's own goes
+  if (appSound === null) {
+    sound.close()
+  } else {
+    sound.hush()
+  }
 })
 </script>
 
 <template>
   <div class="game-screen">
-    <RoomStrip :mission="mission" :inert="covered" />
-    <main class="game-room" :class="{'is-shaking': shaking}" :style="{'--shake-strength': shakeStrength, '--breathlessness': mission.breathlessness}" :inert="covered">
+    <!-- The strip and the room play their controls' own sounds, so the app's button press leaves them alone -->
+    <RoomStrip :mission="mission" :inert="covered" data-own-sounds />
+    <main class="game-room" data-own-sounds :class="{'is-shaking': shaking}" :style="{'--shake-strength': shakeStrength, '--breathlessness': mission.breathlessness}" :inert="covered">
       <!-- The wall of the room the crew is in or walking to, so the next room's wall is painted during the walk -->
       <Bulkhead class="game-room-bulkhead" :room="mission.crew.destination" />
       <div class="game-room-view">

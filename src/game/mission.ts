@@ -62,6 +62,8 @@ export type MissionEvent =
   | {kind: 'collision',
     speed: number,
     room: RoomId}
+  | {kind: 'bump',
+    speed: number} // a touch of rock too soft to do harm, in m/s
   | {kind: 'mine',
     room: RoomId}
   | {kind: 'burst'}
@@ -324,6 +326,11 @@ export class Mission {
   /** The boat's total weight in tonnes */
   get mass(): number {
     return this.weights.total
+  }
+
+  /** The thrust that reaches the propeller, from -1 (full astern) to 1 (full ahead): none while the helm has no power */
+  get propellerThrust(): number {
+    return this.isPowered('helm') ? this.helm.actualThrust : 0
   }
 
   /** Whether the boat is slow enough for the arm to work */
@@ -1153,7 +1160,7 @@ export class Mission {
     )
     // Blowing the tanks takes power; flooding them only opens their vents
     const blowing = this.helm.actualBallast < tanksBefore
-    const thrust = helmPowered ? this.helm.actualThrust : 0
+    const thrust = this.propellerThrust
     let draw = Math.abs(thrust) * this.balance.thrustDraw + (blowing ? this.balance.blowDraw : 0)
     const busy: SystemId[] = thrust !== 0 || blowing ? ['helm'] : []
     for (const [
@@ -1201,8 +1208,15 @@ export class Mission {
 
     const weights = this.weights
     const collision = this.body.step(seconds, thrust, weights.total, weights.displacement, this.map, this.balance)
-    if (collision !== null && collision.speed >= this.balance.collisionMinimumSpeed && this.authority) {
-      this.collide(collision)
+    if (collision !== null && this.authority) {
+      if (collision.speed >= this.balance.collisionMinimumSpeed) {
+        this.collide(collision)
+      } else if (collision.speed >= this.balance.bumpMinimumSpeed) {
+        this.events.push({
+          kind: 'bump',
+          speed: collision.speed,
+        })
+      }
     }
     if (this.authority) {
       this.checkMines()

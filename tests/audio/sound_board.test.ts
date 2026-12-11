@@ -1,5 +1,5 @@
 import {describe, it, expect, vi, afterEach, beforeEach} from 'vitest'
-import {SoundBoard, type ControlFeel} from '@/audio/sound_board'
+import {runningLoudness, SoundBoard, type BoatMotion, type ControlFeel} from '@/audio/sound_board'
 import type {MissionEvent} from '@/game/mission'
 
 /** What the stand-in audio contexts were asked to do */
@@ -36,6 +36,10 @@ const EVENTS: MissionEvent[] = [
     kind: 'collision',
     speed: 3,
     room: 'pilot',
+  },
+  {
+    kind: 'bump',
+    speed: 0.3,
   },
   {
     kind: 'mine',
@@ -307,9 +311,20 @@ function playEverything(sound: SoundBoard): void {
   sound.creak('near')
   sound.creak('below')
   sound.work(['weld'])
+  sound.run(UNDER_WAY)
+  sound.press()
+  sound.signal('aboard')
   for (const feel of FEELS) {
     sound.touch(feel)
   }
+}
+
+/** A boat under way: the reactor at half power, the propeller turning and the boat moving, heard from the control room */
+const UNDER_WAY: BoatMotion = {
+  reactor: 0.5,
+  thrust: 0.6,
+  speed: 0.4,
+  inEngineRoom: false,
 }
 
 describe('SoundBoard', () => {
@@ -795,6 +810,158 @@ describe('SoundBoard', () => {
 
       expect(() => sound.breathe(1)).not.toThrow()
       expect(sound.heartbeat(1)).toBe(false)
+    })
+  })
+
+  describe('bump', () => {
+    it('should not bump twice in a moment, so a scrape along rock doesn\'t rattle', () => {
+      vi.stubGlobal('AudioContext', FakeAudioContext)
+      const sound = new SoundBoard()
+      sound.unlock()
+      const bump: MissionEvent = {
+        kind: 'bump',
+        speed: 0.3,
+      }
+
+      sound.play(bump)
+      const once = audioLog.started.length
+      sound.play(bump)
+      expect(audioLog.started).toHaveLength(once)
+
+      latestContext().currentTime = 1
+      sound.play(bump)
+      expect(audioLog.started).toHaveLength(once * 2)
+    })
+  })
+
+  describe('run', () => {
+    it('should start the reactor, the propeller and the water past the hull once, and keep them going', () => {
+      vi.stubGlobal('AudioContext', FakeAudioContext)
+      const sound = new SoundBoard()
+      sound.unlock()
+
+      sound.run(UNDER_WAY)
+      const started = audioLog.started.length
+      sound.run({
+        ...UNDER_WAY,
+        thrust: 0.8,
+      })
+
+      expect(started).toBeGreaterThan(0)
+      expect(audioLog.started).toHaveLength(started)
+      expect(audioLog.stopped).toBe(0)
+    })
+
+    it('should stop only the reactor\'s sound while it is shut down, and start it again once it runs', () => {
+      vi.stubGlobal('AudioContext', FakeAudioContext)
+      const sound = new SoundBoard()
+      sound.unlock()
+      sound.run({
+        ...UNDER_WAY,
+        reactor: 0,
+      })
+      const others = audioLog.started.length
+
+      sound.run(UNDER_WAY)
+      const reactor = audioLog.started.length - others
+      sound.run({
+        ...UNDER_WAY,
+        reactor: 0,
+      })
+
+      expect(reactor).toBeGreaterThan(0)
+      expect(audioLog.stopped).toBe(reactor)
+    })
+
+    it('should stop every running sound while the boat isn\'t running', () => {
+      vi.stubGlobal('AudioContext', FakeAudioContext)
+      const sound = new SoundBoard()
+      sound.unlock()
+
+      sound.run(UNDER_WAY)
+      const started = audioLog.started.length
+      sound.run(null)
+
+      expect(audioLog.stopped).toBe(started)
+    })
+  })
+
+  describe('runningLoudness', () => {
+    it.each([
+      'reactor',
+      'propeller',
+      'water',
+    ] as const)('should make the %s louder the higher its level', (running) => {
+      expect(runningLoudness(running, 1, false)).toBeGreaterThan(runningLoudness(running, 0.5, false))
+      expect(runningLoudness(running, 0.5, false)).toBeGreaterThan(runningLoudness(running, 0.1, false))
+    })
+
+    it('should keep the propeller and the water silent while the boat lies still', () => {
+      expect(runningLoudness('propeller', 0, false)).toBe(0)
+      expect(runningLoudness('water', 0, false)).toBe(0)
+    })
+
+    it('should play the reactor and the propeller three times as loud in the engine room, and the water the same', () => {
+      expect(runningLoudness('reactor', 0.5, true)).toBeCloseTo(3 * runningLoudness('reactor', 0.5, false))
+      expect(runningLoudness('propeller', 0.5, true)).toBeCloseTo(3 * runningLoudness('propeller', 0.5, false))
+      expect(runningLoudness('water', 0.5, true)).toBe(runningLoudness('water', 0.5, false))
+    })
+  })
+
+  describe('press', () => {
+    it('should play a button going down once unlocked', () => {
+      vi.stubGlobal('AudioContext', FakeAudioContext)
+      const sound = new SoundBoard()
+      sound.unlock()
+
+      sound.press()
+
+      expect(audioLog.started.length).toBeGreaterThan(0)
+    })
+  })
+
+  describe('signal', () => {
+    it.each([
+      'aboard',
+      'ready',
+      'start',
+    ] as const)('should play the lobby\'s %s signal once unlocked', (signal) => {
+      vi.stubGlobal('AudioContext', FakeAudioContext)
+      const sound = new SoundBoard()
+      sound.unlock()
+
+      sound.signal(signal)
+
+      expect(audioLog.started.length).toBeGreaterThan(0)
+    })
+  })
+
+  describe('hush', () => {
+    it('should stop every looping sound and open the muffling, yet keep the context for the sounds after', () => {
+      vi.stubGlobal('AudioContext', FakeAudioContext)
+      const sound = new SoundBoard()
+      sound.unlock()
+      sound.breathe(1)
+      sound.run(UNDER_WAY)
+      sound.work(['oxygen'])
+      sound.play({
+        kind: 'vented',
+        turn: 0.5,
+        pressure: 60,
+      })
+      const loops = audioLog.started.length
+      const muffle = latestContext().filters[0]
+      if (muffle === undefined) {
+        throw new Error('No muffling filter')
+      }
+
+      sound.hush()
+      sound.press()
+
+      expect(audioLog.stopped).toBeGreaterThanOrEqual(loops)
+      expect(muffle.frequency.setTargetAtTime).toHaveBeenLastCalledWith(20000, expect.any(Number), expect.any(Number))
+      expect(audioLog.closed).toBe(0)
+      expect(audioLog.started.length).toBeGreaterThan(loops)
     })
   })
 

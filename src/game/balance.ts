@@ -62,6 +62,7 @@ const BALANCE_TABLE = {
   depthLeakChancePerSecond: scaled(0.03, 0.1), // chance each second below the limit that a seam opens
   depthLeakFullSizeBelow: 100, // metres below the limit at which a seam opens as the largest breach; shallower, a smaller one
   collisionMinimumSpeed: 0.6, // m/s: slower bumps do no harm
+  bumpMinimumSpeed: 0.1, // m/s: slower touches of rock make no sound, so a boat leaning on rock stays quiet
   collisionDamagePerSpeed: scaled(2.5, 5), // hull lost for each m/s of impact speed
   collisionLeakChancePerSpeed: scaled(0.08, 0.2), // chance of a leak for each m/s of impact speed
   collisionLeakFullSizeSpeed: 5, // m/s: hits at least this hard open the largest breach; softer ones a smaller one

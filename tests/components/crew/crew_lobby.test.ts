@@ -1,5 +1,7 @@
 import {describe, it, expect, vi, afterEach} from 'vitest'
 import {flushPromises, mount, type VueWrapper} from '@vue/test-utils'
+import {SoundBoard} from '@/audio/sound_board'
+import {SOUND_BOARD} from '@/audio/sound_board_key'
 import CrewLobby from '@/components/crew/crew_lobby.vue'
 import type {CrewMatch, CrewSeat, CrewStatus} from '@/net/crew_lobby'
 
@@ -50,6 +52,31 @@ function mountLobby(match: CrewMatch | null): VueWrapper {
       uid: 'sam',
     },
   })
+}
+
+/**
+ * Mounts the lobby as Sam's browser sees it, with a sound board whose signals are recorded.
+ * @param match The crew, or null while joining.
+ */
+function mountLobbyWithSound(match: CrewMatch | null) {
+  const sound = new SoundBoard()
+  const signal = vi.spyOn(sound, 'signal')
+  const wrapper = mount(CrewLobby, {
+    props: {
+      code: 'HF7M',
+      match: match,
+      uid: 'sam',
+    },
+    global: {
+      provide: {
+        [SOUND_BOARD as symbol]: sound,
+      },
+    },
+  })
+  return {
+    wrapper: wrapper,
+    signal: signal,
+  }
 }
 
 /**
@@ -143,6 +170,76 @@ describe('CrewLobby', () => {
 
     expect(wrapper.get('.crew-lobby-status').text()).toBe(line)
     expect(wrapper.get('.crew-lobby-status').classes('is-starting')).toBe(line === 'Starting')
+  })
+
+  describe('signals', () => {
+    it('should signal a crewmate coming aboard, a seat getting ready and the crew setting off, once each', async () => {
+      const {
+        wrapper,
+        signal,
+      } = mountLobbyWithSound(crew(2, {
+        sam: seat('Sam', 0, false),
+      }))
+
+      await wrapper.setProps({
+        match: crew(2, {
+          sam: seat('Sam', 0, false),
+          ana: seat('Ana', 1, false),
+        }),
+      })
+      await wrapper.setProps({
+        match: crew(2, {
+          sam: seat('Sam', 0, false),
+          ana: seat('Ana', 1, true),
+        }),
+      })
+      await wrapper.setProps({
+        match: crew(2, {
+          sam: seat('Sam', 0, true),
+          ana: seat('Ana', 1, true),
+        }),
+      })
+      await wrapper.setProps({
+        match: crew(2, {
+          sam: seat('Sam', 0, true),
+          ana: seat('Ana', 1, true),
+        }, 'playing'),
+      })
+
+      expect(signal.mock.calls.map(([kind]) => kind)).toEqual([
+        'aboard',
+        'ready',
+        'ready',
+        'start',
+      ])
+    })
+
+    it('should signal nothing for the crew as first found, nor for the player\'s own seat coming aboard', async () => {
+      const {
+        wrapper,
+        signal,
+      } = mountLobbyWithSound(null)
+
+      await wrapper.setProps({
+        match: crew(3, {
+          sam: seat('Sam', 0, false),
+          ana: seat('Ana', 1, true),
+        }),
+      })
+      await wrapper.setProps({
+        match: crew(3, {
+          ana: seat('Ana', 1, true),
+        }),
+      })
+      await wrapper.setProps({
+        match: crew(3, {
+          sam: seat('Sam', 0, false),
+          ana: seat('Ana', 1, true),
+        }),
+      })
+
+      expect(signal).not.toHaveBeenCalled()
+    })
   })
 
   it('should say it is joining the crew until the crew is known', () => {

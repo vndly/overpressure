@@ -589,6 +589,24 @@ Each entry: the idea, the date, why it was cut, and what was chosen instead. Gro
 - **Why cut:** passed over; the user keeps the "Leave the mission?" question.
 - **Instead:** back opens the Paused dialog, and its Leave mission button still asks first.
 
+### Other sonar zoom controls: a smooth knurled knob over a cream scale, In and Out push buttons with a lamp per range, scrolling or pinching the scope with the range printed on the glass
+
+- **Date:** 2026-12-11
+- **Why cut:** passed over in the sonar zoom review (https://claude.ai/artifact/GBTeWNbqDPDyZu3udd8VRV, round 1).
+- **Instead:** a stepped range switch: a bakelite pointer knob clicking between engraved stops on a dark plate, under the Auto switch.
+
+### Range switch variations: the scope jumping to the new range, a green lamp lit by the chosen stop, each range ring printing its distance
+
+- **Date:** 2026-12-11
+- **Why cut:** passed over in the sonar zoom review (https://claude.ai/artifact/GBTeWNbqDPDyZu3udd8VRV, round 2).
+- **Instead:** option B, "Glide": the picture eases to the new range in 350 ms; stops at 50, 100, 150 and 200 m.
+
+### The range switch as each player's own view
+
+- **Date:** 2026-12-11
+- **Why cut:** passed over; crewmates in the control room would see the knob in different places.
+- **Instead:** the switch is part of the boat, like the Auto switch: shared in crew play, showing whose hand last turned it.
+
 ## Rules
 
 ### Heat and steam pressure as two gauges
@@ -803,6 +821,7 @@ Each entry: the idea, the date, why it was cut, and what was chosen instead. Gro
 - **Why cut:** passed over; pinging nonstop would undo the blind control room, and rarer pings would make steering near rock too hard.
 - **Instead:** echoes still fade after about 4 s, but the next ping waits about 10 s, so the scope is dark most of the time.
 - **Brought back:** 2026-12-10, by the user in the blind rooms review (https://claude.ai/artifact/5B8LMJy3Nf444tfkdwWMZp, round 2): echoes fade after 5 s and the next ping waits 5 s, with the range cut to 100 m, so the small range keeps the control room blind instead of dark gaps.
+- **Changed:** 2026-12-11, by the user while planning the sonar's range switch: pings reach 200 m, so the switch's widest stops show real seabed. Passed over: a ping reaching as far as the switch's stop, keeping 100 m with a dark band round the picture at the wide stops, and stops only up to 100 m.
 
 ## Sound
 
@@ -857,6 +876,19 @@ Each entry: the idea, the date, why it was cut, and what was chosen instead. Gro
 - **Date:** 2026-12-09
 - **Why cut:** passed over; the user removed muting altogether.
 - **Instead:** sound is always on; there is no mute.
+
+### Other takes of the boat's running sounds, the soft bump, the button press and the lobby's signals
+
+- **Date:** 2026-12-11
+- **Why cut:** passed over in the sound bench's round 2 (https://claude.ai/artifact/My7xr2UfidPcQKhqbdDFBE).
+- **Instead:** for each sound, the take picked, over the ones passed over:
+  - Reactor running: a steam plant's rumble, feed pump thrum and faint steam hiss, over a turbo-generator's whine over the mains hum and a transformer's 50 Hz hum alone.
+  - Propeller: water churned by the blades, beating faster with thrust and hissing near full, over the shaft and reduction gears' whine and a soft low churn.
+  - Water past the hull: a dark rush with the hull's low modes ringing faintly, over a brightening rush and a dull flow with bubbles popping past.
+  - Soft bump: a low knock and the hull grating along stone, over a dull thud and a knock with gravel rattling down the hull.
+  - Button press: a bakelite key going down and coming back up, over a teleprinter key and a relay's clack.
+  - Lobby signals: soft blips like a scope's, over intercom chimes and an engine telegraph's bells.
+  - The running sounds as loud in every room (the bench's starting point), over the reactor and the propeller three times as loud in the engine room.
 
 ## Map
 
@@ -993,3 +1025,9 @@ Each entry: the idea, the date, why it was cut, and what was chosen instead. Gro
 - **Date:** 2026-12-11
 - **Why cut:** the user wanted the button inside the readout's frame.
 - **Instead:** one bakelite housing in the bottom left corner, the square bug button at its left and the phosphor readout to its right. The button's brass rim went too (2026-12-11): the user wanted it without the yellow border.
+
+### A sonar range slider and pay that follows difficulty in a crew's Tweak dialog
+
+- **Date:** 2026-12-11
+- **Why cut:** passed over when the crew tweaks were planned.
+- **Instead:** the Tweak dialog holds difficulty, starting fuel, starting battery and hold size; a ping's reach and the cargo's prices stay as the balance sets them.

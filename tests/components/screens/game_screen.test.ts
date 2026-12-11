@@ -647,6 +647,10 @@ describe('GameScreen', () => {
           room: 'engine',
         },
         {
+          kind: 'bump',
+          speed: 0.3,
+        },
+        {
           kind: 'mine',
           room: 'damage',
         },
@@ -660,6 +664,7 @@ describe('GameScreen', () => {
       await wait(50)
       expect(playedKinds(play)).toEqual([
         'collision',
+        'bump',
         'mine',
         'burst',
       ])
@@ -672,6 +677,7 @@ describe('GameScreen', () => {
       await wait(50)
       expect(playedKinds(play)).toEqual([
         'collision',
+        'bump',
         'mine',
         'burst',
       ])
@@ -1129,6 +1135,81 @@ describe('GameScreen', () => {
 
     expect(lever).toBeDefined()
     expect(touch).toHaveBeenCalled()
+  })
+
+  it('should play the boat\'s running sounds while the mission runs, louder in the engine room, and stop them while paused', async () => {
+    const run = vi.spyOn(SoundBoard.prototype, 'run')
+    const wrapper = await openMission()
+    const mission = missionOf(wrapper)
+    mission.helm.thrust = -0.5
+    mission.helm.actualThrust = -0.5
+    await wait(50)
+
+    expect(run).toHaveBeenLastCalledWith({
+      reactor: mission.reactor.power,
+      thrust: 0.5,
+      speed: expect.any(Number),
+      inEngineRoom: false,
+    })
+
+    await press('3')
+    await wait(3500)
+    expect(run).toHaveBeenLastCalledWith(expect.objectContaining({
+      inEngineRoom: true,
+    }))
+
+    mission.reactor.shutdownSeconds = 10
+    await wait(50)
+    expect(run).toHaveBeenLastCalledWith(expect.objectContaining({
+      reactor: 0,
+    }))
+
+    await press('p')
+    await wait(50)
+    expect(run).toHaveBeenLastCalledWith(null)
+  })
+
+  it('should stop the boat\'s running sounds when the tab goes into the background, where frames stop but sound plays on', async () => {
+    const run = vi.spyOn(SoundBoard.prototype, 'run')
+    await openMission()
+    await wait(50)
+    expect(run).toHaveBeenLastCalledWith(expect.objectContaining({
+      inEngineRoom: false,
+    }))
+
+    await hideTab()
+
+    expect(run).toHaveBeenLastCalledWith(null)
+  })
+
+  it('should leave the room strip\'s and the room\'s buttons to their own sounds, and press the dialogs\' buttons', async () => {
+    const pressed = vi.spyOn(SoundBoard.prototype, 'press')
+    await router.push('/')
+    const wrapper = await openMission('', true)
+
+    await wrapper.get('.room-strip button').trigger('click')
+    await wrapper.get('.game-room button').trigger('click')
+    expect(pressed).not.toHaveBeenCalled()
+
+    await press('p')
+    await pausedDialog(wrapper).get('button').trigger('click')
+    expect(pressed).toHaveBeenCalledTimes(1)
+  })
+
+  it('should hush the app\'s sound board on leaving the mission, keeping it for the screens after', async () => {
+    const hush = vi.spyOn(SoundBoard.prototype, 'hush')
+    const close = vi.spyOn(SoundBoard.prototype, 'close')
+    const wrapper = await openMission('', true)
+
+    await press('Escape')
+    await button(wrapper, 'Leave mission').trigger('click')
+    await flushPromises()
+    await button(wrapper, 'Leave').trigger('click')
+    await flushPromises()
+
+    expect(wrapper.findComponent(GameScreen).exists()).toBe(false)
+    expect(hush).toHaveBeenCalledTimes(1)
+    expect(close).not.toHaveBeenCalled()
   })
 
   it('should show the frame loop\'s readout on the dev server, its numbers filled in once a second has gone by', async () => {

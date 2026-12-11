@@ -9,6 +9,20 @@ import type {HeldAction, MissionEvent} from '@/game/mission'
 /** A control's feel under the hand: a lever's notch or a named setting, the power valve's ratchet, a wire going in or refused */
 export type ControlFeel = 'notch' | 'stop' | 'ratchet' | 'seated' | 'refused' | 'snap'
 
+/** What the boat's running sounds follow, read off the mission on every frame */
+export interface BoatMotion {
+  reactor: number // the reactor's power, 0 to 1; 0 while it doesn't run
+  thrust: number // how hard the propeller turns, 0 to 1, ahead or astern
+  speed: number // the boat's speed, 0 to 1 of its top speed
+  inEngineRoom: boolean // whether the player stands in the engine room, which the reactor and the propeller fill
+}
+
+/** A sound the boat makes for as long as it runs */
+export type RunningSound = 'reactor' | 'propeller' | 'water'
+
+/** A signal the crew lobby plays: a crewmate coming aboard, a computer ready to set off, the crew setting off */
+export type CrewSignal = 'aboard' | 'ready' | 'start'
+
 /** A held job with a sound of its own for as long as it gets done */
 type WorkSound = 'weld' | 'extinguish' | 'extract' | 'oxygen' | 'hydraulics'
 
@@ -32,6 +46,34 @@ const WORK_SOUNDS: readonly WorkSound[] = [
   'oxygen',
   'hydraulics',
 ]
+
+/** The boat's running sounds */
+const RUNNING_SOUNDS: readonly RunningSound[] = [
+  'reactor',
+  'propeller',
+  'water',
+]
+
+/** Each running sound's loudness at its loudest, out of the engine room: a bed under every other sound */
+const RUNNING_VOLUMES: Record<RunningSound, number> = {
+  reactor: 0.3,
+  propeller: 0.1,
+  water: 0.2,
+}
+
+/** The lobby's signals: soft blips like a scope's, each signal's pitches in turn, in hertz */
+const SIGNAL_BLIPS: Record<CrewSignal, readonly number[]> = {
+  aboard: [
+    900,
+    1350,
+  ],
+  ready: [1350],
+  start: [
+    900,
+    1200,
+    1600,
+  ],
+}
 
 /** How long each ready-made stretch lasts before it loops, in seconds */
 const SAMPLE_SECONDS: Record<SampleKind, number> = {
@@ -83,6 +125,15 @@ const VENT_MAX_VOLUME = 0.5 // the hiss at its loudest
 const VENT_RISE_SECONDS = 0.005 // how long the hiss takes to rise to what a turn feeds it, so the rise never clicks
 const STEEL_ROOM_SECONDS = 0.9 // how long the steel room's echo rings on
 const STEEL_ROOM_LEVEL = 0.55 // how loud the steel room's echo is against the sound itself
+const ENGINE_ROOM_BOOST = 3 // how much louder the reactor and the propeller sound in the engine room
+const STILL_PROPELLER = 0.02 // thrust below which the propeller makes no sound
+const RUNNING_FADE_IN_SECONDS = 1.2 // how long a running sound takes to fade in as it starts
+const RUNNING_GLIDE_SECONDS = 0.4 // how quickly a running sound's loudness follows its level
+const BUMP_HIT_SPEED = 0.6 // m/s: the speed from which a touch of rock is a hit (the balance's collisionMinimumSpeed), where a bump is loudest
+const BUMP_GAP_SECONDS = 0.25 // the least time between two bumps, so a scrape along rock doesn't rattle
+const BUMP_VOLUME = 0.5 // a bump's loudness at its hardest
+const PRESS_VOLUME = 0.6 // a button's loudness going down
+const SIGNAL_VOLUME = 0.5 // the lobby's signals' loudness
 const MUFFLE_OPEN_HZ = 20000 // the muffling filter's cutoff with air enough: every sound as it is
 const MUFFLE_SHUT_HZ = 600 // the muffling filter's cutoff with the air gone: only the low notes get through
 const MUFFLE_FLAT_Q_DB = 20 * Math.log10(Math.SQRT1_2) // a low-pass filter's resonance, which Web Audio reads in dB, for an edge with no bump
@@ -102,6 +153,46 @@ const HULL_MODES: readonly number[] = [
   611,
   947,
 ]
+
+/**
+ * How loud a running sound plays: the reactor's from a floor as it runs at all, the propeller's and the water's from
+ * silence with the boat still; the reactor and the propeller louder in the engine room.
+ * @param sound The running sound.
+ * @param level What it follows, 0 to 1: the reactor's power, the propeller's thrust or the boat's speed.
+ * @param inEngineRoom Whether the player stands in the engine room.
+ */
+export function runningLoudness(sound: RunningSound, level: number, inEngineRoom: boolean): number {
+  const clamped = Math.min(1, Math.max(0, level))
+  let shape: number
+  switch (sound) {
+    case 'reactor':
+      shape = clamped > 0 ? 0.4 + 0.6 * clamped : 0
+      break
+    case 'propeller':
+      shape = clamped < STILL_PROPELLER ? 0 : clamped ** 0.7
+      break
+    case 'water':
+      shape = clamped ** 1.2
+  }
+  const boost = inEngineRoom && sound !== 'water' ? ENGINE_ROOM_BOOST : 1
+  return shape * RUNNING_VOLUMES[sound] * boost
+}
+
+/**
+ * What a running sound follows in the boat's motion.
+ * @param motion The boat's motion.
+ * @param sound The running sound.
+ */
+function runningLevel(motion: BoatMotion, sound: RunningSound): number {
+  switch (sound) {
+    case 'reactor':
+      return motion.reactor
+    case 'propeller':
+      return motion.thrust
+    case 'water':
+      return motion.speed
+  }
+}
 
 /**
  * Whether a held job has a sound of its own.
@@ -254,9 +345,120 @@ function wobble(context: BaseAudioContext, param: AudioParam, rate: number, dept
 }
 
 /**
+ * The reactor's steam plant running: a deep rumble, the feed pump's slow thrum and steam hissing faintly in the pipes,
+ * all rising with the power; the pump runs down as it stops.
+ * @param context The audio context.
+ * @param volume The loop's volume control.
+ * @param noise White noise.
+ */
+function steamPlantParts(context: AudioContext, volume: GainNode, noise: AudioBuffer): Omit<LoopParts, 'volume'> {
+  const rumble = loopedNode(context, noise)
+  const rumbleFilter = filterNode(context, 'lowpass', 110, 0.7)
+  rumble.connect(rumbleFilter).connect(gainNode(context, 1.4)).connect(volume)
+  const pump = oscillatorNode(context, 'sawtooth', 30)
+  pump.connect(filterNode(context, 'lowpass', 160, 0.7)).connect(gainNode(context, 0.22)).connect(volume)
+  const steam = loopedNode(context, noise)
+  const steamLevel = gainNode(context, 0.02)
+  steam.connect(filterNode(context, 'highpass', 5000, 0.7)).connect(steamLevel).connect(volume)
+  let steeredLevel = -1 // the level last steered to, so a level that barely moved sets nothing
+  return {
+    sources: [
+      rumble,
+      pump,
+      steam,
+      wobble(context, pump.frequency, 0.3, 0.8),
+    ],
+    release: 1.4,
+    steer: (power, at) => {
+      if (Math.abs(power - steeredLevel) < 0.01) {
+        return
+      }
+      steeredLevel = power
+      rumbleFilter.frequency.setTargetAtTime(90 + 160 * power, at, 0.6)
+      pump.frequency.setTargetAtTime(28 + 18 * power, at, 0.6)
+      steamLevel.gain.setTargetAtTime(0.01 + 0.05 * power, at, 0.6)
+    },
+    windDown: (at, seconds) => {
+      pump.frequency.setTargetAtTime(12, at, seconds / 2)
+    },
+  }
+}
+
+/**
+ * The propeller turning: water churned by its blades, beating faster with the thrust, with a cavitating hiss near full
+ * thrust; the beat slows as it stops.
+ * @param context The audio context.
+ * @param volume The loop's volume control.
+ * @param noise White noise.
+ */
+function propellerParts(context: AudioContext, volume: GainNode, noise: AudioBuffer): Omit<LoopParts, 'volume'> {
+  const water = loopedNode(context, noise)
+  const waterFilter = filterNode(context, 'lowpass', 300, 0.8)
+  const beat = gainNode(context, 0.5)
+  water.connect(waterFilter).connect(beat).connect(gainNode(context, 1.4)).connect(volume)
+  const blades = oscillatorNode(context, 'sine', 2)
+  blades.connect(gainNode(context, 0.45)).connect(beat.gain)
+  const cavitation = loopedNode(context, noise)
+  const cavitationLevel = gainNode(context, 0)
+  cavitation.connect(filterNode(context, 'bandpass', 2600, 0.8)).connect(cavitationLevel).connect(volume)
+  let steeredLevel = -1 // the level last steered to, so a level that barely moved sets nothing
+  return {
+    sources: [
+      water,
+      blades,
+      cavitation,
+    ],
+    release: 1.2,
+    steer: (thrust, at) => {
+      if (Math.abs(thrust - steeredLevel) < 0.01) {
+        return
+      }
+      steeredLevel = thrust
+      blades.frequency.setTargetAtTime(1.5 + 9 * thrust, at, 0.5)
+      waterFilter.frequency.setTargetAtTime(260 + 420 * thrust, at, 0.5)
+      cavitationLevel.gain.setTargetAtTime(0.12 * Math.max(0, thrust - 0.6) / 0.4, at, 0.5)
+    },
+    windDown: (at, seconds) => {
+      blades.frequency.setTargetAtTime(0.5, at, seconds / 2)
+    },
+  }
+}
+
+/**
+ * Water flowing past the hull: a dark rush, with the hull's low modes ringing faintly in it, both rising with speed.
+ * @param context The audio context.
+ * @param volume The loop's volume control.
+ * @param noise White noise.
+ */
+function hullFlowParts(context: AudioContext, volume: GainNode, noise: AudioBuffer): Omit<LoopParts, 'volume'> {
+  const flow = loopedNode(context, noise)
+  const dark = filterNode(context, 'lowpass', 160, 0.6)
+  flow.connect(dark).connect(gainNode(context, 0.5)).connect(volume)
+  const modes = gainNode(context, 0.4)
+  modes.connect(volume)
+  for (const mode of HULL_MODES.slice(0, 4)) {
+    flow.connect(filterNode(context, 'bandpass', mode, 25)).connect(gainNode(context, 2.2)).connect(modes)
+  }
+  let steeredLevel = -1 // the level last steered to, so a level that barely moved sets nothing
+  return {
+    sources: [flow],
+    release: 1.5,
+    steer: (speed, at) => {
+      if (Math.abs(speed - steeredLevel) < 0.01) {
+        return
+      }
+      steeredLevel = speed
+      dark.frequency.setTargetAtTime(140 + 400 * speed, at, 0.6)
+      modes.gain.setTargetAtTime(0.2 + 0.9 * speed, at, 0.6)
+    },
+  }
+}
+
+/**
  * Plays a sound for each mission event (the walk's footsteps among them), the hull's creak near the depth limit, the
- * alarm klaxon, the held job getting done, the feel of the controls under the hand and, short of air, a heartbeat over
- * every other sound muffled. Nothing plays until `unlock` runs from a user gesture, as browsers require.
+ * alarm klaxon, the held job getting done, the boat's running sounds, the feel of the controls under the hand and,
+ * short of air, a heartbeat over every other sound muffled; around the mission, buttons going down and the crew lobby's
+ * signals. Nothing plays until `unlock` runs from a user gesture, as browsers require.
  */
 export class SoundBoard {
   private context: AudioContext | null = null // created on the first user gesture
@@ -271,6 +473,8 @@ export class SoundBoard {
   private readonly samples = new Map<SampleKind, AudioBuffer>() // the ready-made stretches made so far
   private nextCreakAt = 0 // context time before which the hull won't creak again
   private readonly workLoops = new Map<WorkSound, SoundLoop>() // the sound of each kind of job getting done within earshot
+  private readonly runningLoops = new Map<RunningSound, SoundLoop>() // the boat's running sounds that play
+  private lastBumpAt = -Infinity // context time the hull last bumped rock
   private ventLoop: SoundLoop | null = null // the vent valve's hiss, while it lasts
   private ventVolume = 0 // the loudness the hiss rose to at ventAt, from which it dies away
   private ventAt = 0 // context time the hiss reached ventVolume
@@ -321,7 +525,20 @@ export class SoundBoard {
     this.steelRoom = null
     this.samples.clear()
     this.workLoops.clear()
+    this.runningLoops.clear()
     this.ventLoop = null
+  }
+
+  /**
+   * Stops every sound that plays on, the boat's running sounds, held jobs and the vent's hiss, and opens the muffling,
+   * keeping the audio context for the screens after a mission.
+   */
+  hush(): void {
+    this.work([])
+    this.run(null)
+    this.ventLoop?.stop()
+    this.ventLoop = null
+    this.breathe(0)
   }
 
   /**
@@ -335,6 +552,9 @@ export class SoundBoard {
         return
       case 'collision':
         this.clang(Math.min(1, event.speed / 5))
+        return
+      case 'bump':
+        this.scrape(event.speed)
         return
       case 'mine':
         this.boom()
@@ -424,6 +644,62 @@ export class SoundBoard {
       }
       loop?.steer(level)
     }
+  }
+
+  /**
+   * Keeps the boat's running sounds going while it runs, each following its level: the reactor's steam plant, the
+   * propeller's blades and the water past the hull; call on every frame. A sound with nothing to follow stops, as do
+   * all of them while the boat isn't running.
+   * @param motion The boat's motion, or null while the mission doesn't run.
+   */
+  run(motion: BoatMotion | null): void {
+    for (const sound of RUNNING_SOUNDS) {
+      const level = motion === null ? 0 : runningLevel(motion, sound)
+      const loudness = motion === null || this.output() === null ? 0 : runningLoudness(sound, level, motion.inEngineRoom)
+      let loop = this.runningLoops.get(sound) ?? null
+      if (loudness <= 0) {
+        loop?.stop()
+        this.runningLoops.delete(sound)
+        continue
+      }
+      if (loop === null || loop.over) {
+        loop = this.startRunningLoop(sound, loudness)
+        if (loop === null) {
+          continue
+        }
+        this.runningLoops.set(sound, loop)
+      }
+      loop.steer(level)
+      loop.fadeTo(loudness, RUNNING_GLIDE_SECONDS)
+    }
+  }
+
+  /**
+   * A button going down under the finger, on the screens around a mission: a firm bakelite key's thock as it goes
+   * down, and its click coming back up.
+   */
+  press(): void {
+    this.crack(2800, 0.2 * PRESS_VOLUME, 0.012, 0, 2)
+    this.tone(170, 'sine', 0.13 * PRESS_VOLUME, {
+      attack: 0.002,
+      decay: 0.05,
+    }, 0, 120)
+    this.crack(1300, 0.09 * PRESS_VOLUME, 0.018, 0.07, 2)
+  }
+
+  /**
+   * Plays one of the crew lobby's signals: soft blips like a scope's, rising for a crewmate coming aboard, one for a
+   * computer ready, three climbing as the crew sets off.
+   * @param signal What happened in the lobby.
+   */
+  signal(signal: CrewSignal): void {
+    const spacing = signal === 'start' ? 0.14 : 0.12
+    this.inSteelRoom(() => {
+      SIGNAL_BLIPS[signal].forEach((pitch, index) => this.tone(pitch, 'sine', 0.09 * SIGNAL_VOLUME, {
+        attack: 0.004,
+        decay: 0.12,
+      }, index * spacing))
+    })
   }
 
   /**
@@ -629,6 +905,26 @@ export class SoundBoard {
         return this.oxygenLoop()
       case 'hydraulics':
         return this.hydraulicPumpLoop()
+    }
+  }
+
+  /**
+   * Starts one of the boat's running sounds.
+   * @param sound The running sound.
+   * @param volume The loudness to fade in to.
+   */
+  private startRunningLoop(sound: RunningSound, volume: number): SoundLoop | null {
+    const noise = this.noise
+    if (noise === null) {
+      return null
+    }
+    switch (sound) {
+      case 'reactor':
+        return this.startLoop((context, loopVolume) => steamPlantParts(context, loopVolume, noise), volume, RUNNING_FADE_IN_SECONDS)
+      case 'propeller':
+        return this.startLoop((context, loopVolume) => propellerParts(context, loopVolume, noise), volume, RUNNING_FADE_IN_SECONDS)
+      case 'water':
+        return this.startLoop((context, loopVolume) => hullFlowParts(context, loopVolume, noise), volume, RUNNING_FADE_IN_SECONDS)
     }
   }
 
@@ -1463,6 +1759,32 @@ export class SoundBoard {
       decay: 0.45,
     }, 'lowpass', 1, 0.18)
     this.crack(1500, 0.07, 0.02, 0.45)
+  }
+
+  /**
+   * The hull bumping rock too softly to do harm: a low knock through the boat, then the hull grating along stone,
+   * longer the harder the bump. Bumps closer together than a moment play once.
+   * @param speed The bump's speed, in m/s.
+   */
+  private scrape(speed: number): void {
+    const context = this.context
+    if (context === null || context.currentTime - this.lastBumpAt < BUMP_GAP_SECONDS) {
+      return
+    }
+    this.lastBumpAt = context.currentTime
+    const strength = Math.min(1, speed / BUMP_HIT_SPEED)
+    const level = BUMP_VOLUME * (0.35 + 0.65 * strength)
+    this.inSteelRoom(() => {
+      this.tone(55, 'sine', 0.3 * level, {
+        attack: 0.006,
+        decay: 0.3,
+      }, 0, 42)
+      this.noiseBurst(900, 0.22 * level, {
+        attack: 0.05,
+        decay: 0.3 + 0.4 * strength,
+      }, 'bandpass', 2, 0.03, 320)
+      this.playStretch('crunch', 0.3 * level, 0.04, 0.35 + 0.45 * strength, 'bandpass', 1100)
+    })
   }
 
   /**

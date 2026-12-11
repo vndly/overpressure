@@ -1,6 +1,7 @@
 import {describe, it, expect, vi, afterEach, beforeEach} from 'vitest'
 import {enableAutoUnmount, flushPromises, mount, type VueWrapper} from '@vue/test-utils'
 import App from '@/app.vue'
+import {SoundBoard} from '@/audio/sound_board'
 import ControlRoom from '@/components/rooms/control_room.vue'
 import GameScreen from '@/components/screens/game_screen.vue'
 import HomeScreen from '@/components/screens/home_screen.vue'
@@ -136,6 +137,63 @@ describe('App', () => {
       'Sam',
       'Ada (you)',
     ])
+  })
+
+  describe('button sounds', () => {
+    it('should play a button going down for every button and link pressed on the home screen', async () => {
+      const press = vi.spyOn(SoundBoard.prototype, 'press')
+      await router.push('/')
+      const wrapper = mount(App, {
+        global: {
+          plugins: [router],
+        },
+        attachTo: document.body,
+      })
+      await flushPromises()
+
+      await button(wrapper, 'Settings').trigger('click')
+      expect(press).toHaveBeenCalledTimes(1)
+      await button(wrapper, 'Cancel').trigger('click')
+      expect(press).toHaveBeenCalledTimes(2)
+      await wrapper.get('.home-card a').trigger('click')
+      await flushPromises()
+      expect(press).toHaveBeenCalledTimes(3)
+    })
+
+    it('should play nothing for a disabled button', async () => {
+      window.localStorage.clear()
+      loadPlayerName()
+      const press = vi.spyOn(SoundBoard.prototype, 'press')
+      await router.push('/')
+      const wrapper = mount(App, {
+        global: {
+          plugins: [router],
+        },
+        attachTo: document.body,
+      })
+      await flushPromises()
+
+      button(wrapper, 'Continue').element.dispatchEvent(new MouseEvent('click', {
+        bubbles: true,
+      }))
+
+      expect(press).not.toHaveBeenCalled()
+    })
+
+    it('should close the sound board with the app', async () => {
+      const close = vi.spyOn(SoundBoard.prototype, 'close')
+      await router.push('/')
+      const wrapper = mount(App, {
+        global: {
+          plugins: [router],
+        },
+      })
+      await flushPromises()
+
+      wrapper.unmount()
+
+      expect(close).toHaveBeenCalledTimes(1)
+    })
   })
 
   describe('name screen', () => {

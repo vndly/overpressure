@@ -1,6 +1,5 @@
-## Multiplayer
+## Low priority
 
-- add difficulty level when starting a match (for playtesting)
 - create new maps
 - how to make the rooms more balanced so there is the same amount of work to do in each of them
 - translate the game to spanish and french

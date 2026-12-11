@@ -1,8 +1,10 @@
 <!-- A crew's lobby, over the home screen's photograph while every computer paints the rooms: the map's chart, the crew's
      code to read out, a lamp per seat (dark empty, flashing amber while that computer gets the boat ready, green once it
-     is ready), a status line, and Leave -->
+     is ready), a status line, and Leave; a signal sounds as a crewmate comes aboard, a seat gets ready and the crew sets
+     off -->
 <script setup lang="ts">
-import {computed} from 'vue'
+import {computed, inject, watch} from 'vue'
+import {SOUND_BOARD} from '@/audio/sound_board_key'
 import IndicatorLamp from '@/components/controls/indicator_lamp.vue'
 import PaperChart from '@/components/displays/paper_chart.vue'
 import {vWorn} from '@/components/rooms/part_paint'
@@ -50,6 +52,27 @@ const LAMPS: Record<SeatState, {state: 'off' | 'on' | 'blink',
     reading: 'ready',
   },
 }
+
+const sound = inject(SOUND_BOARD, null) // plays the crew's signals; none where no board is handed down
+
+// One signal for each news of the crew, the most telling: the crew setting off, a crewmate coming aboard, a seat
+// getting ready. Nothing for the crew as first found, nor for the player's own seat, taken again or not
+watch(() => props.match, (match, previous) => {
+  if (sound === null || match === null || previous === null || previous === undefined) {
+    return
+  }
+  const seats = Object.entries(match.seats)
+  if (previous.status === 'lobby' && match.status !== 'lobby') {
+    sound.signal('start')
+  } else if (seats.some(([uid]) => uid !== props.uid && previous.seats[uid] === undefined)) {
+    sound.signal('aboard')
+  } else if (seats.some(([
+    uid,
+    seat,
+  ]) => seat.ready && previous.seats[uid]?.ready === false)) {
+    sound.signal('ready')
+  }
+})
 
 /** The crew's map's seabed */
 const map = computed(() => catalogMap(props.match !== null && isMapId(props.match.map) ? props.match.map : DEFAULT_MAP))

@@ -1425,6 +1425,65 @@ describe('Mission', () => {
       expect(mission.takeEvents().some((event) => event.kind === 'collision')).toBe(true)
     })
 
+    it('should turn the propeller with the thrust the hydraulics reached, and not at all while the helm has no power', () => {
+      const mission = testMission()
+      mission.helm.thrust = 0.8
+      mission.helm.actualThrust = 0.5
+      expect(mission.propellerThrust).toBe(0.5)
+
+      mission.breakers.tripped.push({
+        system: 'helm',
+        puzzleSeed: 1,
+      })
+
+      expect(mission.propellerThrust).toBe(0)
+    })
+
+    it('should tell of a soft bump against rock, doing no harm', () => {
+      const mission = new Mission({
+        layout: WALLED_SEA,
+        crewSize: 1,
+        seed: 1,
+      })
+      mission.body.x = 480
+      mission.body.velocityX = 0.4
+
+      run(mission, 1)
+
+      const events = mission.takeEvents()
+      const bumps = events.flatMap((event) => event.kind === 'bump' ? [event.speed] : [])
+      expect(bumps).toHaveLength(1)
+      expect(first(bumps)).toBeGreaterThanOrEqual(mission.balance.bumpMinimumSpeed)
+      expect(first(bumps)).toBeLessThan(mission.balance.collisionMinimumSpeed)
+      expect(events.some((event) => event.kind === 'collision')).toBe(false)
+      expect(mission.hull.strength).toBe(100)
+      expect(mission.breakers.tripped).toEqual([])
+    })
+
+    it('should tell of nothing for a touch of rock slower than a bump, nor for a hit, which is a collision', () => {
+      const touching = new Mission({
+        layout: WALLED_SEA,
+        crewSize: 1,
+        seed: 1,
+      })
+      touching.body.x = 480
+      touching.body.velocityX = touching.balance.bumpMinimumSpeed / 2
+      const hitting = new Mission({
+        layout: WALLED_SEA,
+        crewSize: 1,
+        seed: 1,
+      })
+      hitting.body.x = 480
+      hitting.body.velocityX = 3
+
+      run(touching, 1)
+      run(hitting, 1)
+
+      expect(touching.takeEvents().filter((event) => event.kind === 'bump' || event.kind === 'collision')).toEqual([])
+      const hits = hitting.takeEvents().map((event) => event.kind).filter((kind) => kind === 'bump' || kind === 'collision')
+      expect(hits).toEqual(['collision'])
+    })
+
     it('should open a breach larger the harder the hit, the largest from a set speed up', () => {
       // Every hit opens a leak, so each one's size can be checked
       vi.spyOn(Random.prototype, 'chance').mockReturnValue(true)
@@ -3081,6 +3140,14 @@ describe('Mission', () => {
       run(mission, 2)
       expect(mission.takeEvents().filter((event) => event.kind === 'collision')).toEqual([])
       expect(mission.hull.strength).toBe(100)
+    })
+
+    it('should leave a soft bump against rock to the host', () => {
+      const mission = follower(WALLED_SEA)
+      mission.body.x = 480
+      mission.body.velocityX = 0.4
+      run(mission, 1)
+      expect(mission.takeEvents().filter((event) => event.kind === 'bump')).toEqual([])
     })
 
     it('should leave a mine to the host', () => {
