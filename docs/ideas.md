@@ -1,6 +1,7 @@
 - Reactor sound
 - Do we have collision sounds?
 - Add sonar zoom in/out feature
+- Start the reactor at the minimum to do not charge but do not lose batter?
 
 ---
 
