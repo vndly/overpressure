@@ -1,10 +1,40 @@
 /**
  * The side of a crew mission on a computer that isn't the host's: its mission follows the host's state without losing
- * its own player's walk or the actions the host hasn't applied yet, and each event plays once.
+ * its own player's walk or the actions the host hasn't applied yet, and each event plays once: the player's own from
+ * this computer's mission (a leak sealed, a fire put out or a deposit taken from the host's too, should it get there
+ * first; cargo let out or burnt from the host's alone), and everyone else's from the host's.
  */
 import type {CrewInput} from '@/game/crew_input'
 import type {Mission, MissionEvent} from '@/game/mission'
 import type {HostPayload, InputMessage} from '@/net/crew_message'
+
+/**
+ * The player's own events told only by the host's: a unit of cargo let out or burnt takes from the hold, which only the
+ * host's state keeps, so this computer's mission can tell of one twice, after a state gives the unit back, or never,
+ * after a state takes it first
+ */
+const HOST_TOLD_KINDS: readonly MissionEvent['kind'][] = [
+  'dumped',
+  'burnt',
+]
+
+/**
+ * The key of a job's end that a host state can set back or past, so the player's own mission tells of it again or never:
+ * a leak sealed, a fire put out, a deposit taken; null for any other event.
+ * @param event The event.
+ */
+function jobEnd(event: MissionEvent): string | null {
+  switch (event.kind) {
+    case 'sealed':
+      return `leak ${event.leakId}`
+    case 'extinguished':
+      return `fire ${event.fireId}`
+    case 'extracted':
+      return `deposit ${event.depositId}`
+    default:
+      return null
+  }
+}
 
 /**
  * Numbers this computer's player's actions; takes in the host's states, keeping the local crew member's walk and
@@ -17,6 +47,8 @@ export class SnapshotFollower {
   private nextSeq: number // the number the next action gets
   private lastEventSeq = 0 // the host's last event handed out to play
   private held: MissionEvent[] = [] // the local player's own events taken out of the mission before a state came in
+  private jobEndsHeard = new Set<string>() // the player's own job ends already played, or already past when this computer joined
+  private primed = false // whether a host state came in yet
 
   /**
    * Follows the host for a mission.
@@ -103,10 +135,24 @@ export class SnapshotFollower {
         continue
       }
       this.lastEventSeq = numbered.seq
-      if (!('member' in numbered.event) || numbered.event.member !== local) {
-        toPlay.push(numbered.event)
+      const event = numbered.event
+      const end = jobEnd(event)
+      if (!('member' in event) || event.member !== local) {
+        toPlay.push(event)
+      } else if (HOST_TOLD_KINDS.includes(event.kind)) {
+        if (this.primed) {
+          toPlay.push(event)
+        }
+      } else if (end !== null && !this.jobEndsHeard.has(end)) {
+        // The host's word on the player's own job end: played now if this computer never got there, unless it ended
+        // before this computer came in, as after a reload
+        this.jobEndsHeard.add(end)
+        if (this.primed) {
+          toPlay.push(event)
+        }
       }
     }
+    this.primed = true
     return toPlay
   }
 
@@ -124,11 +170,25 @@ export class SnapshotFollower {
   }
 
   /**
-   * The events tagged with the local crew member.
+   * The events to play of those tagged with the local crew member: a job's end once, though a host state set the work
+   * back and the local mission finished it again; none of those the host alone tells of.
    * @param events Events from the local mission.
    */
   private ownEvents(events: MissionEvent[]): MissionEvent[] {
     const local = this.mission.localMember
-    return events.filter((event) => 'member' in event && event.member === local)
+    return events.filter((event) => {
+      if (!('member' in event) || event.member !== local || HOST_TOLD_KINDS.includes(event.kind)) {
+        return false
+      }
+      const end = jobEnd(event)
+      if (end === null) {
+        return true
+      }
+      if (this.jobEndsHeard.has(end)) {
+        return false
+      }
+      this.jobEndsHeard.add(end)
+      return true
+    })
   }
 }

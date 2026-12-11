@@ -175,6 +175,47 @@ describe('CrewLink', () => {
     expect(await crew.database.client('ana').get(`${crew.path}/inputs`)).toBeNull()
   })
 
+  it.each([
+    [
+      'a hold naming no job',
+      {
+        kind: 'hold',
+      },
+    ],
+    [
+      'a lever set to no number',
+      {
+        kind: 'thrust',
+        value: 'full',
+      },
+    ],
+    [
+      'an action the game doesn\'t know',
+      {
+        kind: 'selfDestruct',
+      },
+    ],
+  ])('should apply nothing of a crewmate\'s message holding %s, and go on with the next', async (_, input) => {
+    crew = await crewOfThree()
+    place(crew, 1, 'pilot')
+    const ben = crew.database.client('ben')
+
+    await ben.push(`${crew.path}/inputs/ben`, {
+      seq: 1,
+      at: {
+        position: ROOMS_BOW_TO_STERN.indexOf('pilot'),
+        destination: 'pilot',
+      },
+      input: input,
+    })
+    run(crew, 0.5)
+    expect(crew.ana.mission.helm.thrust).toBe(0)
+    crew.ben.mission.walkTo('engine')
+    run(crew, 3)
+
+    expect(crew.ana.mission.crewMembers[1]?.room).toBe('engine')
+  })
+
   it('should play a crewmate\'s sounds from the host\'s state, once, on every other computer', async () => {
     crew = await crewOfThree()
     place(crew, 1, 'damage')

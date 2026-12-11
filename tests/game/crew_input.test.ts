@@ -1,0 +1,163 @@
+import {describe, it, expect} from 'vitest'
+import {isCrewInput} from '@/game/crew_input'
+
+describe('crew input', () => {
+  describe('isCrewInput', () => {
+    it.each([
+      {
+        kind: 'walk',
+        room: 'engine',
+      },
+      {
+        kind: 'hold',
+        action: {
+          kind: 'oxygen',
+        },
+      },
+      {
+        kind: 'hold',
+        action: {
+          kind: 'weld',
+          leakId: 3,
+        },
+      },
+      {
+        kind: 'hold',
+        action: {
+          kind: 'dump',
+          resource: 'gold',
+        },
+      },
+      {
+        kind: 'release',
+      },
+      {
+        kind: 'ventValve',
+        radians: -0.5,
+      },
+      {
+        kind: 'thrust',
+        value: 0.75,
+      },
+      {
+        kind: 'ping',
+      },
+      {
+        kind: 'sonarAuto',
+        on: true,
+      },
+      {
+        kind: 'chartMark',
+        point: {
+          x: 10,
+          y: 20,
+        },
+      },
+      {
+        kind: 'resetBreaker',
+        system: 'sonar',
+      },
+      {
+        kind: 'takeTool',
+        tool: 'welder',
+      },
+    ])('should take $kind', (input) => {
+      expect(isCrewInput(input)).toBe(true)
+    })
+
+    it.each([
+      [
+        'nothing',
+        null,
+      ],
+      [
+        'a list',
+        [],
+      ],
+      [
+        'a kind the game doesn\'t know',
+        {
+          kind: 'selfDestruct',
+        },
+      ],
+      [
+        'a walk to no room',
+        {
+          kind: 'walk',
+          room: 'galley',
+        },
+      ],
+      [
+        'a hold naming no job',
+        {
+          kind: 'hold',
+        },
+      ],
+      [
+        'a weld naming no leak',
+        {
+          kind: 'hold',
+          action: {
+            kind: 'weld',
+          },
+        },
+      ],
+      [
+        'a dump of nothing the hold carries',
+        {
+          kind: 'hold',
+          action: {
+            kind: 'dump',
+            resource: 'sand',
+          },
+        },
+      ],
+      [
+        'a valve turned by text',
+        {
+          kind: 'powerValve',
+          radians: 'lots',
+        },
+      ],
+      [
+        'a lever set beyond any number',
+        {
+          kind: 'ballast',
+          value: Number.POSITIVE_INFINITY,
+        },
+      ],
+      [
+        'a switch thrown neither way',
+        {
+          kind: 'sonarAuto',
+          on: 'yes',
+        },
+      ],
+      [
+        'a mark at no point',
+        {
+          kind: 'chartMark',
+          point: {
+            x: 10,
+          },
+        },
+      ],
+      [
+        'a breaker the boat doesn\'t have',
+        {
+          kind: 'resetBreaker',
+          system: 'warpDrive',
+        },
+      ],
+      [
+        'a tool the rack doesn\'t hold',
+        {
+          kind: 'returnTool',
+          tool: 'hammer',
+        },
+      ],
+    ])('should refuse %s', (_, input) => {
+      expect(isCrewInput(input)).toBe(false)
+    })
+  })
+})

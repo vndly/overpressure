@@ -197,12 +197,21 @@ export class CrewLobby {
 
   /**
    * Leaves a crew: while it gathers, the host's leaving takes the crew away and anyone else's frees their seat; once it
-   * has set off, leaving marks the seat offline, as seats never go once a mission starts. One transaction decides
-   * which, so a leave racing the start can't take a seat from a crew that set off.
+   * has set off, leaving marks the seat offline, as seats never go once a mission starts. While it gathers, one
+   * transaction decides which, so a leave racing the start can't take a seat from a crew that set off; once it has set
+   * off, a write to the seat alone does, as a transaction on the whole crew, whose state the host rewrites five times a
+   * second, could keep being cancelled.
    * @param code The crew's code.
    */
   async leave(code: string): Promise<void> {
     await this.database.onDisconnect(this.path(code)).cancel()
+    const status = await this.database.get(this.path(code, 'status'))
+    if (status === 'playing' || status === 'ended') {
+      if (await this.database.get(this.path(code, `seats/${this.uid}`)) !== null) {
+        await this.database.set(this.path(code, `seats/${this.uid}/online`), false)
+      }
+      return
+    }
     await this.database.transaction(this.path(code), (current) => {
       // Firebase may first run this on a value it hasn't read yet; handing it back unchanged lets the server answer
       if (current === null) {

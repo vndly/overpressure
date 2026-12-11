@@ -58,13 +58,16 @@ const EVENTS: MissionEvent[] = [
   },
   {
     kind: 'sealed',
+    leakId: 1,
   },
   {
     kind: 'extinguished',
+    fireId: 1,
   },
   {
     kind: 'extracted',
     resource: 'gold',
+    depositId: 1,
   },
   {
     kind: 'burnt',

@@ -2,6 +2,7 @@ import {describe, it, expect, vi, afterEach} from 'vitest'
 import {ROOMS_BOW_TO_STERN, type RoomId} from '@/game/catalog'
 import {KESTREL_TRENCH} from '@/game/kestrel_trench_layout'
 import {Mission, type MissionEvent, type MissionOptions} from '@/game/mission'
+import {Random} from '@/game/random'
 import type {HostPayload, InputMessage} from '@/net/crew_message'
 import {HostRelay} from '@/net/host_relay'
 import {SnapshotFollower} from '@/net/snapshot_follower'
@@ -19,9 +20,11 @@ interface CrewPair {
 /**
  * Sets up a host and a crewmate over a delayed link: the host applies the crewmate's actions as they arrive and
  * publishes its state 5 times a second, and the crewmate follows it.
- * @param delaySeconds How long anything takes to cross the link.
+ * @param delaySeconds How long anything takes to cross the link, or what tells it for each message; messages still
+ * arrive in the order they were sent, as through the database.
  */
-function crewPair(delaySeconds = 0.15): CrewPair {
+function crewPair(delaySeconds: number | (() => number) = 0.15): CrewPair {
+  const delay = typeof delaySeconds === 'number' ? () => delaySeconds : delaySeconds
   const options: MissionOptions = {
     layout: KESTREL_TRENCH,
     crewSize: 2,
@@ -42,10 +45,12 @@ function crewPair(delaySeconds = 0.15): CrewPair {
     payload: HostPayload}[] = []
   const played: MissionEvent[] = []
   let clock = 0
+  let lastToHost = 0
+  let lastToClient = 0
   let sincePublished = 0
   client.onLocalInput = (input) => {
     toHost.push({
-      due: clock + delaySeconds,
+      due: lastToHost = Math.max(lastToHost, clock + delay()),
       message: follower.record(input),
     })
   }
@@ -63,7 +68,7 @@ function crewPair(delaySeconds = 0.15): CrewPair {
       sincePublished = 0
       // Through JSON, as through the database
       toClient.push({
-        due: clock + delaySeconds,
+        due: lastToClient = Math.max(lastToClient, clock + delay()),
         payload: JSON.parse(JSON.stringify(relay.payload)) as HostPayload,
       })
     }
@@ -308,6 +313,199 @@ describe('SnapshotFollower', () => {
     const strokes = pair.played.filter((event) => event.kind === 'pumped' && event.member === 1)
     expect(pair.client.crew.pumpSeconds).toBeGreaterThan(3)
     expect(strokes).toHaveLength(Math.ceil(pair.client.crew.pumpSeconds / Mission.PUMP_STROKE_SECONDS))
+  })
+
+  it.each([
+    [
+      'a leak sealed',
+      'sealed',
+      1,
+      (pair: CrewPair) => {
+        place(pair, 1, 'damage')
+        pair.client.takeTool('welder')
+        run(pair, 1)
+        place(pair, 1, 'engine')
+        const leak = pair.host.hull.openLeak('engine')
+        pair.client.hull.openLeak('engine')
+        run(pair, 0.5)
+        pair.client.hold({
+          kind: 'weld',
+          leakId: leak.id,
+        })
+      },
+    ],
+    [
+      'two leaks sealed in turn',
+      'sealed',
+      2,
+      (pair: CrewPair) => {
+        place(pair, 1, 'damage')
+        pair.client.takeTool('welder')
+        run(pair, 1)
+        place(pair, 1, 'engine')
+        const first = pair.host.hull.openLeak('engine', 0.3)
+        const second = pair.host.hull.openLeak('engine', 0.3)
+        pair.client.hull.openLeak('engine', 0.3)
+        pair.client.hull.openLeak('engine', 0.3)
+        run(pair, 0.5)
+        pair.client.hold({
+          kind: 'weld',
+          leakId: first.id,
+        })
+        // The second as soon as the player's own mission shows the first sealed
+        return () => {
+          if (pair.client.holding === null && pair.client.hull.leaks.some((leak) => leak.id === second.id)
+            && !pair.client.hull.leaks.some((leak) => leak.id === first.id)) {
+            pair.client.hold({
+              kind: 'weld',
+              leakId: second.id,
+            })
+          }
+        }
+      },
+    ],
+    [
+      'a fire put out',
+      'extinguished',
+      1,
+      (pair: CrewPair) => {
+        place(pair, 1, 'damage')
+        pair.client.takeTool('extinguisher')
+        run(pair, 1)
+        const fire = pair.host.fireWatch.ignite('damage')
+        pair.client.fireWatch.ignite('damage')
+        run(pair, 0.5)
+        pair.client.hold({
+          kind: 'extinguish',
+          fireId: fire.id,
+        })
+      },
+    ],
+    [
+      'a deposit taken',
+      'extracted',
+      1,
+      (pair: CrewPair) => {
+        const deposit = pair.host.deposits[0]
+        if (deposit === undefined) {
+          throw new Error('The test expects a deposit')
+        }
+        for (const mission of [
+          pair.host,
+          pair.client,
+        ]) {
+          mission.body.x = deposit.x
+          mission.body.y = deposit.y - 10
+        }
+        place(pair, 1, 'mining')
+        run(pair, 0.5)
+        pair.client.hold({
+          kind: 'extract',
+          depositId: deposit.id,
+        })
+      },
+    ],
+    [
+      'two units of cargo dumped',
+      'dumped',
+      2,
+      (pair: CrewPair) => {
+        for (const mission of [
+          pair.host,
+          pair.client,
+        ]) {
+          mission.cargo.add('gold')
+          mission.cargo.add('gold')
+        }
+        place(pair, 1, 'mining')
+        run(pair, 0.5)
+        pair.client.hold({
+          kind: 'dump',
+          resource: 'gold',
+        })
+      },
+    ],
+    [
+      'a unit of methane burnt',
+      'burnt',
+      1,
+      (pair: CrewPair) => {
+        for (const mission of [
+          pair.host,
+          pair.client,
+        ]) {
+          mission.cargo.add('methane')
+          mission.reactor.fuel = 50
+        }
+        place(pair, 1, 'mining')
+        run(pair, 0.5)
+        pair.client.hold({
+          kind: 'burn',
+        })
+      },
+    ],
+  ] satisfies [string, MissionEvent['kind'], number, (pair: CrewPair) => (() => void) | undefined][])('should sound %s as often as it happened, over a link whose delay jumps about', (_, kind, count, start) => {
+    // Twenty patterns of delays from 0.02 to 0.42 s, drawn the same way on every run
+    const random = new Random(7)
+    const patterns = Array.from({
+      length: 20,
+    }, () => Array.from({
+      length: 1 + Math.floor(random.next() * 5),
+    }, () => 0.02 + random.next() * 0.4))
+    for (const pattern of patterns) {
+      let next = 0
+      const pair = crewPair(() => pattern[next++ % pattern.length] ?? 0)
+      const everyTick = start(pair)
+      pair.played.length = 0
+
+      for (let time = 0; time < 20; time += Mission.STEP_SECONDS) {
+        everyTick?.()
+        pair.tick()
+      }
+
+      expect(pair.played.filter((event) => event.kind === kind && event.member === 1)).toHaveLength(count)
+    }
+  })
+
+  it('should not play again the player\'s own job end that the host told of before a reload', () => {
+    const pair = crewPair()
+    place(pair, 1, 'damage')
+    pair.client.takeTool('extinguisher')
+    run(pair, 1)
+    const fire = pair.host.fireWatch.ignite('damage')
+    pair.client.fireWatch.ignite('damage')
+    pair.client.hold({
+      kind: 'extinguish',
+      fireId: fire.id,
+    })
+    run(pair, 5)
+    expect(pair.host.fireWatch.fires).toHaveLength(0)
+
+    // A fresh follower, as after a reload, while the host's recent events still hold the fire put out
+    const returning = new SnapshotFollower(pair.client)
+    const relay = new HostRelay(pair.host)
+    pair.host.walkTo('pilot')
+    pair.host.step(Mission.STEP_SECONDS)
+    relay.takeEvents()
+    const payload = relay.payload
+    payload.events = [
+      {
+        seq: 1,
+        event: {
+          kind: 'extinguished',
+          fireId: fire.id,
+          member: 1,
+        },
+      },
+      ...(payload.events ?? []).map((numbered) => ({
+        seq: numbered.seq + 1,
+        event: numbered.event,
+      })),
+    ]
+
+    const played = returning.receive(JSON.parse(JSON.stringify(payload)) as HostPayload)
+
+    expect(played.map((event) => event.kind)).toEqual(['footstep'])
   })
 
   it('should keep the player\'s walk under way going, though the host still sees them behind', () => {

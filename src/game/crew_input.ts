@@ -2,7 +2,7 @@
  * Every action a player takes at the controls, as a message the mission applies for one crew member: the same message
  * whether the player sits at this computer or another.
  */
-import type {RoomId, SystemId, ToolId} from '@/game/catalog'
+import {RESOURCES, ROOMS_BOW_TO_STERN, SYSTEMS, TOOLS, type RoomId, type SystemId, type ToolId} from '@/game/catalog'
 import type {HeldAction} from '@/game/mission'
 import type {Point} from '@/game/mission_map'
 
@@ -51,4 +51,84 @@ export const INPUT_CONTROLS: Partial<Record<CrewInput['kind'], ControlId>> = {
   ping: 'ping',
   sonarAuto: 'sonarAuto',
   chartMark: 'chartMark',
+}
+
+/**
+ * Whether a value another computer sent is an action the mission can apply: a known kind, with every field it needs
+ * of the right type, numbers finite and names the game knows.
+ * @param value The value.
+ */
+export function isCrewInput(value: unknown): value is CrewInput {
+  if (!isRecord(value)) {
+    return false
+  }
+  switch (value.kind) {
+    case 'walk':
+      return ROOMS_BOW_TO_STERN.some((room) => room === value.room)
+    case 'hold':
+      return isHeldAction(value.action)
+    case 'release':
+    case 'ping':
+      return true
+    case 'powerValve':
+    case 'ventValve':
+      return isFiniteNumber(value.radians)
+    case 'thrust':
+    case 'ballast':
+      return isFiniteNumber(value.value)
+    case 'sonarAuto':
+      return typeof value.on === 'boolean'
+    case 'chartMark':
+      return isRecord(value.point) && isFiniteNumber(value.point.x) && isFiniteNumber(value.point.y)
+    case 'resetBreaker':
+      return SYSTEMS.some((system) => system === value.system)
+    case 'takeTool':
+    case 'returnTool':
+      return TOOLS.some((tool) => tool === value.tool)
+    default:
+      return false
+  }
+}
+
+/**
+ * Whether a value is a job a crew member can hold down.
+ * @param value The value.
+ */
+function isHeldAction(value: unknown): value is HeldAction {
+  if (!isRecord(value)) {
+    return false
+  }
+  switch (value.kind) {
+    case 'oxygen':
+    case 'hydraulics':
+    case 'burn':
+    case 'pump':
+      return true
+    case 'weld':
+      return isFiniteNumber(value.leakId)
+    case 'extinguish':
+      return isFiniteNumber(value.fireId)
+    case 'extract':
+      return isFiniteNumber(value.depositId)
+    case 'dump':
+      return RESOURCES.some((resource) => resource === value.resource)
+    default:
+      return false
+  }
+}
+
+/**
+ * Whether a value is a record, not a list.
+ * @param value The value.
+ */
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return value !== null && typeof value === 'object' && !Array.isArray(value)
+}
+
+/**
+ * Whether a value is a finite number.
+ * @param value The value.
+ */
+function isFiniteNumber(value: unknown): value is number {
+  return typeof value === 'number' && Number.isFinite(value)
 }

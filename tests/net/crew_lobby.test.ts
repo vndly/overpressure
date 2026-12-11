@@ -304,6 +304,29 @@ describe('CrewLobby', () => {
       })
     })
 
+    it('should mark the seat of a player leaving the mission offline with a write to the seat alone', async () => {
+      const group = players()
+      const code = await anasCrew(group, 2)
+      await group.lobby('ben').join(code, 'Ben')
+      await group.lobby('ana').setReady(code, true)
+      await group.lobby('ben').setReady(code, true)
+      await group.lobby('ana').start(code)
+      // The host's state is rewritten inside the crew five times a second: a transaction on the whole crew could keep
+      // being cancelled
+      const client = group.database.client('ben')
+      const leaving = new CrewLobby({
+        ...client,
+        transaction: () => Promise.reject(new Error('No transaction on the crew during the mission')),
+      })
+
+      await leaving.leave(code)
+
+      expect((await read(group, code))?.seats.ben).toMatchObject({
+        member: 1,
+        online: false,
+      })
+    })
+
     it('should mark a dropped seat offline once the crew has set off, keeping it, and online again on its return', async () => {
       const group = players()
       const code = await anasCrew(group, 2)

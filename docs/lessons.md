@@ -92,6 +92,12 @@ Each entry: the rule, then one line on what broke and one on what now guards it,
 - **Guard:** `src/net/crew_link.ts` releases at the next step, after the queued actions, and hands over the abandoned end; `src/net/snapshot_follower.ts` numbers from the clock. `tests/net/crew_link.test.ts`, "should let go of the job a crew member held down just before dropping out, …" and "should end every crew member's mission as abandoned when the host drops out"; `tests/net/snapshot_follower.test.ts`, "should number a returning player's actions above every number of their earlier visit, …".
 - **Seen:** 2026-12-11
 
+#### Check every field of what another computer sends before the game acts on it, and match an own sound the host may also report by what it is about, never by counting
+
+- **Bug:** the host checked only the kind of a crewmate's action, so a hold naming no job, from another version of the game, would have thrown inside the host's game loop and stopped everyone's mission; and over a link whose delay jumps about, a host state could set a job's work back after the player's own mission finished it, so "sealed", "fire out" or "ore taken" played twice, or past its end before the player's got there, so it never played. Both found by review, the second shown by a test with random delays.
+- **Guard:** `isCrewInput` in `src/game/crew_input.ts`, used by `src/net/crew_link.ts`; `src/net/snapshot_follower.ts` plays a seal, fire out or deposit taken once per leak, fire or deposit id, whichever side tells of it first, and cargo let out or burnt from the host alone (a first fix counting ends per kind went stale after one the host told of first, and lost or delayed later ones; caught by review the same day). `tests/game/crew_input.test.ts`; `tests/net/crew_link.test.ts`, "should apply nothing of a crewmate's message holding %s, …"; `tests/net/snapshot_follower.test.ts`, "should sound %s as often as it happened, over a link whose delay jumps about" and "should not play again the player's own job end that the host told of before a reload".
+- **Seen:** 2026-12-11
+
 ### Interface
 
 #### A new state that holds the game must be checked against every way the other holds are set, not only the keys

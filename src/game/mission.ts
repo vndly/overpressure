@@ -72,11 +72,14 @@ export type MissionEvent =
   | {kind: 'fire',
     room: RoomId}
   | {kind: 'sealed',
+    leakId: number, // the leak sealed
     member?: number}
   | {kind: 'extinguished',
+    fireId: number, // the fire put out
     member?: number}
   | {kind: 'extracted',
     resource: ResourceKind,
+    depositId: number, // the deposit taken
     member?: number}
   | {kind: 'burnt',
     member?: number}
@@ -1351,6 +1354,7 @@ export class Mission {
           member.holding = null
           this.events.push({
             kind: 'sealed',
+            leakId: action.leakId,
             member: this.indexOf(member),
           })
         }
@@ -1360,6 +1364,7 @@ export class Mission {
           member.holding = null
           this.events.push({
             kind: 'extinguished',
+            fireId: action.fireId,
             member: this.indexOf(member),
           })
         }
@@ -1469,6 +1474,7 @@ export class Mission {
     this.events.push({
       kind: 'extracted',
       resource: deposit.resource,
+      depositId: deposit.id,
       member: this.indexOf(member),
     })
   }

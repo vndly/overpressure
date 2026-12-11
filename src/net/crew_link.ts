@@ -3,6 +3,7 @@
  * and publishes its state five times a second; everyone else sends their actions and follows that state.
  */
 import {ROOMS_BOW_TO_STERN} from '@/game/catalog'
+import {isCrewInput} from '@/game/crew_input'
 import type {Mission, MissionEvent} from '@/game/mission'
 import type {CrewDatabase, Unsubscribe} from '@/net/crew_database'
 import type {CrewSeat} from '@/net/crew_lobby'
@@ -223,7 +224,8 @@ export class CrewLink {
   }
 
   /**
-   * A crewmate's action read from the database, or null when it isn't one: where they stood must be a place aboard.
+   * A crewmate's action read from the database, or null when it isn't one: where they stood must be a place aboard,
+   * and the action one the mission can apply, so a message from another version of the game can't stop the host's.
    * @param value What the database holds.
    */
   private static parseMessage(value: unknown): InputMessage | null {
@@ -234,7 +236,7 @@ export class CrewLink {
     const at = message.at
     if (typeof message.seq !== 'number' || at === undefined || typeof at.position !== 'number'
       || !Number.isFinite(at.position) || at.position < 0 || at.position > ROOMS_BOW_TO_STERN.length - 1
-      || !ROOMS_BOW_TO_STERN.includes(at.destination) || typeof message.input?.kind !== 'string') {
+      || !ROOMS_BOW_TO_STERN.includes(at.destination) || !isCrewInput(message.input)) {
       return null
     }
     return message as InputMessage
