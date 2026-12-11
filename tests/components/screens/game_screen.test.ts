@@ -1299,7 +1299,7 @@ describe('GameScreen', () => {
       'Leave',
       'Stay',
     ])
-    expect(document.activeElement).toBe(button(wrapper, 'Stay').element)
+    expect(document.activeElement).toBe(leaveDialog(wrapper).get('.dialog-card').element)
     expect(button(wrapper, 'Leave').classes()).toContain('is-danger')
 
     await button(wrapper, 'Leave').trigger('click')
@@ -1310,7 +1310,7 @@ describe('GameScreen', () => {
     expect(wrapper.findComponent(GameScreen).exists()).toBe(false)
   })
 
-  it('should go back to the Paused dialog on Stay, still paused, with the keyboard on Resume', async () => {
+  it('should go back to the Paused dialog on Stay, still paused, with the keyboard on its card rather than a button', async () => {
     const wrapper = await openMission('', true)
     const mission = missionOf(wrapper)
 
@@ -1323,7 +1323,7 @@ describe('GameScreen', () => {
     expect(router.currentRoute.value.name).toBe('play')
     expect(leaveDialog(wrapper).exists()).toBe(false)
     expect(pausedDialog(wrapper).exists()).toBe(true)
-    expect(document.activeElement).toBe(button(wrapper, 'Resume').element)
+    expect(document.activeElement).toBe(pausedDialog(wrapper).get('.dialog-card').element)
     const time = mission.time
     await wait(1000)
     expect(mission.time).toBe(time)

@@ -263,11 +263,32 @@ describe('CrewLobby', () => {
     })
   })
 
-  it('should say it is joining the crew until the crew is known', () => {
+  it('should sweep for the crew beside its code, saying it is joining, until the crew is known', () => {
     const wrapper = mountLobby(null)
 
-    expect(wrapper.get('.crew-lobby-status').text()).toBe('Joining crew HF7M')
+    expect(wrapper.find('.screen-title').exists()).toBe(false)
+    expect(wrapper.find('.crew-search-scope').exists()).toBe(true)
+    expect(wrapper.get('.crew-lobby-code').text()).toBe('HF7M')
+    expect(wrapper.get('.crew-lobby-status').text()).toBe('Joining crew')
+    expect(wrapper.find('.crew-lobby-chart').exists()).toBe(false)
     expect(wrapper.find('.crew-lobby-seat').exists()).toBe(false)
+  })
+
+  it('should put the chart and the seats in the sweep\'s place once the crew is known', async () => {
+    const wrapper = mountLobby(null)
+
+    await wrapper.setProps({
+      match: crew(2, {
+        sam: seat('Sam', 0, false),
+      }),
+    })
+
+    expect(wrapper.find('.crew-search-scope').exists()).toBe(false)
+    expect(wrapper.find('.screen-title').exists()).toBe(false)
+    expect(wrapper.find('.crew-lobby-chart').exists()).toBe(true)
+    expect(wrapper.findAll('.crew-lobby-seat')).toHaveLength(2)
+    expect(wrapper.get('.crew-lobby-code').text()).toBe('HF7M')
+    expect(wrapper.get('.crew-lobby-status').text()).toBe('')
   })
 
   it('should copy the crew\'s code when it is tapped, and say so on the status line for a moment', async () => {
@@ -289,6 +310,25 @@ describe('CrewLobby', () => {
     expect(wrapper.get('.crew-lobby-status').text()).toBe('Code copied')
     await vi.advanceTimersByTimeAsync(1500)
     expect(wrapper.get('.crew-lobby-status').text()).toBe('')
+  })
+
+  it('should copy the crew\'s code while joining too, saying so for a moment before it says it is joining again', async () => {
+    vi.useFakeTimers()
+    const writeText = vi.fn(() => Promise.resolve())
+    vi.stubGlobal('navigator', {
+      clipboard: {
+        writeText: writeText,
+      },
+    })
+    const wrapper = mountLobby(null)
+
+    await wrapper.get('.crew-lobby-code').trigger('click')
+    await flushPromises()
+
+    expect(writeText).toHaveBeenCalledWith('HF7M')
+    expect(wrapper.get('.crew-lobby-status').text()).toBe('Code copied')
+    await vi.advanceTimersByTimeAsync(1500)
+    expect(wrapper.get('.crew-lobby-status').text()).toBe('Joining crew')
   })
 
   it('should say nothing was copied when the browser refuses the clipboard', async () => {

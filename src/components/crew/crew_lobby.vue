@@ -1,11 +1,13 @@
-<!-- A crew's lobby, over the home screen's photograph while every computer paints the rooms: the map's chart, the crew's
-     code to read out (a tap copies it), a lamp per seat (dark empty, flashing amber while that computer gets the boat
+<!-- A crew's lobby, over the home screen's photograph while every computer paints the rooms: while it joins, a sonar
+     sweeping for the crew beside its code; then the map's chart, the crew's code to read out (a tap copies it), a lamp
+     per seat (dark empty, flashing amber while that computer gets the boat
      ready, green once it is ready), a status line, and Leave; a signal sounds as a crewmate comes aboard, a seat gets
      ready and the crew sets off -->
 <script setup lang="ts">
 import {computed, inject, onBeforeUnmount, ref, watch} from 'vue'
 import {SOUND_BOARD} from '@/audio/sound_board_key'
 import IndicatorLamp from '@/components/controls/indicator_lamp.vue'
+import CrewSearchScope from '@/components/crew/crew_search_scope.vue'
 import PaperChart from '@/components/displays/paper_chart.vue'
 import {vWorn} from '@/components/rooms/part_paint'
 import {resolveBalance} from '@/game/balance'
@@ -123,7 +125,7 @@ const starting = computed(() => props.match !== null && props.match.status !== '
 const status = computed(() => {
   const match = props.match
   if (match === null) {
-    return `Joining crew ${props.code}`
+    return copied.value ? 'Code copied' : 'Joining crew'
   }
   if (starting.value) {
     return 'Starting'
@@ -158,13 +160,13 @@ onBeforeUnmount(() => {
 <template>
   <div class="crew-lobby photo-screen" role="dialog" aria-modal="true" :aria-label="`Crew ${code}`">
     <div class="crew-lobby-main photo-screen-main">
-      <h1 class="screen-title crew-lobby-title">Under Pressure</h1>
-      <div class="crew-lobby-card photo-card">
+      <div class="crew-lobby-card photo-card" :class="{'is-joining': match === null}">
+        <CrewSearchScope v-if="match === null" class="crew-lobby-search" />
+        <PaperChart v-else :map="map" :depth-limit="depthLimit" class="crew-lobby-chart" aria-hidden="true" />
+        <button v-worn="'crew-lobby-code'" type="button" class="crew-lobby-code" :aria-label="`Copy code ${code}`" @click="copyCode">
+          <span class="crew-lobby-code-value">{{ code }}</span>
+        </button>
         <template v-if="match !== null">
-          <PaperChart :map="map" :depth-limit="depthLimit" class="crew-lobby-chart" aria-hidden="true" />
-          <button v-worn="'crew-lobby-code'" type="button" class="crew-lobby-code" :aria-label="`Copy code ${code}`" @click="copyCode">
-            <span class="crew-lobby-code-value">{{ code }}</span>
-          </button>
           <ul class="crew-lobby-seats">
             <li v-for="seat in seats" :key="seat.member" class="crew-lobby-seat">
               <IndicatorLamp
@@ -178,7 +180,7 @@ onBeforeUnmount(() => {
             </li>
           </ul>
         </template>
-        <p class="crew-lobby-status" :class="{'is-starting': starting}" role="status">{{ status }}</p>
+        <p class="photo-card-status crew-lobby-status" :class="{'is-starting': starting}" role="status">{{ status }}</p>
       </div>
       <button type="button" class="photo-button crew-lobby-leave" @click="emit('leave')">Leave</button>
     </div>
@@ -207,13 +209,49 @@ onBeforeUnmount(() => {
   overflow-y: auto;
 }
 
-/* Smaller than the home screen's, as the card below holds more */
-.crew-lobby-title {
-  font-size: clamp(1.75rem, 6.2vw, 3.5rem);
-}
-
 .crew-lobby-card {
   gap: 1.125rem;
+}
+
+/* Joining: the sonar beside the code, the status line under the code */
+.crew-lobby-card.is-joining {
+  grid-template-columns: auto auto;
+  grid-template-areas:
+    'search code'
+    'search status';
+  justify-content: center;
+  align-items: center;
+  gap: 0.75rem 1.25rem;
+}
+
+.crew-lobby-search {
+  grid-area: search;
+}
+
+.crew-lobby-card.is-joining .crew-lobby-code {
+  grid-area: code;
+  align-self: end;
+}
+
+.crew-lobby-card.is-joining .crew-lobby-status {
+  grid-area: status;
+  align-self: start;
+}
+
+/* Phones: the sonar above the code, as a code of wide letters ("WWWW") doesn't fit beside it */
+@media (max-width: 30rem) {
+  .crew-lobby-card.is-joining {
+    grid-template-columns: auto;
+    grid-template-areas:
+      'search'
+      'code'
+      'status';
+  }
+
+  .crew-lobby-card.is-joining .crew-lobby-code,
+  .crew-lobby-card.is-joining .crew-lobby-status {
+    align-self: auto;
+  }
 }
 
 .crew-lobby-chart {
@@ -269,14 +307,6 @@ onBeforeUnmount(() => {
 
 .crew-lobby-name.is-empty {
   opacity: 0.5;
-}
-
-.crew-lobby-status {
-  min-height: 1lh; /* keeps its line while empty, so the card doesn't jump as the crew fills */
-  margin: 0;
-  color: var(--color-engraving);
-  font-family: var(--font-label);
-  font-size: 1.0625rem;
 }
 
 /* Setting off: the green of a running lamp, flashing */

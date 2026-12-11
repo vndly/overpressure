@@ -1,5 +1,6 @@
-<!-- The loading screen: covers the game with the home screen's photograph while every room's wear is painted, a bar of
-     phosphor blocks on a small screen gliding towards the end as the rooms get done -->
+<!-- The loading screen: covers the game with the home screen's photograph while every room's wear is painted, a
+     card like the home screen's, where a bar of phosphor blocks on a small screen glides towards the
+     end as the rooms get done -->
 <script setup lang="ts">
 import {computed, onBeforeUnmount, onMounted, ref, watch} from 'vue'
 import {estimateLoaded, followEstimate, type GaugeMotion} from '@/components/hud/loading_gauge'
@@ -79,8 +80,7 @@ onBeforeUnmount(() => {
 <template>
   <div class="loading-screen photo-screen" role="dialog" aria-modal="true" aria-labelledby="loading-screen-title">
     <div class="loading-screen-main photo-screen-main">
-      <div v-worn="'loading'" class="dialog-card loading-screen-card">
-        <h2 id="loading-screen-title" class="dialog-title">Getting the boat ready</h2>
+      <div class="photo-card">
         <div
           v-worn:glass="'loading-screen-scope'"
           class="loading-screen-scope"
@@ -99,6 +99,7 @@ onBeforeUnmount(() => {
             }"
           ></span>
         </div>
+        <p id="loading-screen-title" class="photo-card-status">Getting the boat ready</p>
       </div>
     </div>
   </div>
@@ -112,17 +113,16 @@ onBeforeUnmount(() => {
   background: var(--color-background);
 }
 
-/* The card in the middle of the photograph's shade, which covers the whole screen */
+/* The card in the middle of the photograph's shade, which covers the whole screen; it
+   scrolls in a box of its own, the window's height */
 .loading-screen-main {
   height: 100%;
   display: grid;
-  place-items: center;
+  place-content: safe center;
+  justify-items: center;
+  gap: 1.5rem;
   padding: 1rem;
-}
-
-/* As wide as the title on a desktop, the phone's width less its margins on a phone */
-.loading-screen-card {
-  width: min(33rem, 100%);
+  overflow-y: auto;
 }
 
 /* A small phosphor screen in a bakelite bezel, its blocks in a row (as many columns as BLOCKS) */
@@ -132,6 +132,7 @@ onBeforeUnmount(() => {
   gap: 0.125rem;
   padding: 0.875rem;
   border: 0.1875rem solid var(--color-bakelite);
+  width: 100%;
   border-radius: 0.375rem;
   background-color: var(--color-scope);
   box-shadow: inset 0 0 0.75rem var(--color-screen-inset);

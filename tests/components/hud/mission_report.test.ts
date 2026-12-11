@@ -157,6 +157,19 @@ describe('MissionReport', () => {
     expect(wrapper.get(`#${dialog.attributes('aria-labelledby')}`).text()).toBe('Boat lost')
   })
 
+  it('should take the keyboard on its card, so no button shows a focus ring when it opens', () => {
+    const wrapper = mount(MissionReport, {
+      props: {
+        mission: reactiveMission(),
+        outcome: lost('hull'),
+      },
+      attachTo: document.body,
+    })
+
+    expect(document.activeElement).toBe(wrapper.get('.mission-report-card').element)
+    wrapper.unmount()
+  })
+
   it('should ask to play again or to go back to the start screen', async () => {
     const wrapper = mountReport(reactiveMission(), lost('oxygen'))
 

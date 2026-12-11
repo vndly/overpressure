@@ -141,8 +141,8 @@ const crewNames = computed(() => {
 })
 provide(CREW_NAMES, crewNames)
 
-const resumeButton = ref<HTMLButtonElement | null>(null)
-const stayButton = ref<HTMLButtonElement | null>(null)
+const pausedCard = ref<HTMLElement | null>(null)
+const leaveCard = ref<HTMLElement | null>(null)
 
 /** Whether a dialog or the loading screen covers the game, so nothing behind it can be reached */
 const covered = computed(() => loading.value || paused.value || askingToLeave.value || mission.value.outcome !== null)
@@ -162,22 +162,23 @@ watch(() => mission.value.outcome, (outcome) => {
   }
 })
 
-// Asking whether to leave moves the keyboard to Stay
+// Asking whether to leave moves the keyboard to the question's card, not a button, so no ring shows; Tab reaches Leave
 watch(askingToLeave, async (asking) => {
   if (asking) {
     await nextTick()
-    stayButton.value?.focus()
+    leaveCard.value?.focus()
   }
 })
 
 /** Whether the Paused dialog shows: while paused, unless the player is asked whether to leave */
 const pausedDialogOpen = computed(() => paused.value && !askingToLeave.value)
 
-// The Paused dialog moves the keyboard to its Resume button whenever it shows, opening again after the question too
+// The Paused dialog moves the keyboard to its card whenever it shows, opening again after the question too: not to a
+// button, so no ring shows; Tab reaches Resume
 watch(pausedDialogOpen, async (open) => {
   if (open) {
     await nextTick()
-    resumeButton.value?.focus()
+    pausedCard.value?.focus()
   }
 })
 
@@ -975,21 +976,21 @@ onBeforeUnmount(() => {
     <LoadingScreen v-if="loading && crewCode === null" :ready="roomsReady" @full="fillBar" />
     <LobbyScreen v-if="loading && crewCode !== null" :code="crewCode" :match="crewMatch" :uid="crewUid" @leave="leave" />
     <div v-if="pausedDialogOpen" class="dialog" role="dialog" aria-modal="true" aria-labelledby="game-paused-title">
-      <div v-worn="'paused'" class="dialog-card">
+      <div ref="pausedCard" v-worn="'paused'" class="dialog-card" tabindex="-1">
         <h2 id="game-paused-title" class="dialog-title">Paused</h2>
         <div class="dialog-actions">
-          <button ref="resumeButton" v-worn type="button" class="push-button" @click="togglePause">Resume</button>
+          <button v-worn type="button" class="push-button" @click="togglePause">Resume</button>
           <button v-worn type="button" class="push-button is-danger" @click="leave">Leave mission</button>
         </div>
       </div>
     </div>
     <div v-if="askingToLeave" class="dialog" role="dialog" aria-modal="true" aria-labelledby="game-leave-title">
-      <div v-worn="'leave'" class="dialog-card">
+      <div ref="leaveCard" v-worn="'leave'" class="dialog-card" tabindex="-1">
         <h2 id="game-leave-title" class="dialog-title">Leave the mission?</h2>
         <!-- Stay comes last, where the Paused dialog's Leave mission was, so a double click there stays -->
         <div class="dialog-actions">
           <button v-worn type="button" class="push-button is-danger" @click="answerLeaveQuestion(true)">Leave</button>
-          <button ref="stayButton" v-worn type="button" class="push-button" @click="stay">Stay</button>
+          <button v-worn type="button" class="push-button" @click="stay">Stay</button>
         </div>
       </div>
     </div>

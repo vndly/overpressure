@@ -148,6 +148,12 @@ Each entry: the rule, then one line on what broke and one on what now guards it,
 - **Guard:** a crewmate's hold drops the dead look (`src/components/controls/hold_button.vue`); `tests/components/controls/hold_button.test.ts`, "should show a crewmate's hold lit at full brightness, though the job is dead for the player, …", and `tests/components/rooms/room_hazards.test.ts`, "should show a fire a crewmate sprays on its Spray button, pushed in and lit at full brightness, …".
 - **Seen:** 2026-12-11
 
+#### When a control starts showing in a new state of a screen, check the answer to its press shows in that state too
+
+- **Bug:** the crew lobby's code plate, newly shown while the crew is being joined, copied the code on a tap, but the status line kept saying "Joining crew", as the joining branch came before the "Code copied" one; caught by review.
+- **Guard:** `tests/components/crew/crew_lobby.test.ts`, "should copy the crew's code while joining too, saying so for a moment before it says it is joining again".
+- **Seen:** 2026-12-11
+
 #### Give every button a name no other control in the same room shares, plates and assistive technology alike
 
 - **Bug:** once a damage station stood on every room's wall (tried on 2026-12-09), its water plate's button and maintenance's hydraulic pump button were both named "Pump" in one room, so assistive technology heard two Pump buttons and a test pressing "Pump" pumped water instead of pressure. Caught by a test before it shipped. Again when the plates went back to one per leak: two leaks in a room gave two buttons both named "Weld leak"; caught by review. Controls of the same kind need telling apart too.
@@ -161,11 +167,11 @@ Each entry: the rule, then one line on what broke and one on what now guards it,
 - **Exception:** the name form's button, disabled right under its empty field, has no note: the user had "Type a name first" taken off (2026-12-06). "Make oxygen" and "Pump" while their supply is full have no note either: the user chose to leave them so (2026-12-08); the tool cabinet's doors no longer shut out a full-handed player, a press swapping the tool in hand (2026-12-11). Nor do the cargo hold's dump buttons with nothing to dump, nor Burn methane with no methane aboard: the cargo hold's gauge reads 0, and the user had "No X in the hold" taken off both (2026-12-08). Nor do the Spray, Weld and Pump buttons without their tool in hand: the user had the tool lamps taken off (2026-12-09), and the room strip shows the tool in hand. Nor do Ping with too little charge and Burn methane with full tanks: the user had the Low charge and Tanks full lamps taken off (2026-12-10); the battery and fuel gauges show why.
 - **Seen:** 2026-12-05, 2026-12-06, 2026-12-08
 
-#### While a dialog is open, make everything behind it unreachable and move focus into it; show one dialog at a time; close it on Escape wherever focus is
+#### While a dialog is open, make everything behind it unreachable and move focus into it, onto its card rather than a button; show one dialog at a time; close it on Escape wherever focus is
 
-- **Bug:** Tab reached the room buttons behind the Paused dialog, and Enter started a walk while paused. Again when a mission ended from the dev drawer while paused: the Paused dialog stayed open under the report, its Resume button dead but still reachable by Tab. Again when the settings dialog listened for Escape on itself only: a click on its background moved focus to the page, and Escape then did nothing; caught by review. A dialog listens for Escape on the window.
-- **Guard:** `tests/components/screens/game_screen.test.ts`, "should put the strip and the room out of reach while the Paused dialog is open", "… once the report shows" and "should close the Paused dialog when the mission ends while paused, leaving the report alone"; `tests/components/settings/settings_dialog.test.ts`, "should close on Escape after a click on its background took the keyboard out of the field".
-- **Seen:** 2026-12-05, 2026-12-06
+- **Bug:** Tab reached the room buttons behind the Paused dialog, and Enter started a walk while paused. Again when a mission ended from the dev drawer while paused: the Paused dialog stayed open under the report, its Resume button dead but still reachable by Tab. Again when the settings dialog listened for Escape on itself only: a click on its background moved focus to the page, and Escape then did nothing; caught by review. A dialog listens for Escape on the window. Again when the Paused dialog put the keyboard on Resume: opened with a key, the button showed a focus ring the user didn't want; the card (tabindex -1, no ring) takes the keyboard instead, and Tab reaches the buttons.
+- **Guard:** `tests/components/screens/game_screen.test.ts`, "should put the strip and the room out of reach while the Paused dialog is open", "… once the report shows" and "should close the Paused dialog when the mission ends while paused, leaving the report alone"; `tests/components/settings/settings_dialog.test.ts`, "should close on Escape after a click on its background took the keyboard out of the field"; the card taking the keyboard by "should go back to the Paused dialog on Stay, still paused, with the keyboard on its card rather than a button", `tests/components/hud/mission_report.test.ts`, "should take the keyboard on its card, so no button shows a focus ring when it opens" and `tests/components/maps/map_selector.test.ts`, "should ring the chosen map and mark it pressed, the keyboard on the dialog rather than a chart".
+- **Seen:** 2026-12-05, 2026-12-06, 2026-12-11
 
 #### Unlock audio on a tap's release as well as on a press, and resume a suspended context on every gesture
 
@@ -221,11 +227,11 @@ Each entry: the rule, then one line on what broke and one on what now guards it,
 - **Guard:** `shake` in `src/components/screens/game_screen.vue` sets the strength when asked and keeps the waiting frame, which its guard counts as a shake going; `tests/components/screens/game_screen.test.ts`, "should keep a hit's full shake when the hull creaks below the limit in the same frame".
 - **Seen:** 2026-12-08
 
-#### Size a fixed-width text column for the widest value it can show, not the one on screen
+#### Size a fixed-width text column, or anything set beside text, for the widest value it can show, not the one on screen
 
 - **Bug:** the dev readout's columns were 14 characters wide, so a frame time of 100 ms or more ("Frame 100.0 ms") would have run straight into the "Step" label beside it. Caught in the browser before it shipped.
-- **Guard:** the readout always puts a space between its columns, whatever the first one holds (`src/components/dev/performance_view.vue`); `tests/components/dev/performance_view.test.ts`, "should keep a space between the columns for the longest frame time", checks 1000 ms, the longest gap a sample keeps. Again on 2026-12-09, when the columns were laid out anew 15 characters wide on the assumption that 999.9 ms was the longest: a sample keeps gaps of exactly 1000 ms; caught by review.
-- **Seen:** 2026-12-09
+- **Guard:** the readout always puts a space between its columns, whatever the first one holds (`src/components/dev/performance_view.vue`); `tests/components/dev/performance_view.test.ts`, "should keep a space between the columns for the longest frame time", checks 1000 ms, the longest gap a sample keeps. In the lobby, below 30rem the sonar sits above the code (`src/components/crew/crew_lobby.vue`), checked in frames 320 and 360 px wide with "WWWW", as happy-dom lays out no CSS. Again on 2026-12-09, when the columns were laid out anew 15 characters wide on the assumption that 999.9 ms was the longest: a sample keeps gaps of exactly 1000 ms; caught by review. Again when the crew lobby, while joining, set the code's plate beside the sonar, sized by "HF7M": a code of wide letters ("WWWW", 211 px) overflowed the card on a 360 px phone; caught by review and measured for every letter a code can hold.
+- **Seen:** 2026-12-09, 2026-12-11
 
 #### When a change alters what a component shows, search every test for that text and its classes, not only the component's own tests
 

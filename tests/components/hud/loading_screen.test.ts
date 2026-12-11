@@ -54,6 +54,23 @@ describe('LoadingScreen', () => {
     wrapper.unmount()
   })
 
+  it('should show a card holding the bar, then the line naming the screen, without the game\'s name', () => {
+    const wrapper = mount(LoadingScreen, {
+      props: {
+        ready: [],
+      },
+    })
+
+    expect(wrapper.find('.screen-title').exists()).toBe(false)
+    const card = wrapper.get('.photo-card')
+    expect(card.findAll(':scope > *').map((child) => child.attributes('role') ?? child.attributes('id'))).toEqual([
+      'progressbar',
+      'loading-screen-title',
+    ])
+    expect(wrapper.get('#loading-screen-title').text()).toBe('Getting the boat ready')
+    wrapper.unmount()
+  })
+
   it('should show twenty dark blocks before any room is ready', () => {
     const wrapper = mount(LoadingScreen, {
       props: {

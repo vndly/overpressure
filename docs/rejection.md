@@ -345,7 +345,13 @@ Each entry: the idea, the date, why it was cut, and what was chosen instead. Gro
 
 - **Date:** 2026-12-11
 - **Why cut:** passed over in the loading and joining cards review (https://claude.ai/artifact/KFTqFHXL6Rju4NYWCaq7ro); the cream card didn't match the home screen and the crew lobby.
-- **Instead:** option C, "Under the game's name": the game's name over a plate black card framed in dark brass, holding the phosphor bar above a status line like the lobby's, "Getting the boat ready".
+- **Instead:** option C, "Under the game's name": a plate black card framed in dark brass, holding the phosphor bar above a status line like the lobby's, "Getting the boat ready"; since 2026-12-11 without the game's name over it (below).
+
+### The game's name over the loading screen and the crew lobby
+
+- **Date:** 2026-12-11
+- **Why cut:** the user had it taken off both, the joining card included, once option C was built.
+- **Instead:** the card alone over the photograph: the loading screen's bar and status line, and the lobby's sonar while joining, then its chart, code and seats, with Leave under the card. Only the home and name screens show the game's name.
 
 ### A red mark on each cargo gauge that moves with the hold's free space
 

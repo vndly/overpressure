@@ -37,7 +37,7 @@ describe('MapSelector', () => {
     expect(charts.every((chart) => chart.attributes('aria-hidden') === 'true')).toBe(true)
   })
 
-  it('should ring the chosen map, mark it pressed and put the keyboard on it', () => {
+  it('should ring the chosen map and mark it pressed, the keyboard on the dialog rather than a chart', () => {
     const wrapper = mountSelector('harrier')
 
     const sheets = wrapper.findAll('.map-selector-sheet')
@@ -51,7 +51,7 @@ describe('MapSelector', () => {
       'false',
       'true',
     ])
-    expect(document.activeElement).toBe(sheets[2]?.element)
+    expect(document.activeElement).toBe(wrapper.get('.map-selector-table').element)
   })
 
   it('should choose the map whose chart is clicked', async () => {

@@ -347,7 +347,7 @@ describe('App', () => {
       return wrapper
     }
 
-    it('should open from the chart card with every map\'s chart, the keyboard on the chosen one and the screen behind out of reach', async () => {
+    it('should open from the chart card with every map\'s chart, the keyboard in it and the screen behind out of reach', async () => {
       const wrapper = await openHome()
 
       await wrapper.get('.home-map').trigger('click')
@@ -360,7 +360,7 @@ describe('App', () => {
         'Harrier warren',
       ])
       expect(wrapper.get('main').attributes('inert')).toBeDefined()
-      expect(document.activeElement).toBe(dialog.get('[aria-label="Kestrel trench"]').element)
+      expect(document.activeElement).toBe(dialog.get('.map-selector-table').element)
       wrapper.unmount()
     })
 

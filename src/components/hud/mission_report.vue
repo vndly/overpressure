@@ -33,12 +33,11 @@ const manifest = computed(() => RESOURCES.filter((resource) => props.mission.car
   value: props.mission.cargo.worthOf(resource),
 })))
 
-const playAgainButton = ref<HTMLButtonElement | null>(null)
-const leaveButton = ref<HTMLButtonElement | null>(null)
+const card = ref<HTMLElement | null>(null)
 
-// The report takes the keyboard, so Enter plays again, or for a crew goes back to the start screen
+// The report takes the keyboard on its card, not on a button, so no ring shows; Tab reaches its buttons
 onMounted(() => {
-  (playAgainButton.value ?? leaveButton.value)?.focus()
+  card.value?.focus()
 })
 
 /** How long the mission took, minutes and seconds */
@@ -50,7 +49,7 @@ const duration = computed(() => {
 
 <template>
   <div class="mission-report" role="dialog" aria-modal="true" aria-labelledby="mission-report-title">
-    <div v-worn="'report'" class="mission-report-card">
+    <div ref="card" v-worn="'report'" class="mission-report-card" tabindex="-1">
       <template v-if="outcome.kind === 'docked'">
         <h2 id="mission-report-title" class="mission-report-title">Docked</h2>
         <p class="mission-report-money">${{ outcome.money }}</p>
@@ -69,8 +68,8 @@ const duration = computed(() => {
       </template>
       <p class="mission-report-line">Mission time {{ duration }}</p>
       <div class="mission-report-actions">
-        <button v-if="!crew" ref="playAgainButton" v-worn type="button" class="mission-report-button" @click="emit('play-again')">Play again</button>
-        <button ref="leaveButton" type="button" class="mission-report-button is-quiet" @click="emit('leave')">Back to the start screen</button>
+        <button v-if="!crew" v-worn type="button" class="mission-report-button" @click="emit('play-again')">Play again</button>
+        <button type="button" class="mission-report-button is-quiet" @click="emit('leave')">Back to the start screen</button>
       </div>
     </div>
   </div>
@@ -97,6 +96,11 @@ const duration = computed(() => {
   color: var(--color-ink);
   font-family: var(--font-label);
   box-shadow: 0 1rem 3rem var(--color-shadow);
+}
+
+/* The card takes the keyboard when the report opens, but is no control: no ring */
+.mission-report-card:focus-visible {
+  outline: none;
 }
 
 .mission-report-title {

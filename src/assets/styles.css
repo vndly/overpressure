@@ -52,6 +52,8 @@
   --color-phosphor-unlit: rgba(178, 214, 96, 0.1); /* a block of the loading bar not yet lit */
   --color-phosphor-glow: rgba(178, 214, 96, 0.6); /* the glow round the loading bar's lit blocks */
   --color-screen-inset: rgba(0, 0, 0, 0.8); /* the shade inside a small screen's bezel */
+  --color-phosphor-sweep: rgba(178, 214, 96, 0.55); /* the joining sonar's beam trail, at its brightest */
+  --color-phosphor-trace: rgba(178, 214, 96, 0.22); /* the joining sonar's range rings */
 
   /* The paper chart: a printed hydrographic section, marked by hand in grease pencil */
   --color-chart-paper: rgba(236, 229, 206, 1);
@@ -332,7 +334,8 @@ a {
     var(--color-photo-shade);
 }
 
-/* A card over the photograph, solid plate black framed in dark brass: the home screen's chart card and the crew lobby */
+/* A card over the photograph, solid plate black framed in dark brass: the home screen's chart card, the loading screen's
+   and the crew lobby */
 .photo-card {
   display: grid;
   justify-items: center;
@@ -361,6 +364,15 @@ a {
 
 .photo-button:hover {
   border-color: var(--color-brass);
+}
+
+/* A card's status line, engraved: the loading screen's and the crew lobby's */
+.photo-card-status {
+  min-height: 1lh; /* keeps its line while empty, so the card doesn't jump */
+  margin: 0;
+  color: var(--color-engraving);
+  font-family: var(--font-label);
+  font-size: 1.0625rem;
 }
 
 /* A crewmate's name plate pinned to the top right corner of a control they hold or work: the box round the control
@@ -433,6 +445,11 @@ a {
 /* Dark focus rings on the light card */
 .dialog-card :focus-visible {
   outline-color: var(--color-ink);
+}
+
+/* The card itself takes the keyboard when the dialog opens, so no button shows a ring; it is no control, so it shows none */
+.dialog-card:focus-visible {
+  outline: none;
 }
 
 .dialog-title {

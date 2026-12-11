@@ -15,7 +15,7 @@ const emit = defineEmits<{
   close: [] // the player left the choice as it was
 }>()
 
-const root = useTemplateRef<HTMLElement>('root')
+const table = useTemplateRef<HTMLElement>('table')
 
 /**
  * Closes without choosing on Escape, wherever the keyboard is: a click on the shade takes it out of the selector,
@@ -28,10 +28,10 @@ function onKeydown(event: KeyboardEvent): void {
   }
 }
 
-// The keyboard starts on the chosen map's chart, so Enter keeps it and Tab moves on to the others
+// The keyboard starts on the selector itself, not on a chart, so no ring shows; Tab moves on to Cancel and the charts
 onMounted(() => {
   window.addEventListener('keydown', onKeydown)
-  root.value?.querySelector<HTMLButtonElement>('[aria-pressed="true"]')?.focus()
+  table.value?.focus()
 })
 
 onBeforeUnmount(() => {
@@ -40,8 +40,8 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <div ref="root" class="dialog map-selector" role="dialog" aria-modal="true" aria-labelledby="map-selector-title">
-    <div class="map-selector-table">
+  <div class="dialog map-selector" role="dialog" aria-modal="true" aria-labelledby="map-selector-title">
+    <div ref="table" class="map-selector-table" tabindex="-1">
       <div class="map-selector-head">
         <h2 id="map-selector-title" class="dialog-title">Choose a map</h2>
         <button type="button" class="push-button is-quiet" @click="emit('close')">Cancel</button>
@@ -74,6 +74,11 @@ onBeforeUnmount(() => {
   gap: 1rem;
   width: min(45rem, 100%, 100dvh - 8rem);
   min-width: min(20rem, 100%);
+}
+
+/* It takes the keyboard when it opens, but is no control: no ring */
+.map-selector-table:focus-visible {
+  outline: none;
 }
 
 .map-selector-head {
