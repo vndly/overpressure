@@ -55,7 +55,7 @@ export const STANDARD_TWEAKS: Readonly<MissionTweaks> = {
   hold: TWEAK_RANGES.hold.standard,
 }
 
-/** The tweaks in the order the dialog and the lobby list them */
+/** The tweaks in the order the dialog lists them */
 export const TWEAK_KEYS: readonly (keyof MissionTweaks)[] = [
   'difficulty',
   'fuel',
@@ -102,7 +102,7 @@ export function hazardFactor(difficulty: number): number {
 }
 
 /**
- * One tweak's value as the dialog and the lobby show it: difficulty signed, the rest in percent.
+ * One tweak's value as the dialog shows it: difficulty signed, the rest in percent.
  * @param key The tweak.
  * @param value Its value.
  */
@@ -111,17 +111,4 @@ export function formatTweak(key: keyof MissionTweaks, value: number): string {
     return value > 0 ? `+${value}` : String(value)
   }
   return `${value}%`
-}
-
-/**
- * The tweaks that differ from the standard, as the lobby lists them, such as "Difficulty +50, fuel 150%"; empty when
- * every tweak is standard.
- * @param tweaks The crew's tweaks.
- */
-export function describeTweaks(tweaks: MissionTweaks): string {
-  const changed = TWEAK_KEYS
-    .filter((key) => tweaks[key] !== TWEAK_RANGES[key].standard)
-    .map((key) => `${key} ${formatTweak(key, tweaks[key])}`)
-    .join(', ')
-  return changed === '' ? '' : changed.charAt(0).toUpperCase() + changed.slice(1)
 }

@@ -1,5 +1,5 @@
 import {describe, it, expect} from 'vitest'
-import {describeTweaks, formatTweak, hazardFactor, parseTweaks, STANDARD_TWEAKS} from '@/game/mission_tweaks'
+import {formatTweak, hazardFactor, parseTweaks, STANDARD_TWEAKS} from '@/game/mission_tweaks'
 
 describe('mission tweaks', () => {
   describe('parseTweaks', () => {
@@ -57,21 +57,6 @@ describe('mission tweaks', () => {
       expect(formatTweak('difficulty', 0)).toBe('0')
       expect(formatTweak('difficulty', -20)).toBe('-20')
       expect(formatTweak('fuel', 150)).toBe('150%')
-    })
-  })
-
-  describe('describeTweaks', () => {
-    it('should list only the tweaks that differ from the standard, and nothing when none does', () => {
-      expect(describeTweaks(STANDARD_TWEAKS)).toBe('')
-      expect(describeTweaks({
-        ...STANDARD_TWEAKS,
-        difficulty: 50,
-        fuel: 150,
-      })).toBe('Difficulty +50, fuel 150%')
-      expect(describeTweaks({
-        ...STANDARD_TWEAKS,
-        hold: 80,
-      })).toBe('Hold 80%')
     })
   })
 })

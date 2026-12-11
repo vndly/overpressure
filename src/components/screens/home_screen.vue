@@ -1,7 +1,7 @@
 <!-- The first screen: the game's name, a card holding the chosen map's chart, the crew's size (keys beside a plate of
-     sailors), for a crew the button that opens its tweaks, and the button that starts its mission (or, for a crew,
-     creates the crew), the panel that joins a friend's crew, and the settings. The chart,
-     which prints the map's name, opens the map selector. -->
+     sailors) with, for a crew, a gear at their right that opens its tweaks, and the button that starts its mission
+     (or, for a crew, creates the crew), the panel that joins a friend's crew, and the settings. The chart, which
+     prints the map's name, opens the map selector. -->
 <script setup lang="ts">
 import {computed, inject, nextTick, onBeforeUnmount, ref, useTemplateRef} from 'vue'
 import {useRoute, useRouter} from 'vue-router'
@@ -203,46 +203,64 @@ function pickMap(id: MapId): void {
           >
             <PaperChart :map="map" :depth-limit="depthLimit" class="home-chart" aria-hidden="true" />
           </button>
-          <div class="home-crew" role="group" aria-label="Crew size">
-            <!-- Three sailors in their caps and striped collars, cut into the plate as its letters would be -->
-            <span v-worn="'home-crew'" class="label-plate home-crew-plate" aria-hidden="true">
-              <svg class="home-crew-sailors" viewBox="0 0 40 20">
-                <g
-                  v-for="sailor in SAILORS"
-                  :key="sailor.x"
-                  :transform="`translate(${sailor.x} ${sailor.y}) scale(${sailor.scale})`"
-                  :class="{'is-behind': sailor.behind}"
-                >
-                  <path d="M-6.5 20 C-6.5 14 -4.5 11.8 0 11.8 C4.5 11.8 6.5 14 6.5 20 Z" />
-                  <path class="home-crew-stripe" d="M-3.2 11.9 L0 16.4 L3.2 11.9" />
-                  <path class="home-crew-stripe" d="M-1.8 11.9 L0 14.4 L1.8 11.9" />
-                  <circle cx="0" cy="7.9" r="2.8" />
-                  <path d="M-4.4 1.6 Q0 0.9 4.4 1.6 L3.4 5.1 Q0 5.6 -3.4 5.1 Z" />
-                </g>
-              </svg>
-            </span>
+          <div class="home-crew-row">
+            <div class="home-crew" role="group" aria-label="Crew size">
+              <!-- Three sailors in their caps and striped collars, cut into the plate as its letters would be -->
+              <span v-worn="'home-crew'" class="label-plate home-crew-plate" aria-hidden="true">
+                <svg class="home-crew-sailors" viewBox="0 0 40 20">
+                  <g
+                    v-for="sailor in SAILORS"
+                    :key="sailor.x"
+                    :transform="`translate(${sailor.x} ${sailor.y}) scale(${sailor.scale})`"
+                    :class="{'is-behind': sailor.behind}"
+                  >
+                    <path d="M-6.5 20 C-6.5 14 -4.5 11.8 0 11.8 C4.5 11.8 6.5 14 6.5 20 Z" />
+                    <path class="home-crew-stripe" d="M-3.2 11.9 L0 16.4 L3.2 11.9" />
+                    <path class="home-crew-stripe" d="M-1.8 11.9 L0 14.4 L1.8 11.9" />
+                    <circle cx="0" cy="7.9" r="2.8" />
+                    <path d="M-4.4 1.6 Q0 0.9 4.4 1.6 L3.4 5.1 Q0 5.6 -3.4 5.1 Z" />
+                  </g>
+                </svg>
+              </span>
+              <button
+                v-for="size in CREW_KEYS"
+                :key="size"
+                v-worn
+                type="button"
+                class="home-crew-key"
+                :aria-pressed="size === crewKey"
+                @click="crewKey = size"
+              >
+                {{ size }}
+              </button>
+            </div>
+            <!-- Kept in the row while playing alone, only unseen, so the keys don't move as a crew size is pressed -->
             <button
-              v-for="size in CREW_KEYS"
-              :key="size"
+              ref="tweakButton"
               v-worn
               type="button"
-              class="home-crew-key"
-              :aria-pressed="size === crewKey"
-              @click="crewKey = size"
+              class="home-tweak"
+              :class="{'is-unseen': crewKey === 1}"
+              aria-label="Tweak"
+              aria-haspopup="dialog"
+              @click="tweakOpen = true"
             >
-              {{ size }}
+              <svg class="home-tweak-gear" viewBox="-12 -12 24 24" aria-hidden="true">
+                <rect
+                  v-for="tooth in 8"
+                  :key="tooth"
+                  x="-2.1"
+                  y="-11.25"
+                  width="4.2"
+                  height="6"
+                  rx="0.7"
+                  :transform="`rotate(${tooth * 45})`"
+                />
+                <circle r="7.6" />
+                <circle class="home-tweak-hole" r="3" />
+              </svg>
             </button>
           </div>
-          <button
-            v-if="crewKey > 1"
-            ref="tweakButton"
-            type="button"
-            class="home-tweak photo-button"
-            aria-haspopup="dialog"
-            @click="tweakOpen = true"
-          >
-            Tweak
-          </button>
           <RouterLink v-if="crewKey === 1" v-worn="'home-start'" class="home-start" :to="playTarget">Start mission</RouterLink>
           <button v-else v-worn="'home-start'" type="button" class="home-start" :disabled="creating" @click="createCrew">Create crew</button>
           <p v-if="createError !== ''" class="home-create-error" role="alert">{{ createError }}</p>
@@ -368,9 +386,64 @@ function pickMap(id: MapId): void {
   transform: translateY(0.125rem);
 }
 
-/* The quiet button that opens the crew's tweaks, set close under the crew's keys */
+/* The crew keys and, a little apart at their right, the gear that opens a crew's tweaks */
+.home-crew-row {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+/* A round bakelite knob, unlike the square keys, a gear engraved in it */
 .home-tweak {
-  margin-top: -0.625rem;
+  display: grid;
+  place-items: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  padding: 0;
+  border: 0.125rem solid var(--color-plate);
+  border-radius: 50%;
+  background: var(--color-bakelite);
+  box-shadow: inset 0 1px 0 var(--color-panel-highlight), 0 0.1875rem 0 var(--color-plate);
+  color: var(--color-engraving);
+  cursor: pointer;
+}
+
+.home-tweak:hover {
+  border-color: var(--color-brass-dark);
+  color: var(--color-lamp);
+}
+
+.home-tweak:active {
+  box-shadow: inset 0 0.125rem 0.25rem var(--color-shadow);
+  transform: translateY(0.125rem);
+}
+
+/* Playing alone: no tweaks, but the gear keeps its place */
+.home-tweak.is-unseen {
+  visibility: hidden;
+}
+
+.home-tweak-gear {
+  width: 1.5rem;
+  height: 1.5rem;
+  fill: currentColor;
+}
+
+.home-tweak-hole {
+  fill: var(--color-bakelite);
+}
+
+/* Narrower screens: smaller keys and gear, so the row fits a 360 px phone's card */
+@media (max-width: 64rem) {
+  .home-crew-row {
+    gap: 0.5rem;
+  }
+
+  .home-crew-key,
+  .home-tweak {
+    width: 2.375rem;
+    height: 2.375rem;
+  }
 }
 
 /* Amber, like a warning lamp: the crew couldn't be created */

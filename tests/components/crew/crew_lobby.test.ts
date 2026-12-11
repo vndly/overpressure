@@ -111,19 +111,15 @@ describe('CrewLobby', () => {
     expect(wrapper.findAll('button').map((button) => button.text())).not.toContain('Copy')
   })
 
-  it('should list the host\'s tweaks that differ from the standard, and nothing while none does', () => {
-    const plain = mountLobby(crew(2, {
-      sam: seat('Sam', 0, false),
-    }))
-    expect(plain.find('.crew-lobby-tweaks').exists()).toBe(false)
-
+  it('should say nothing of the host\'s tweaks', () => {
     const match = crew(2, {
       sam: seat('Sam', 0, false),
     })
     match.tweaks.difficulty = 50
     match.tweaks.fuel = 150
-    const tweaked = mountLobby(match)
-    expect(tweaked.get('.crew-lobby-tweaks').text()).toBe('Difficulty +50, fuel 150%')
+    const wrapper = mountLobby(match)
+
+    expect(wrapper.text()).not.toMatch(/difficulty|fuel|\+50|150%/i)
   })
 
   it('should give each seat a lamp: dark while empty, flashing while its computer gets the boat ready, lit once ready', () => {

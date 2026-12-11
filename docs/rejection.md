@@ -341,6 +341,12 @@ Each entry: the idea, the date, why it was cut, and what was chosen instead. Gro
 - **Why cut:** the user asked to remove the room labels and the percentage, and for the bar to move without jumps.
 - **Instead:** the bar alone, gliding towards an estimate of the rooms painted so far; it never jumps or goes back.
 
+### Other loading cards: the cream card titled "Getting the boat ready", that card in plate black, the words on the phosphor screen with no card
+
+- **Date:** 2026-12-11
+- **Why cut:** passed over in the loading and joining cards review (https://claude.ai/artifact/KFTqFHXL6Rju4NYWCaq7ro); the cream card didn't match the home screen and the crew lobby.
+- **Instead:** option C, "Under the game's name": the game's name over a plate black card framed in dark brass, holding the phosphor bar above a status line like the lobby's, "Getting the boat ready".
+
 ### A red mark on each cargo gauge that moves with the hold's free space
 
 - **Date:** 2026-12-09
@@ -1067,3 +1073,15 @@ Each entry: the idea, the date, why it was cut, and what was chosen instead. Gro
 - **Date:** 2026-12-11
 - **Why cut:** the user cut them.
 - **Instead:** the code alone on its plate, which copies it when tapped (the status line reads "Code copied" for a moment); the status line stays empty while seats wait.
+
+### The host's tweaks listed in the crew lobby ("Difficulty +10, fuel 200%, battery 150%, hold 200%")
+
+- **Date:** 2026-12-11
+- **Why cut:** the user had it removed from the lobby.
+- **Instead:** the lobby says nothing of the tweaks; only the host sees them, in the Tweak dialog on the home screen.
+
+### Other cards while joining a crew: "Joining crew HF7M" alone on the card, the code plate with a flashing amber lamp, the code plate over a phosphor bar with a light running along it
+
+- **Date:** 2026-12-11
+- **Why cut:** passed over in the loading and joining cards review (https://claude.ai/artifact/KFTqFHXL6Rju4NYWCaq7ro); the status line alone looked too plain.
+- **Instead:** option C, "Sonar sweeping for the crew": a small round sonar scope sweeping beside the crew's code on its plate, "Joining crew" under the code.

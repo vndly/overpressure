@@ -101,13 +101,17 @@ describe('HomeScreen', () => {
     expect(match?.map).toBe('kestrel')
   })
 
-  it('should offer Tweak under the crew keys for a crew only, opening the tweaks and handing the keyboard back on Done', async () => {
+  it('should show a gear right of the crew keys for a crew only, keeping its place alone, and opening the tweaks until Done', async () => {
     const wrapper = await mountHome(new MemoryDatabase())
-    expect(wrapper.find('.home-tweak').exists()).toBe(false)
+    const tweak = wrapper.get('.home-tweak')
+    expect(tweak.attributes('aria-label')).toBe('Tweak')
+    expect(tweak.find('svg').exists()).toBe(true)
+    expect(tweak.classes()).toContain('is-unseen')
+    expect(wrapper.get('.home-crew-row').element.lastElementChild).toBe(tweak.element)
+    expect(wrapper.get('.home-crew').element.contains(tweak.element)).toBe(false)
 
     await wrapper.findAll('.home-crew-key')[1]?.trigger('click')
-    const tweak = wrapper.get('.home-tweak')
-    expect(tweak.text()).toBe('Tweak')
+    expect(tweak.classes()).not.toContain('is-unseen')
     await tweak.trigger('click')
 
     expect(wrapper.find('[aria-labelledby="tweak-title"]').exists()).toBe(true)
@@ -119,7 +123,7 @@ describe('HomeScreen', () => {
     expect(wrapper.get('main').attributes('inert')).toBeUndefined()
 
     await wrapper.findAll('.home-crew-key')[0]?.trigger('click')
-    expect(wrapper.find('.home-tweak').exists()).toBe(false)
+    expect(tweak.classes()).toContain('is-unseen')
   })
 
   it('should create a crew with the tweaks set', async () => {
