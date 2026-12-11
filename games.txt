@@ -1,0 +1,348 @@
+11. **What'Sub** — Crew a rusting submarine, manage its systems and bring seafloor treasure back. Diving outside and upgrading the boat are a bigger part of the loop. [Steam](https://store.steampowered.com/app/4269100/)
+12. **Darkwater** — Hands-on piloting, sonar and repairs between outpost scavenging and submarine fights. [Steam](https://store.steampowered.com/app/619540/Darkwater/)
+13. **Sunken Choir** — Crewmates split helm, sonar and system upkeep while gathering resources, repairing damage and fighting floods. [Steam](https://store.steampowered.com/app/5512970)
+14. **Magnavis** — A crew splits steering, radar, engine and oxygen duties and welds leaks during cave expeditions. [Steam](https://store.steampowered.com/app/3474070/Magnavis/)
+15. **Sub Optimal Co.** — Separate consoles, sonar-guided cave navigation and a retrieve-and-return objective, with lighter repair demands. [Steam](https://store.steampowered.com/app/3103040/Sub_Optimal_Co/)
+16. **SpaceCoop — Mission 01: The Last Way Home** — One to four players operate and repair a spacecraft through a single trip home. [Developer page](https://dgenit.itch.io/spacecoop)
+17. **Airship** — The announced design splits piloting, navigation, boiler operation and mining across stations, with rewards tied to getting back to port. [Steam](https://store.steampowered.com/app/2985860/Airship/)
+18. **Pressure Express** — Co-op submarine freight with pressure, flooding, fires and maintenance during delivery. [Steam](https://store.steampowered.com/app/5136410/Pressure_Express/) · [Prototype](https://eugola.itch.io/pressure-express-prototype)
+19. **DEEP TRAWL** — Solo sonar-guided harvesting with a patch gun, hand-cranked bilge and too few generator slots for all the breakers. [Developer page](https://goldenharbourgames.itch.io/deep-trawl)
+20. **Residual Pressure** — Solo station switching under pressure. Sonar navigation competes with leak repair, electrical restoration, oxygen and engine heat. [Developer page](https://wzhao4.itch.io/residual-pressure)
+21. **Benthos** — Separate crew consoles and a shared power budget for underwater missions. [Steam](https://store.steampowered.com/app/4276370/Benthos/)
+22. **Crabbin' Crew** — The announced trawler loop combines navigation, crane work and a catch quota with repairs, fires and power failures. [Steam](https://store.steampowered.com/app/4607560/Crabbin_Crew/)
+23. **Sortie** — Flexible crew roles, a paper map you can mark up, cargo jobs, and fuses and engines you fix mid-flight. [Steam](https://store.steampowered.com/app/3811230/Sortie/)
+24. **Submersa** — A strong solo match for compartment visits, physical controls, ballast, fuel, pressure and power routing. [Developer page](https://3tkgames.com/submersa/)
+25. **FREILOW** — Manual helm controls and radar, plus cargo delivery, flooding, welding and fuse replacement. [Developer page](https://voxivale.itch.io/freilow)
+26. UnderPressure (limestudio, itch.io) — Three crew roles share a submarine and respond to fires during a rescue mission. [Developer page](https://limestudio.itch.io/underpressure)
+27. Nebulis Entity — Co-op ship operation with hands-on life-support and electrical repairs, plus firefighting. [Steam](https://store.steampowered.com/app/4068440/Nebulis_Entity)
+28. Pressure Inc. — Now listed as **Deep Panic**, with piloting, salvage, leak repair and reactor management. [Steam](https://store.steampowered.com/app/3473920/Pressure_Inc/)
+29. Full Metal Coffin — Strong on shared stations and sonar that reveals cave walls, with missions built around combat. [Steam](https://store.steampowered.com/app/3529670/FULL_METAL_COFFIN/)
+30. Piece of Ship
+31. We Need to Go Deeper
+32. SUBOPTIMAL — Wobbit’s Loch Ness co-op game. [Steam](https://store.steampowered.com/app/4162130/SUBOPTIMAL/)
+33. Crewed
+34. Project Silent
+35. DarkHelm
+36. Subcraft
+37. IronWolf VR
+38. Project SEVER — Windowless navigation by sonar and chart, with reactor management and a retrieval ROV. [Developer page](https://mehozavr.itch.io/sever)
+39. Objects in Space — A close match for instrument-led navigation, station changes and cargo runs in a Cold War-style spacecraft. [Steam](https://store.steampowered.com/app/824070/Objects_in_Space/) · [Gameplay](https://www.youtube.com/watch?v=n0XpAfYGQHU)
+40. Wolfpack
+41. Sub-Optimal — Dynamite Stew’s co-op jam game, with sonar, a map and drill stations. [Developer page](https://dynamite-stew.itch.io/sub-optimal)
+42. The Treasure of the Gigantanic
+43. UBOAT: The Silent Wolf VR
+44. Void Crew
+45. Dread Not
+46. Space Couch Command
+47. Call From The Deep
+48. PULSAR: Lost Colony
+49. Space Nerds in Space
+50. Hadalis — Goat Studios’ co-op game. [Steam](https://store.steampowered.com/app/4200000/)
+51. Project Horizon
+52. Failspace
+53. Full Fathom
+54. Thalassomania
+55. DEEPSUB — The solo game with six cockpit stations, sonar, breakers and ballast. [Developer page](https://levisager11-oss.itch.io/deepsub)
+56. Friendstronauts
+57. Blacktide Salvage: Deep Dive — A close solo match for sonar, salvaging, cargo weight affecting ascent, and returning to dock. [Developer page](https://crystllabs.itch.io/blacktidesalvage)
+58. The Oily Depths — Instrument-led seabed extraction with oxygen tied to your work quota. [Steam](https://store.steampowered.com/app/3113030/)
+59. Depth (Roblox)
+60. Space Out Together
+61. Clouds Ahoy!
+62. HMS Marulken — The prototype that led to Wolfpack. [Wolfpack press kit](https://www.wolfpackgame.com/wolfpack-press-kit/)
+63. Up with the Sub
+64. Jump Space
+65. Submarine Panic — ForceSensitiveSaiyan’s panel-based game. [Developer page](https://forcesensitivesaiyan.itch.io/submarine-panic)
+66. Captain Sonar (board game)
+67. SubMachina — A digital adaptation of Captain Sonar. [Developer page](https://scarlet-tanager.itch.io/submachina)
+68. Submarines World
+69. KEELWAKE
+70. Void Cargo: Equilibrium
+71. Ostranauts
+72. Crush Depth: U-Boat Simulator
+73. EmptyEpsilon
+74. Fuel Cell (VR)
+75. Tin Can
+76. The Subordinate — Two players repair failing hardware to bring their sub back to the surface. [Developer page](https://dmerry15.itch.io/the-subordinate)
+77. Sunken Seeker
+78. Wreck Runners
+79. ΔV: Rings of Saturn
+80. FAR: Changing Tides
+81. Full Steam Ahead into Mayhem — Likely **Poop Deck**, whose listing uses that phrase. [Steam](https://store.steampowered.com/app/4393200/Poop_Deck/)
+82. DeepSyncope
+83. A Sinking Feeling
+84. In the Jaws of the Abyss
+85. Interstellar Rift
+86. Thorium Nova
+87. Drednot.io
+88. Space and Lazers
+89. All Rats on Deck
+90. Carrier Command 2
+91. Atlantic Ghost
+92. Rusty Barrel
+93. Patch and Pray
+94. Star Trek: Bridge Crew
+95. Catch The Train
+96. Sonar Mining Co.
+97. Nauticrawl
+98. 20000 Atmospheres — An earlier name for Nauticrawl. [Original release announcement](https://www.savingcontent.com/2019/09/16/nauticrawl-20000-atmospheres-is-an-underwater-adventure-game-available-now-on-steam/)
+99. Sub Sub Sub Sub
+100. Dangerous Waters
+101. This Means Warp
+102. Undercrewed
+103. Starship Horizons Bridge Simulator
+104. Mayday Vacay
+105. Below the Last Light
+106. My Rusty Submarine
+107. Hyperspaced
+108. Artemis Spaceship Bridge Simulator
+109. Barely Afloat
+110. Hadal Zone
+111. Scavenger SV-4
+112. Steel Coffin — Scran Studios’ crossing-and-repair game. [Developer page](https://scranstudios.itch.io/steel-coffin)
+113. Fueled Up
+114. Artemis Cosmos
+115. Stormworks: Build and Rescue
+116. Interkosmos
+117. Deep Salvage — EDOBGames’ sonar-and-claw game. [Developer page](https://edobgames.itch.io/deep-salvage)
+118. Deep Dive Repair
+119. Modern Naval Warfare
+120. Survive in Spaceshit – The Reversal
+121. Reentry - A Space Flight Simulator
+122. Abyssus: O Abismo Neon
+123. Star Trucker
+124. Below Depths
+125. System Control
+126. Blind Descent — AndrewH-EMU’s trench-scanning game. [Developer page](https://andrewh-emu.itch.io/blind-descent)
+127. Cavitation
+128. UBOAT
+129. Submarine Homesick Blues
+130. Nuclear Sub
+131. Cosmos Crew: Astral Synergy
+132. All Hands!
+133. Guns of Icarus Alliance
+134. Train Wreck
+135. SONAR - Oceania Mining Co.
+136. Frantic Freighter
+137. Trenchtanic
+138. Iron Lung
+139. Bathysphere (110re) — The footage attributed to 110re appears to be the same game credited to base0. [110re attribution](https://allthings.how/bathysphere-the-1960s-deep-sea-sonar-puzzle-game-explained/) · [Showcase credits](https://www.igdb.com/games/bathysphere/presskit)
+140. BATHYSPHERE (base0)
+141. Starship Bloopers
+142. Beyond Fathom
+143. Life Support
+144. Banana Airways
+145. S.U.B.
+146. FAR: Lone Sails
+147. Interkosmos 2000
+148. Murky Divers
+149. Dubmarine
+150. Ocean Pressure
+151. Submerged (amerigo)
+152. Rusty Submarine (Roblox)
+153. Thalassophobia — pietrouble’s submarine game. [Developer page](https://pietrouble.itch.io/thalassophobia)
+154. Catastronauts
+155. Sea of Thieves
+156. Taken By The Tides II
+157. Ships At Sea
+158. Sync or Sink — The USTP Cold War escape game. [Project page](https://www.ustp.at/en/study-programmes/media-digital-technologies/creative-computing/project-1/sync-or-sink)
+159. Static Dread: The Submarine
+160. Their Navy Is Their Doom
+161. Pressure of the Depths
+162. Guns of Icarus Online
+163. Ten Miles North
+164. Sea Rogue
+165. Sinking Iron
+166. The Subminer: Deep Sea Mining
+167. Sublight Scramble
+168. Deep Trouble — HalfwayOrdinary’s audio-only submarine game. [Developer page](https://halfwayordinary.itch.io/deep-trouble)
+169. Salvage Unlimited
+170. PVKK: Planetenverteidigungskanonenkommandant
+171. Rogue System
+172. The Abyss Below
+173. Silent Shark
+174. Lovers in a Dangerous Spacetime
+175. Spacelines from the Far Out
+176. Quintet
+177. R.A.I.L. Together
+178. Plane Stupid
+179. Mayday Protocol
+180. Capsule
+181. Under Pressure — Assumed to mean biler’s submarine repair jam, a separate game from the workspace project. [Developer page](https://biler.itch.io/under-pressure)
+182. Sonar Scout
+183. Diluvion: Resubmerged
+184. Alerian Defense
+185. Blackwake
+186. Buccaneer Buddies
+187. Seafarer: The Ship Sim
+188. Nominal
+189. Shortest Trip to Earth
+190. Silent Hunter IV: Wolves of the Pacific
+191. Fast Attack: High Tech Submarine Warfare
+192. Iron Nest
+193. The Last Starship
+194. Deep Dark
+195. Silent Hunter III
+196. Star Crew
+197. Space Alert (board game)
+198. Sub Culture
+199. Silent Hunter 5: Battle of the Atlantic
+200. Deep Saturation
+201. Sub-Silence
+202. Blind Depths
+203. Sub Command
+204. Coral Claw Crew: Salvage
+205. Sailwind
+206. Deep Space Exploitation
+207. Hushwater
+208. Submarine Dive Console
+209. Fission Control
+210. FTL: Faster Than Light
+211. Spaceship Hunters
+212. Space Station 13
+213. Space Station 14
+214. Spaceteam VR
+215. Loop Protocol
+216. Dear Travellers: Airline Chaos
+217. No Asteroids
+218. Deep Sea Express
+219. Pacific Drive
+220. 688(I) Hunter/Killer
+221. Stationeers
+222. Spaceteam
+223. The Captain Is Dead
+224. Steel Crew
+225. Nucleares
+226. Deep Gold
+227. Meltdown Crew
+228. Aces of the Deep
+229. Offcoast
+230. Death Aquatic with Morgan Cousteau
+231. To Your Stations!
+232. Space Crew
+233. Bomber Crew
+234. HighFleet
+235. Containment: Subject 009
+236. One Breath: Submarine Dive
+237. B-17 Flying Fortress: The Mighty 8th
+238. Pressure Point
+239. Personal Space Station
+240. Overboard — Madcrafty’s couch co-op game. [Developer page](https://madcrafty.itch.io/overboard)
+241. Steel Diver
+242. SSN-21 Seawolf
+243. Duskers
+244. Chernobyl Simulator
+245. CorpseOcean
+246. Das Boot: German U-Boat Simulation
+247. Badlands Crew
+248. Nuclear Submarine inc Arcade — Lomakin’s iOS listing. [App Store](https://apps.apple.com/gb/app/nuclear-submarine-inc-arcade/id1434506161)
+249. Nuclear War Submarine Inc — Lomakin’s Android listing. [Google Play](https://play.google.com/store/apps/details?id=ru.DmitryLomakin.NuclearSubmarineInc)
+250. Crash Dive 2
+251. Ballast — Ekoxe and wesslo’s flooding and pressure game. [Developer page](https://ekoxe.itch.io/ballast)
+252. Party Pirates
+253. COALCOM: Power Station Operations Terminal
+254. Save the Reactor
+255. Abysses: Meridian
+256. Contact — W3llspring Studio’s sonar tactics game. [Developer page](https://w3llspring-studio.itch.io/contact)
+257. Subsurface
+258. Panzer Crew VR
+259. Pressure Valve Madness
+260. Submergent
+261. Carbon Steel
+262. In Other Waters
+263. Sublind
+264. Sonar (Playdate)
+265. Subnautica
+266. Cold Waters
+267. subROV: Underwater Discoveries
+268. Starship Survival
+269. Ship of Fools
+270. 688 Attack Sub
+271. Silent Depth 2: Pacific
+272. Crash Dive
+273. Neptune, Have Mercy
+274. Deep Sonar: Submarine Dive
+275. Red Storm Rising
+276. Silent Depth
+277. VTOL VR
+278. Submarine Mining: Deep Sea
+279. Vox Machinae
+280. Derail Valley
+281. Sugar Dog
+282. Drillmarine: Digging & Mining
+283. Silent Service II
+284. Meltdown
+285. Sunken Veins
+286. Holey Ship
+287. Silent Service
+288. Submarine Sonar Multiplayer
+289. Still There
+290. Pixel Starships
+291. Aqua Driller
+292. Keep Talking and Nobody Explodes
+293. Crew Up
+294. Deep Tide
+295. Out of Space
+296. Mining Company
+297. Subcat: Deep Sea Salvage
+298. Observation
+299. SeaQuest DSV
+300. Spaceteam (card game)
+301. Difficult Tank Game
+302. Subnautica 2
+303. Submarine Simulator: WW2 Uboat
+304. Project Station
+305. Up Periscope!
+306. Planetary Delivery Boys
+307. Mecha Exterminators
+308. SUBSTRATUM
+309. Haul Yeah!
+310. Unrailed 2
+311. Discoveries of the Deep
+312. Lethal Company
+313. Signal Simulator
+314. Blue Submarine No. 6: Time and Tide
+315. Super Motherload
+316. Submerged Pulse
+317. Periscope Down
+318. Submarine Craft
+319. Unrailed!
+320. Search for the Titanic
+321. Voices of the Void
+322. Stories Untold
+323. Sunless Sea: Zubmariner
+324. GATO
+325. Submarine Simulator 3D
+326. Ocean Keeper
+327. Operation: Tango
+328. Override: Mech City Brawl
+329. Radio General
+330. BLU
+331. Watertight
+332. Steel Diver: Sub Wars
+333. Stirring Abyss
+334. Remote Control
+335. Treasure Seas Inc
+336. United Heist
+337. Undertow Salvage
+338. Please, Don't Touch Anything
+339. We Were Here (series)
+340. R.E.P.O.
+341. Out of Depth
+342. Submarine Commander
+343. Control Room Alpha
+344. Submerge
+345. Dead Air
+346. Not For Broadcast
+347. Deep Sea Hunter 2
+348. Treasures of the Deep
+349. Scanner Sombre
+350. Deep Sea Hunter
+351. Blind Drive
+352. Pressure (Roblox)
+353. Tools Up!
+354. Morse Operator
+355. Chaos Crew
+356. Sonar Shock
+357. Train Trouble (Roblox)
+358. Deep Siege
