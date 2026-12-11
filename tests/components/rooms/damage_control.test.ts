@@ -117,7 +117,7 @@ describe('DamageControl', () => {
     2,
     3,
     4,
-  ])('should hand over one tool at a time, the others shut out until it is put back, with a crew of %i', async (crewSize) => {
+  ])('should hand over one tool at a time, a press on another swapping it for the one in hand, with a crew of %i', async (crewSize) => {
     const mission = reactiveMission(crewSize)
     placePlayer(mission, 'damage')
     const wrapper = mountRoom(mission)
@@ -125,14 +125,14 @@ describe('DamageControl', () => {
     await rackButton(wrapper, 'Take the pump').trigger('click')
 
     expect(mission.crew.tools).toEqual(['pump'])
-    expect(rackButton(wrapper, 'Take the welder').attributes('disabled')).toBeDefined()
-    expect(rackButton(wrapper, 'Take the extinguisher').attributes('disabled')).toBeDefined()
-    expect(rackButton(wrapper, 'Put back the pump').attributes('disabled')).toBeUndefined()
+    expect(rackButton(wrapper, 'Take the welder').attributes('disabled')).toBeUndefined()
+    expect(rackButton(wrapper, 'Take the extinguisher').attributes('disabled')).toBeUndefined()
 
-    await rackButton(wrapper, 'Put back the pump').trigger('click')
     await rackButton(wrapper, 'Take the extinguisher').trigger('click')
 
     expect(mission.crew.tools).toEqual(['extinguisher'])
+    expect(rackButton(wrapper, 'Take the pump').classes('is-taken')).toBe(false)
+    expect(rackButton(wrapper, 'Put back the extinguisher').classes('is-taken')).toBe(true)
   })
 
   it('should leave the door of a tool a crewmate took open on an empty compartment, out of the player\'s reach', async () => {

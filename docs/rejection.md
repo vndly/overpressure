@@ -255,7 +255,7 @@ Each entry: the idea, the date, why it was cut, and what was chosen instead. Gro
 
 - **Date:** 2026-12-08
 - **Why cut:** passed over; the user chose to leave these controls without a note.
-- **Instead:** the two buttons and the cabinet's doors are simply disabled; a taken tool still leaves its door open.
+- **Instead:** the two buttons and the cabinet's doors are simply disabled; a taken tool still leaves its door open. Since 2026-12-11 the doors no longer shut out a full-handed player: taking another tool puts the one in hand back first.
 
 ### "No lithium in the hold" (and the like) under each empty resource's dump button
 

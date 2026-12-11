@@ -61,7 +61,7 @@
 - From bow to stern: control room, pilot station, engine room, maintenance, mining room, damage control. A mission starts in the control room.
 - Walking takes time for each room crossed, a little more with the welder or the extinguisher in hand, and more again short of air. Nothing can be done on the way, a walk can be turned round, and walking lets go of the job being held. A held job also stops once it's done (a leak sealed, a fire out, a deposit in the hold, a gauge full, a room pumped dry with no leak left in it), when the game pauses and when "Leave the mission?" opens.
 - Most jobs are done by holding a button where the job is.
-- Every player carries one tool at a time, whatever the size of the crew. Tools are taken and put back only at the tool rack in damage control, so changing tools means a walk back.
+- Every player carries one tool at a time, whatever the size of the crew. Tools are taken and put back only at the tool rack in damage control, so changing tools means a walk back; there, taking another tool puts the one in hand back first, in one press.
 
 # Rooms
 
@@ -105,7 +105,7 @@ The mining room is blind: the arm works by feel, and the sonar in the control ro
 ## Damage control
 
 - Damage board: the fires, leaks, tripped breakers and water level in every room; every lit lamp on it flashes red.
-- Tool rack: the extinguisher, the welder and the pump, from left to right, each behind its own glass door in a cabinet, every door hinged on the same side. A taken tool leaves its door open, and the other doors stay shut while the player's hands are full. A tool a crewmate took leaves its door open too, and can't be taken. The rack carries the welder's breaker.
+- Tool rack: the extinguisher, the welder and the pump, from left to right, each behind its own glass door in a cabinet, every door hinged on the same side. A taken tool leaves its door open; pressing another door while a tool is in hand puts that tool back and takes the new one. A tool a crewmate took leaves its door open too, and can't be taken. The rack carries the welder's breaker.
 
 # Screens
 

@@ -759,10 +759,22 @@ export class Mission {
           member: index,
         })
         return true
-      case 'takeTool':
+      case 'takeTool': {
         // The rack holds one of each tool, so a tool in anyone's hands isn't there to take
-        if (!Mission.isIn(member, 'damage') || this.toolsOffRack.includes(input.tool)
-          || !member.takeTool(input.tool, this.toolSlots)) {
+        if (!Mission.isIn(member, 'damage') || this.toolsOffRack.includes(input.tool)) {
+          return false
+        }
+        // Full hands put back the tool taken first, to make room for this one
+        const swapped = member.tools.length >= this.toolSlots ? member.tools[0] : undefined
+        if (swapped !== undefined) {
+          member.returnTool(swapped)
+          this.events.push({
+            kind: 'returned',
+            tool: swapped,
+            member: index,
+          })
+        }
+        if (!member.takeTool(input.tool, this.toolSlots)) {
           return false
         }
         this.events.push({
@@ -771,6 +783,7 @@ export class Mission {
           member: index,
         })
         return true
+      }
       case 'returnTool':
         if (!Mission.isIn(member, 'damage') || !member.tools.includes(input.tool)) {
           return false
@@ -930,7 +943,8 @@ export class Mission {
   }
 
   /**
-   * Takes a tool from the rack in damage control. Returns false when it couldn't be taken.
+   * Takes a tool from the rack in damage control, first putting back the one in hand if the hands are full. Returns
+   * false when it couldn't be taken.
    * @param tool The tool.
    */
   takeTool(tool: ToolId): boolean {

@@ -10,13 +10,13 @@ import type {ToolId} from '@/game/catalog'
 /**
  * Mounts a tool cabinet.
  * @param inHand The tools the player carries.
- * @param handsFull Whether the player can carry no more.
+ * @param crewmatesHave The tools in crewmates' hands.
  */
-function mountCabinet(inHand: ToolId[] = [], handsFull = false) {
+function mountCabinet(inHand: ToolId[] = [], crewmatesHave: ToolId[] = []) {
   return mount(ToolCabinet, {
     props: {
       inHand: inHand,
-      handsFull: handsFull,
+      crewmatesHave: crewmatesHave,
     },
   })
 }
@@ -101,12 +101,25 @@ describe('ToolCabinet', () => {
     expect(wrapper.emitted('take')).toBeUndefined()
   })
 
-  it('should shut out a tool the hands are too full for, yet still take back the one carried', async () => {
-    const wrapper = mountCabinet(['extinguisher'], true)
+  it('should ask for another tool while one is in hand, the mission putting the carried one back', async () => {
+    const wrapper = mountCabinet(['extinguisher'])
+
+    const welder = compartment(wrapper, 'Take the welder')
+    expect(welder.attributes('disabled')).toBeUndefined()
+    expect(compartment(wrapper, 'Put back the extinguisher').attributes('disabled')).toBeUndefined()
+
+    await welder.trigger('click')
+
+    expect(wrapper.emitted('take')).toEqual([['welder']])
+    expect(wrapper.emitted('put-back')).toBeUndefined()
+  })
+
+  it('should shut out a tool in a crewmate\'s hands, whatever the player carries', async () => {
+    const wrapper = mountCabinet(['extinguisher'], ['welder'])
 
     const welder = compartment(wrapper, 'Take the welder')
     expect(welder.attributes('disabled')).toBeDefined()
-    expect(compartment(wrapper, 'Put back the extinguisher').attributes('disabled')).toBeUndefined()
+    expect(compartment(wrapper, 'Take the pump').attributes('disabled')).toBeUndefined()
 
     await welder.trigger('click')
 
@@ -119,11 +132,9 @@ describe('ToolCabinet', () => {
         return () => h('div', [
           h(ToolCabinet, {
             inHand: [],
-            handsFull: false,
           }),
           h(ToolCabinet, {
             inHand: [],
-            handsFull: false,
           }),
         ])
       },

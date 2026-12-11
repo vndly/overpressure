@@ -455,8 +455,8 @@ describe('Mission', () => {
       walk(mission, 'damage')
       mission.takeEvents()
 
-      mission.takeTool('welder')
-      mission.takeTool('pump')
+      expect(mission.takeTool('welder')).toBe(true)
+      expect(mission.takeTool('welder')).toBe(false)
 
       expect(mission.takeEvents()).toEqual([
         {
@@ -465,6 +465,60 @@ describe('Mission', () => {
           member: 0,
         },
       ])
+    })
+
+    it('should put the tool in hand back on the rack to take another, telling both', () => {
+      const mission = testMission()
+      walk(mission, 'damage')
+      mission.takeTool('welder')
+      mission.takeEvents()
+
+      expect(mission.takeTool('pump')).toBe(true)
+
+      expect(mission.crew.tools).toEqual(['pump'])
+      expect(mission.toolsOffRack).toEqual(['pump'])
+      expect(mission.takeEvents()).toEqual([
+        {
+          kind: 'returned',
+          tool: 'welder',
+          member: 0,
+        },
+        {
+          kind: 'taken',
+          tool: 'pump',
+          member: 0,
+        },
+      ])
+    })
+
+    it('should keep the tool in hand when the one asked for is in a crewmate\'s hands', () => {
+      const mission = crewMission(2)
+      placeMember(mission, 0, 'damage')
+      placeMember(mission, 1, 'damage')
+      expect(mission.apply(1, {
+        kind: 'takeTool',
+        tool: 'pump',
+      })).toBe(true)
+      mission.takeTool('welder')
+      mission.takeEvents()
+
+      expect(mission.takeTool('pump')).toBe(false)
+
+      expect(mission.crew.tools).toEqual(['welder'])
+      expect(mission.takeEvents()).toEqual([])
+    })
+
+    it('should not swap tools outside damage control', () => {
+      const mission = testMission()
+      walk(mission, 'damage')
+      mission.takeTool('welder')
+      walk(mission, 'control')
+      mission.takeEvents()
+
+      expect(mission.takeTool('pump')).toBe(false)
+
+      expect(mission.crew.tools).toEqual(['welder'])
+      expect(mission.takeEvents()).toEqual([])
     })
   })
 
@@ -2293,8 +2347,6 @@ describe('Mission', () => {
 
         expect(mission.toolSlots).toBe(1)
         expect(mission.takeTool('welder')).toBe(true)
-        expect(mission.takeTool('pump')).toBe(false)
-        mission.returnTool('welder')
         expect(mission.takeTool('pump')).toBe(true)
         expect(mission.crew.tools).toEqual(['pump'])
       }

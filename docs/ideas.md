@@ -1,5 +1,6 @@
 ## Low priority
 
+- apocalypse review
 - nickel and coal?
 - create new maps
 - how to make the rooms more balanced so there is the same amount of work to do in each of them

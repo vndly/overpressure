@@ -358,7 +358,6 @@ describe('part_paint', () => {
       const wrapper = mount(ToolCabinet, {
         props: {
           inHand: [],
-          handsFull: false,
         },
       })
       await letPaint()

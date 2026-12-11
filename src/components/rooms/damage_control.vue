@@ -28,9 +28,6 @@ const boardRooms = computed(() => {
   }))
 })
 
-/** Whether the player's hands are full */
-const handsFull = computed(() => props.mission.crew.tools.length >= props.mission.toolSlots)
-
 /** The tools in crewmates' hands, whose compartments stand open and out of the player's reach */
 const crewmatesHave = computed(() => props.mission.crewMembers.flatMap((member, index) => index === props.mission.localMember ? [] : member.tools))
 </script>
@@ -87,7 +84,6 @@ const crewmatesHave = computed(() => props.mission.crewMembers.flatMap((member, 
       <ToolCabinet
         class="damage-tools-cabinet"
         :in-hand="mission.crew.tools"
-        :hands-full="handsFull"
         :crewmates-have="crewmatesHave"
         @take="mission.takeTool($event)"
         @put-back="mission.returnTool($event)"
