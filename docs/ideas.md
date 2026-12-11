@@ -34,7 +34,8 @@ If a mission is completed, the cargo can be sold.
 
 ---
 
-Moonshot
+## Moonshot
+
 **Build a headless lab where bot crews play millions of missions**
 
 - Because the simulation repeats exactly from a seed and doesn't need the UI, it can run in Node workers at thousands of times real speed.
@@ -58,12 +59,6 @@ Moonshot
 
 ## From other games
 
-- **Passive hydrophone & acoustic stealth** (_Objects in Space_, _Cold Waters_, _UBOAT_, _Hushwater_, _Contact_) — Listen passively for mine chains, vents, or hazards without pinging; high thrust, pings, or welding create noise that can trigger acoustic mines or shake loose cave rock.
-- **Thermocline layers that block sonar** (_Cold Waters_, _Silent Hunter_, _Dangerous Waters_) — Water temperature layers that bounce sonar pings back, hiding terrain, mines, and deposits underneath until the boat dives across the layer.
-- **Active power-bus routing & limited generator slots** (_DEEP TRAWL_, _Benthos_, _Submersa_, _FTL_, _Star Trucker_) — Switch stations on/off or move a limited number of power plugs on a board so the crew can cut non-essential rooms to save battery, or overdrive one system at the cost of extra heat or wear.
-- **Swappable fuses, spare parts & cannibalising stations** (_Tin Can_, _Sortie_, _FREILOW_, _Star Trucker_, _Ostranauts_) — Blown fuses, worn scrubbers, or damaged relays are replaced from a finite locker of spares—or pulled out of a lower-priority station to keep life support or the helm alive.
-- **Emergency ballast blow with limited air bottles** (_Cold Waters_, _UBOAT_, _IronWolf VR_, _Nuclear Sub_) — A guarded one-shot compressed-air dump that shoots the boat upward even during a blackout or hydraulic failure, trading a scarce charge (and ceiling-crash risk) for escaping crush depth.
-- **Fore/aft trim and boat pitch** (_UBOAT_, _Wolfpack_, _Silent Hunter_, _Submersa_) — Separate bow and stern ballast (plus flooding in bow vs. stern rooms) tilts the boat nose-up or nose-down, affecting how it enters tunnels and aligns to mine until trimmed level.
 - **Watertight bulkhead doors** (_Barotrauma_, _FTL_, _UBOAT_, _Ballast_) — Heavy doors between rooms that can be dogged shut to block smoke, stop fires spreading, or starve a fire of oxygen at the cost of locking out that room's controls.
 - **Engine-order telegraph & room call buzzers** (_Wolfpack_, _HighFleet_, _Sync or Sink_, _Captain Sonar_) — Analog order dials (e.g., Ahead Slow / Stop / Full) and buzzers linking rooms so the navigator or pilot can signal orders to engineering without needing chat.
 - **Safety flip covers, interlocks & multi-step sequences** (_PVKK_, _Nauticrawl_, _HighFleet_, _Interkosmos_, _Nucleares_) — Hinged red safety flaps over risky controls (emergency blow, reactor scram, cargo jettison) and arm-then-trigger sequences so critical actions feel physical and cannot be hit by accident.
