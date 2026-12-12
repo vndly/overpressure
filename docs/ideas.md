@@ -1,5 +1,10 @@
 ## Todo
 
+- Move the "m" in the sonar range switch inside of the switch
+- let the sonar charger fully complete before auto triggering
+- in the mobile version reorder all the panels in each room
+- create labyrinth map
+
 - apocalypse review
 - improve map selector to see the map bigger
 - why the label says "Running\*"?
