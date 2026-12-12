@@ -261,8 +261,9 @@ function turnRange(range: number): void {
               <RangeSwitch
                 :model-value="mission.sonar.scopeRange"
                 :stops="SONAR_SCOPE_RANGES"
-                label="Range m"
+                label="Range"
                 unit="metres"
+                unit-mark="m"
                 @update:model-value="turnRange"
               />
               <CrewPin :crewmate="toucher('sonarScope')" />
@@ -410,15 +411,15 @@ function turnRange(range: number): void {
   gap: 1.5rem;
 }
 
-/* Narrow screens: the sonar, the chart right under it, then the gauges and the alarms */
+/* Narrow screens: the sonar, the alarms, the gauges, then the chart */
 @media (max-width: 64rem) {
   .control-room {
     grid-template-areas:
       'hazards'
       'sonar'
-      'chart'
+      'alarms'
       'status'
-      'alarms';
+      'chart';
     grid-template-columns: minmax(0, 1fr);
   }
 

@@ -132,9 +132,9 @@ Each entry: the rule, then one line on what broke and one on what now guards it,
 
 #### Hold a finished state on screen for a moment before closing what shows it: a state reached and closed in the same frame is never drawn
 
-- **Bug:** the loading screen's bar told the game it was full on the very frame it filled, and the game closed the screen before that frame was drawn, so the player never saw the bar full. Caught by a test before it shipped.
-- **Guard:** the bar shows full for 200 ms before it says so (`src/components/hud/loading_screen.vue`); `tests/components/screens/game_screen.test.ts`, "should hold the mission behind the loading screen until its bar is full", fails without the wait.
-- **Seen:** 2026-12-09
+- **Bug:** the loading screen's bar told the game it was full on the very frame it filled, and the game closed the screen before that frame was drawn, so the player never saw the bar full. Caught by a test before it shipped. Again when the sonar's Auto switch pinged in the very step the wait ended, so the ping button's ring of lamps never showed its last lamp; found by the user.
+- **Guard:** the bar shows full for 200 ms before it says so (`src/components/hud/loading_screen.vue`); `tests/components/screens/game_screen.test.ts`, "should hold the mission behind the loading screen until its bar is full", fails without the wait. The Auto switch waits for the sonar to stand ready 0.4 s (`sonarAutoHoldSeconds` in `src/game/balance.ts`); `tests/game/mission.test.ts`, "should hold the sonar ready a moment before the Auto switch pings again, …" and "… after its power comes back …" (the hold starts over while the ring is dark, a gap caught by review), fail without the wait.
+- **Seen:** 2026-12-09, 2026-12-12
 
 #### Give a worn drawing CSS corners that match its shape, as a worn box round it cuts it out by them
 

@@ -23,8 +23,9 @@ function mountSwitch(modelValue = 100, sound: SoundBoard | null = null) {
     props: {
       modelValue: modelValue,
       stops: STOPS,
-      label: 'Range m',
+      label: 'Range',
       unit: 'metres',
+      unitMark: 'm',
     },
     global: {
       provide: sound === null ? {} : {
@@ -79,13 +80,23 @@ describe('RangeSwitch', () => {
     const wrapper = mountSwitch(150)
 
     expect(wrapper.attributes('role')).toBe('slider')
-    expect(wrapper.attributes('aria-label')).toBe('Range m')
+    expect(wrapper.attributes('aria-label')).toBe('Range')
     expect(wrapper.attributes('aria-valuenow')).toBe('150')
     expect(wrapper.attributes('aria-valuemin')).toBe('50')
     expect(wrapper.attributes('aria-valuemax')).toBe('200')
     expect(wrapper.attributes('aria-valuetext')).toBe('150 metres')
     expect(wrapper.attributes('tabindex')).toBe('0')
-    expect(wrapper.get('.label-plate').text()).toBe('Range m')
+    expect(wrapper.get('.label-plate').text()).toBe('Range')
+  })
+
+  it('should engrave its unit\'s mark on the plate at six o\'clock, under the knob', () => {
+    const wrapper = mountSwitch()
+
+    const mark = wrapper.get('.range-switch-unit')
+    expect(mark.text()).toBe('m')
+    expect(mark.attributes('x')).toBe('60')
+    expect(Number(mark.attributes('y'))).toBeGreaterThan(60 + 24)
+    expect(Number(mark.attributes('y'))).toBeLessThan(60 + 55)
   })
 
   it('should engrave every stop and point the knob at its own, the outer stops 60° either side of twelve o\'clock', async () => {

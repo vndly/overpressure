@@ -40,30 +40,37 @@ export interface Ping extends Point {
 /**
  * Sends pings that light up the seabed, mines, deposits and the dock in range for a few seconds.
  * Each ping costs a burst of energy and the sonar needs a moment before the next. Its Auto switch has it ping again
- * the moment it can, and its range switch sets how far round the boat the scope shows.
+ * once it has stood ready a moment, and its range switch sets how far round the boat the scope shows.
  */
 export class Sonar {
   cooldown = 0 // seconds before the sonar can ping again
+  readySeconds: number // seconds the sonar has stood ready, with power and charge for a ping, since it last couldn't
   burstSeconds = 0 // seconds left of the last ping's energy burst
   lastPing: Ping | null = null // the latest ping, for drawing its ring
   pingCount = 0 // pings sent this mission
   returns: SonarReturn[] = [] // echoes still glowing or about to light up
-  auto = false // the Auto switch: thrown up, the sonar pings again the moment it can
+  auto = false // the Auto switch: thrown up, the sonar pings again once it has stood ready a moment
   scopeRange: number // the range switch: metres from the boat to the scope's rim
   private readonly balance: Balance // the mission's balance values
 
   /**
-   * Starts ready to ping.
+   * Starts ready to ping, its ping button's ring already full.
    * @param balance The mission's balance values.
    */
   constructor(balance: Balance) {
     this.balance = balance
+    this.readySeconds = balance.sonarAutoHoldSeconds
     this.scopeRange = balance.sonarScopeStart
   }
 
   /** Whether a ping can go out now */
   get ready(): boolean {
     return this.cooldown <= 0
+  }
+
+  /** Whether the Auto switch may ping: the sonar has stood ready long enough for its ping button's ring to show full */
+  get autoDue(): boolean {
+    return this.ready && this.readySeconds >= this.balance.sonarAutoHoldSeconds
   }
 
   /**
@@ -77,6 +84,7 @@ export class Sonar {
    */
   ping(time: number, origin: Point, mines: readonly Point[], deposits: readonly DepositLayout[], dock: Area): void {
     this.cooldown = this.balance.sonarCooldown
+    this.readySeconds = 0
     this.burstSeconds = this.balance.sonarPingSeconds
     this.pingCount++
     this.lastPing = {
@@ -138,11 +146,18 @@ export class Sonar {
   }
 
   /**
-   * Counts down the cooldown and burst, and drops faded returns.
+   * Counts down the cooldown and burst, counts up the time stood ready once the cooldown is over, and drops faded returns.
+   * The time stood ready starts over while a ping couldn't go out, as the ping button's ring is dark then.
    * @param seconds The length of the step.
    * @param time The mission time after the step.
+   * @param canFire Whether the sonar has power and the battery can pay for a ping.
    */
-  step(seconds: number, time: number): void {
+  step(seconds: number, time: number, canFire: boolean): void {
+    if (!canFire) {
+      this.readySeconds = 0
+    } else if (this.ready) {
+      this.readySeconds += seconds
+    }
     this.cooldown = Math.max(0, this.cooldown - seconds)
     this.burstSeconds = Math.max(0, this.burstSeconds - seconds)
     if (this.returns.length > 0) {

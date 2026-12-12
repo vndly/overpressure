@@ -105,10 +105,10 @@ describe('Sonar', () => {
         y: 50,
       }, [], [], FAR_DOCK)
 
-      sonar.step(balance.sonarCooldown, balance.sonarCooldown)
+      sonar.step(balance.sonarCooldown, balance.sonarCooldown, true)
       expect(sonar.ready).toBe(true)
 
-      sonar.step(1, balance.sonarFadeSeconds + 1)
+      sonar.step(1, balance.sonarFadeSeconds + 1, true)
       expect(sonar.returns).toHaveLength(0)
     })
   })

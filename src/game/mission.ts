@@ -1273,9 +1273,9 @@ export class Mission {
     }
     this.oxygen.step(seconds, this.fireWatch.totalSize)
     this.hydraulics.step(seconds, steering)
-    this.sonar.step(seconds, this.time)
-    // Thrown up, the Auto switch pings the moment a ping can go out, while anyone stands in the control room, as by hand
-    if (this.authority && this.sonar.auto && this.crewMembers.some((member) => Mission.isIn(member, 'control'))) {
+    this.sonar.step(seconds, this.time, this.isPowered('sonar') && this.grid.battery >= this.balance.sonarPingEnergy)
+    // Thrown up, the Auto switch pings once the sonar has stood ready a moment, while anyone stands in the control room, as by hand
+    if (this.authority && this.sonar.auto && this.sonar.autoDue && this.crewMembers.some((member) => Mission.isIn(member, 'control'))) {
       this.sendPing()
     }
     if (this.authority) {

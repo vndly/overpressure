@@ -1,15 +1,17 @@
 ## Todo
 
-- Move the "m" in the sonar range switch inside of the switch
-- let the sonar charger fully complete before auto triggering
-- in the mobile version reorder all the panels in each room
-- create labyrinth map
+- Remove breakers from the tool rack (tools do not need energy/battery)
+- Remove the light "Hold full"
 
+---
+
+- what does the fuel gauge measures? percentage or liters?
+- show depth in sonar so the navigator and pilot can agree
 - apocalypse review
 - improve map selector to see the map bigger
 - why the label says "Running\*"?
 - nickel and coal?
-- create new maps
+- create new maps (create labyrinth map)
 - how to make the rooms more balanced so there is the same amount of work to do in each of them
 - translate the game to spanish and french
 - **More seabed hazards (thermal vents, silt clouds, brine pools, rockfalls)** (_Barotrauma_, _Subnautica_, _Hadal_, _In Other Waters_) — Hot vents that shove the boat up and spike steam, kicked-up silt that temporarily blinds sonar, dense brine layers that abruptly shift buoyancy, and unstable cave roofs shaken down by blasts or heavy pings. What about animals. What about eathquakes (screen shake) that cause rockfalls?

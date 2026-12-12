@@ -288,7 +288,7 @@ describe('ControlRoom', () => {
   it('should turn the range switch from stop to stop, the scope showing as far round the boat as it says', async () => {
     const mission = reactiveMission()
     const wrapper = mountRoom(mission)
-    const rangeSwitch = wrapper.get('[role="slider"][aria-label="Range m"]')
+    const rangeSwitch = wrapper.get('[role="slider"][aria-label="Range"]')
     expect(rangeSwitch.attributes('aria-valuetext')).toBe('100 metres')
 
     await rangeSwitch.trigger('keydown', {
@@ -316,7 +316,7 @@ describe('ControlRoom', () => {
     expect(wrapper.find('[role="img"][aria-label="Auto, off"]').exists()).toBe(true)
   })
 
-  it('should ping again on its own once the sonar is ready, while Auto is up', async () => {
+  it('should ping again on its own once the sonar has stood ready a moment, while Auto is up', async () => {
     const mission = reactiveMission()
     const wrapper = mountRoom(mission)
     await wrapper.get('button[role="switch"][aria-label="Auto"]').trigger('click')
@@ -324,7 +324,7 @@ describe('ControlRoom', () => {
     runFor(mission, 0.1)
     const first = mission.sonar.lastPing?.time
     expect(first).toBeDefined()
-    runFor(mission, mission.balance.sonarCooldown + 0.1)
+    runFor(mission, mission.balance.sonarCooldown + mission.balance.sonarAutoHoldSeconds + 0.1)
 
     expect(mission.sonar.lastPing?.time).toBeGreaterThan(first ?? Infinity)
   })
@@ -513,7 +513,7 @@ describe('ControlRoom', () => {
       expect(wrapper.get('.control-chart').find('.crew-pin').exists()).toBe(true)
       expect(wrapper.get('.control-auto').find('.crew-pin').exists()).toBe(true)
       expect(wrapper.get('.control-range').find('.crew-pin').exists()).toBe(true)
-      expect(wrapper.get('[role="slider"][aria-label="Range m"]').attributes('aria-valuenow')).toBe('200')
+      expect(wrapper.get('[role="slider"][aria-label="Range"]').attributes('aria-valuenow')).toBe('200')
     })
   })
 })

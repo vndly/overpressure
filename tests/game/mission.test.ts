@@ -656,7 +656,7 @@ describe('Mission', () => {
       expect(mission.sonar.scopeRange).toBe(200)
     })
 
-    it('should ping again the moment the sonar is ready while the Auto switch is up, and wait once it is down', () => {
+    it('should ping again once the sonar has stood ready a moment while the Auto switch is up, and wait once it is down', () => {
       const mission = testMission()
       walk(mission, 'control')
       mission.takeEvents()
@@ -665,12 +665,49 @@ describe('Mission', () => {
       mission.setSonarAuto(true)
       run(mission, 0.1)
       expect(pings()).toBe(1)
-      run(mission, mission.balance.sonarCooldown)
+      run(mission, mission.balance.sonarCooldown + mission.balance.sonarAutoHoldSeconds)
       expect(pings()).toBe(1)
 
       mission.setSonarAuto(false)
       run(mission, mission.balance.sonarCooldown * 2)
       expect(pings()).toBe(0)
+    })
+
+    it('should hold the sonar ready a moment before the Auto switch pings again, so the ping button\'s ring shows full', () => {
+      const mission = testMission()
+      walk(mission, 'control')
+      mission.takeEvents()
+      const pings = (): number => mission.takeEvents().filter((event) => event.kind === 'ping').length
+      mission.setSonarAuto(true)
+      mission.step(Mission.STEP_SECONDS)
+      expect(pings()).toBe(1)
+
+      run(mission, mission.balance.sonarCooldown + 0.05)
+      expect(mission.sonar.ready).toBe(true)
+      expect(pings()).toBe(0)
+      run(mission, mission.balance.sonarAutoHoldSeconds - 0.15)
+      expect(pings()).toBe(0)
+      run(mission, 0.2)
+      expect(pings()).toBe(1)
+    })
+
+    it('should hold the sonar ready a moment after its power comes back before the Auto switch pings, as its ring was dark', () => {
+      const mission = testMission()
+      walk(mission, 'control')
+      mission.breakers.tripped.push({
+        system: 'sonar',
+        puzzleSeed: 1,
+      })
+      mission.setSonarAuto(true)
+      run(mission, mission.balance.sonarCooldown * 2)
+      mission.takeEvents()
+      const pings = (): number => mission.takeEvents().filter((event) => event.kind === 'ping').length
+
+      mission.breakers.reset('sonar')
+      run(mission, mission.balance.sonarAutoHoldSeconds - 0.1)
+      expect(pings()).toBe(0)
+      run(mission, 0.2)
+      expect(pings()).toBe(1)
     })
 
     it('should throw the Auto switch only from the control room, and auto-ping only while the player is there with power and charge', () => {

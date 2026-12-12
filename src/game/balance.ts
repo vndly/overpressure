@@ -157,6 +157,7 @@ const BALANCE_TABLE = {
   sonarRange: 200, // metres a ping reaches
   sonarScopeStart: 100, // metres from the boat to the scope's rim when a mission starts: one of the range switch's stops
   sonarCooldown: 5, // seconds before the sonar can ping again
+  sonarAutoHoldSeconds: 0.4, // seconds the sonar stays ready, its ping button's ring full, before the Auto switch pings
   sonarFadeSeconds: 5, // seconds a return stays on the scope
   sonarRingSpeed: 600, // metres per second the ping's ring sweeps out on the scope
 

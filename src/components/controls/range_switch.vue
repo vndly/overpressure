@@ -1,5 +1,6 @@
-<!-- A stepped range switch: a bakelite pointer knob on a dark round plate engraved with its stops. Drag it round, click a
-     stop, scroll over it or use the arrow keys; it clicks from stop to stop and never rests between two. -->
+<!-- A stepped range switch: a bakelite pointer knob on a dark round plate engraved with its stops and, under the knob,
+     their unit's mark. Drag it round, click a stop, scroll over it or use the arrow keys; it clicks from stop to stop and
+     never rests between two. -->
 <script setup lang="ts">
 import {computed, inject, ref, useId, useTemplateRef} from 'vue'
 import {SOUND_BOARD} from '@/audio/sound_board_key'
@@ -11,6 +12,7 @@ const props = defineProps<{
   stops: readonly number[] // the stops engraved round the knob, lowest first, clockwise
   label: string // the switch's name, engraved on the plate under it and read out to assistive technology
   unit: string // what the stops count, read out after each: "metres"
+  unitMark?: string // the unit's mark engraved on the plate at six o'clock, under the knob: "m"; none if left out
 }>()
 
 const emit = defineEmits<{
@@ -237,6 +239,7 @@ function onKeydown(event: KeyboardEvent): void {
         <path class="range-switch-tick" :d="mark.tick" />
         <text class="range-switch-figure" :class="{'is-set': i === index}" :x="mark.x" :y="mark.y">{{ mark.stop }}</text>
       </g>
+      <text v-if="unitMark" class="range-switch-unit" :x="CENTRE" :y="CENTRE + FIGURE_RADIUS + FIGURE_DROP">{{ unitMark }}</text>
       <circle class="range-switch-recess" :cx="CENTRE" :cy="CENTRE + 1.5" :r="KNOB_RADIUS + 4" />
       <WearPieces :pieces="wear.fixed" />
 
@@ -299,6 +302,15 @@ function onKeydown(event: KeyboardEvent): void {
 
 .range-switch-figure.is-set {
   opacity: 1;
+}
+
+/* The unit's mark, engraved like a stop's figure that isn't set */
+.range-switch-unit {
+  fill: var(--color-engraving);
+  font-family: var(--font-label);
+  font-size: 13px;
+  text-anchor: middle;
+  opacity: 0.55;
 }
 
 .range-switch-recess {
